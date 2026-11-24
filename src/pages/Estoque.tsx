@@ -746,15 +746,18 @@ export default function Estoque() {
             produtos={produtos}
             onSuccess={invalidateCache}
           />
-          <SaidaProdutoModal open={modalSaidaOpen} onOpenChange={setModalSaidaOpen} />
+          <SaidaProdutoModal
+            open={modalSaidaOpen}
+            onOpenChange={setModalSaidaOpen}
+            produtos={produtos}
+            onSuccess={invalidateCache}
+            camposDinamicos={camposDinamicos}
+          />
           <AjusteQuantidadeModal
             open={modalAjusteOpen}
             onOpenChange={setModalAjusteOpen}
             produtos={produtos}
-            onSuccess={loadData}
-            produtos={produtos}
             onSuccess={invalidateCache}
-            camposDinamicos={camposDinamicos}
           />
           <VisualizarProdutoModal
             open={!!produtoVisualizar}
