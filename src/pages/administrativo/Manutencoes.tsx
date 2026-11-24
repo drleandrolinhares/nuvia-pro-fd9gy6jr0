@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PreventivasTab } from '@/components/manutencao/PreventivasTab'
+import { listarEmails, criarEmail, removerEmail, type AlertaEmail } from '@/services/alertas'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -385,6 +387,8 @@ export default function Manutencoes() {
   const [serie, setSerie] = useState<Awaited<ReturnType<typeof serieMensal>>>([])
   const [avisos, setAvisos] = useState<Awaited<ReturnType<typeof alertas>>>([])
   const [planos, setPlanos] = useState<any[]>([])
+  const [emailsAlerta, setEmailsAlerta] = useState<AlertaEmail[]>([])
+  const [carregandoEmails, setCarregandoEmails] = useState(false)
 
   const [mes, setMes] = useState(() => format(new Date(), 'yyyy-MM'))
   const [busca, setBusca] = useState('')
@@ -463,6 +467,76 @@ export default function Manutencoes() {
       )
     })
   }, [ordens, busca, filtroTipo, filtroStatus])
+
+  // ---- PREVENTIVAS ----
+  // todo agendamento futuro: ordens preventivas que ainda não foram concluídas
+  // (inclui as atrasadas, para o controle não esconder o que passou da data)
+  const preventivasFuturas = useMemo(() => {
+    const hoje = new Date(new Date().toDateString())
+    return ordens
+      .filter(
+        (o) => o.tipo === 'preventiva' && o.status !== 'concluida' && o.status !== 'cancelada',
+      )
+      .filter((o) => {
+        const data = o.data_agendada ?? o.data_abertura
+        if (!data) return false
+        // mantém as atrasadas: são justamente as que precisam de ação
+        return new Date(data.substring(0, 10) + 'T12:00:00') >= new Date('2000-01-01')
+      })
+      .sort((a, b) =>
+        (a.data_agendada ?? a.data_abertura ?? '').localeCompare(
+          b.data_agendada ?? b.data_abertura ?? '',
+        ),
+      )
+  }, [ordens])
+
+  const emailsGlobais = useMemo(
+    () => emailsAlerta.filter((e) => e.escopo === 'manutencao_preventiva' && !e.referencia_id),
+    [emailsAlerta],
+  )
+
+  const emailsAtivos = useMemo(() => {
+    const mapa: Record<string, AlertaEmail[]> = {}
+    for (const e of emailsAlerta) {
+      if (e.escopo !== 'manutencao_preventiva' || !e.referencia_id) continue
+      ;(mapa[e.referencia_id] ||= []).push(e)
+    }
+    return mapa
+  }, [emailsAlerta])
+
+  const carregarEmails = useCallback(async () => {
+    setCarregandoEmails(true)
+    try {
+      setEmailsAlerta(await listarEmails('manutencao_preventiva'))
+    } catch (e: any) {
+      toast({
+        title: 'Erro ao carregar os e-mails',
+        description: e?.message,
+        variant: 'destructive',
+      })
+    } finally {
+      setCarregandoEmails(false)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    carregarEmails()
+  }, [carregarEmails])
+
+  const adicionarEmailAtivo = async (ativoOrdermId: string, email: string, nome?: string) => {
+    await criarEmail({
+      escopo: 'manutencao_preventiva',
+      referencia_id: ativoOrdermId,
+      email,
+      nome,
+    })
+    await carregarEmails()
+  }
+
+  const excluirEmail = async (id: string) => {
+    await removerEmail(id)
+    await carregarEmails()
+  }
 
   // dropdowns só com setor ativo; contagem de equipamentos por setor
   const setoresAtivos = useMemo(() => setores.filter((s) => s.ativo), [setores])
@@ -799,11 +873,19 @@ export default function Manutencoes() {
           </div>
 
           <Tabs value={aba} onValueChange={setAba} className="w-full">
-            <TabsList className="grid w-full grid-cols-5 max-w-3xl h-auto">
+            <TabsList className="grid w-full grid-cols-6 max-w-4xl h-auto">
               <TabsTrigger value="painel">Painel</TabsTrigger>
               <TabsTrigger value="ordens">Ordens</TabsTrigger>
               <TabsTrigger value="ativos">Equipamentos</TabsTrigger>
               <TabsTrigger value="setores">Setores</TabsTrigger>
+              <TabsTrigger value="preventivas" className="gap-1">
+                Preventivas
+                {preventivasFuturas.length > 0 && (
+                  <Badge variant="secondary" className="ml-0.5 h-4 px-1 text-[9.5px]">
+                    {preventivasFuturas.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
               <TabsTrigger value="planos">Planos</TabsTrigger>
             </TabsList>
 
@@ -1643,6 +1725,18 @@ export default function Manutencoes() {
             </TabsContent>
 
             {/* ================= PLANOS ================= */}
+            {/* ================= PREVENTIVAS ================= */}
+            <TabsContent value="preventivas" className="mt-6 space-y-4">
+              <PreventivasTab
+                preventivas={preventivasFuturas as any}
+                emailsGlobais={emailsGlobais}
+                emailsAtivos={emailsAtivos}
+                carregando={carregando || carregandoEmails}
+                onNovoEmail={adicionarEmailAtivo}
+                onRemoverEmail={excluirEmail}
+              />
+            </TabsContent>
+
             <TabsContent value="planos" className="mt-6 space-y-4">
               <Card>
                 <CardHeader className="pb-2">

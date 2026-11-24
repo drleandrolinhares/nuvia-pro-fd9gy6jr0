@@ -25,8 +25,9 @@ import { useToast } from '@/hooks/use-toast'
 import { supabase } from '@/lib/supabase/client'
 import { parsePtBrNumber } from '@/lib/utils'
 import { Produto, formatProdutoVariacoes } from '@/services/produtos'
-import { Loader2, Search, Check, PackageMinus } from 'lucide-react'
+import { Loader2, Search, Check, PackageMinus, UserCheck, Lock } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
+import { registrarEntrega } from '@/services/entregas-estoque'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Command,
@@ -52,6 +53,11 @@ const formSchema = z
     ),
     descricao: z.string().optional(),
     observacoes: z.string().optional(),
+    // para quem o item está sendo entregue (obrigatório: documenta o consumo)
+    recebedor_id: z.string().optional(),
+    recebedor_nome: z.string().min(2, 'Informe para quem você está entregando'),
+    recebedor_setor: z.string().optional(),
+    recebedor_cargo: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.tipo_saida === 'parcial') {
@@ -89,8 +95,35 @@ export function SaidaProdutoModal({
 }: SaidaProdutoModalProps) {
   const [loading, setLoading] = useState(false)
   const [openCombobox, setOpenCombobox] = useState(false)
+  const [funcionarios, setFuncionarios] = useState<
+    { id: string; nome: string; cargo?: { nome: string; setor: string } | null }[]
+  >([])
   const { toast } = useToast()
   const { user } = useAuth()
+
+  // funcionários ativos para escolher quem recebe (evita digitar nome errado)
+  useEffect(() => {
+    if (!open) return
+    let vivo = true
+    ;(async () => {
+      const { data } = await supabase
+        .from('usuarios')
+        .select('id, nome, cargos(nome, setor)')
+        .eq('status', 'ativo')
+        .order('nome')
+      if (!vivo) return
+      setFuncionarios(
+        (data ?? []).map((u: any) => ({
+          id: u.id,
+          nome: u.nome,
+          cargo: u.cargos ? { nome: u.cargos.nome, setor: u.cargos.setor } : null,
+        })),
+      )
+    })()
+    return () => {
+      vivo = false
+    }
+  }, [open])
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema) as any,
@@ -101,6 +134,8 @@ export function SaidaProdutoModal({
       quantidade_devolver: 1,
       descricao: '',
       observacoes: '',
+      recebedor_nome: '',
+      recebedor_setor: '',
     },
   })
 
@@ -128,33 +163,64 @@ export function SaidaProdutoModal({
 
     setLoading(true)
 
-    const { error } = await supabase.from('saida_produtos').insert({
-      produto_id: values.produto_id,
-      quantidade: values.quantidade,
-      tipo_saida: values.tipo_saida,
-      quantidade_devolver: values.tipo_saida === 'parcial' ? values.quantidade_devolver : null,
-      descricao: values.descricao,
-      observacoes: values.observacoes,
-      usuario_id: user?.id,
-    } as any)
-
-    setLoading(false)
+    const { data: saida, error } = await supabase
+      .from('saida_produtos')
+      .insert({
+        produto_id: values.produto_id,
+        quantidade: values.quantidade,
+        tipo_saida: values.tipo_saida,
+        quantidade_devolver: values.tipo_saida === 'parcial' ? values.quantidade_devolver : null,
+        descricao: values.descricao,
+        observacoes: values.observacoes,
+        usuario_id: user?.id,
+      } as any)
+      .select('id')
+      .single()
 
     if (error) {
+      setLoading(false)
       toast({
         title: 'Erro ao registrar saída',
         description: error.message,
         variant: 'destructive',
       })
-    } else {
-      toast({
-        title: 'Saída registrada com sucesso',
-        description: 'O estoque foi atualizado.',
-      })
-      form.reset()
-      onSuccess()
-      onOpenChange(false)
+      return
     }
+
+    // registra PARA QUEM foi entregue — é o que permite o relatório de consumo
+    try {
+      await registrarEntrega({
+        saida_id: (saida as any)?.id ?? null,
+        produto_id: values.produto_id,
+        quantidade: values.quantidade,
+        valor_unitario: Number(selectedProduto?.custo_unitario ?? 0),
+        entregue_por: user?.id ?? null,
+        entregue_por_nome: (user as any)?.user_metadata?.name || user?.email || null,
+        recebedor_id: values.recebedor_id || null,
+        recebedor_nome: values.recebedor_nome,
+        recebedor_setor: values.recebedor_setor || null,
+        recebedor_cargo: values.recebedor_cargo || null,
+        observacoes: values.observacoes || null,
+      })
+    } catch (e: any) {
+      setLoading(false)
+      toast({
+        title: 'Saída registrada, mas a entrega não foi documentada',
+        description: e?.message ?? 'Registre novamente a entrega para o consumo aparecer.',
+        variant: 'destructive',
+      })
+      onSuccess()
+      return
+    }
+
+    setLoading(false)
+    toast({
+      title: 'Saída registrada com sucesso',
+      description: `Entregue para ${values.recebedor_nome}. O estoque foi atualizado.`,
+    })
+    form.reset()
+    onSuccess()
+    onOpenChange(false)
   }
 
   return (
@@ -364,6 +430,94 @@ export function SaidaProdutoModal({
                 )}
               />
             )}
+
+            {/* ---------- etiqueta de entrega ---------- */}
+            <div className="rounded-lg border-2 border-amber-300 bg-amber-50/60 p-3 space-y-3">
+              <div className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wide text-amber-900">
+                <UserCheck className="size-4" /> para quem você está entregando
+              </div>
+
+              <div className="flex items-center gap-1.5 rounded-md bg-white/70 px-2 py-1.5 text-[11.5px] text-slate-600">
+                <Lock className="size-3 shrink-0" />
+                <span>
+                  Saindo do estoque:{' '}
+                  <strong className="text-slate-900">
+                    {(user as any)?.user_metadata?.name || user?.email || '—'}
+                  </strong>
+                </span>
+              </div>
+
+              <FormField
+                control={form.control}
+                name="recebedor_nome"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Quem recebe *</FormLabel>
+                    <FormControl>
+                      <Input
+                        className="border-amber-300 bg-white"
+                        placeholder="Nome de quem está levando o item"
+                        list="recebedores-sugeridos"
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e)
+                          const f = funcionarios.find(
+                            (x) => x.nome.toLowerCase() === e.target.value.toLowerCase(),
+                          )
+                          if (f) {
+                            form.setValue('recebedor_id', f.id)
+                            form.setValue('recebedor_setor', f.cargo?.setor ?? '')
+                            form.setValue('recebedor_cargo', f.cargo?.nome ?? '')
+                          } else {
+                            form.setValue('recebedor_id', '')
+                          }
+                        }}
+                      />
+                    </FormControl>
+                    <datalist id="recebedores-sugeridos">
+                      {funcionarios.map((f) => (
+                        <option key={f.id} value={f.nome}>
+                          {f.cargo?.nome}
+                          {f.cargo?.setor ? ` · ${f.cargo.setor}` : ''}
+                        </option>
+                      ))}
+                    </datalist>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <FormField
+                  control={form.control}
+                  name="recebedor_setor"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[11.5px]">Setor</FormLabel>
+                      <FormControl>
+                        <Input
+                          className="border-amber-200 bg-white"
+                          placeholder="Preenchido ao escolher a pessoa"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="recebedor_cargo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[11.5px]">Cargo</FormLabel>
+                      <FormControl>
+                        <Input className="border-amber-200 bg-white" {...field} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
 
             <FormField
               control={form.control}

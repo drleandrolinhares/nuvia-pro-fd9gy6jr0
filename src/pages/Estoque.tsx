@@ -34,6 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { fetchProdutos, Produto, deleteProduto } from '@/services/produtos'
 import { FornecedoresTab } from '@/components/estoque/FornecedoresTab'
 import { ComprasTab } from '@/components/estoque/ComprasTab'
+import { ConsumoTab } from '@/components/estoque/ConsumoTab'
 import { useToast } from '@/hooks/use-toast'
 import { EntradaProdutoModal } from '@/components/estoque/EntradaProdutoModal'
 import { SaidaProdutoModal } from '@/components/estoque/SaidaProdutoModal'
@@ -377,6 +378,7 @@ export default function Estoque() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="flex flex-wrap max-w-fit justify-start">
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="consumo">Consumo</TabsTrigger>
           {canManage && (
             <>
               <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
@@ -384,6 +386,10 @@ export default function Estoque() {
             </>
           )}
         </TabsList>
+
+        <TabsContent value="consumo" className="mt-0 border-none p-0 outline-none">
+          <ConsumoTab />
+        </TabsContent>
 
         <TabsContent value="produtos" className="space-y-6 mt-0 border-none p-0 outline-none">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
