@@ -109,7 +109,7 @@ export function agregarConsumo(entregas: Entrega[]) {
   let itensTotal = 0
 
   for (const e of entregas) {
-    const v = Number(e.valor_total ?? e.quantidade * e.valor_unitario ?? 0)
+    const v = Number(e.valor_total) || e.quantidade * e.valor_unitario || 0
     valorTotal += v
     itensTotal += e.quantidade
 
