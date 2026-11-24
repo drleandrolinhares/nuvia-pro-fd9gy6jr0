@@ -206,15 +206,25 @@ export const fetchProdutoMovimentacoes = async (produto_id: string) => {
     supabase
       .from('entrada_produtos')
       .select(`
+        id,
         data_entrada, 
         quantidade_comprada, 
         preco_total, 
         preco_unitario,
+        quantidade_embalagem,
+        unidade_consumo,
+        marca_snapshot,
+        produto_nome_snapshot,
+        quantidade_por_embalagem,
+        embalagem_descricao,
+        numero_nfe,
+        observacoes,
+        data_validade,
         fornecedores (nome)
       `)
       .eq('produto_id', produto_id)
       .order('data_entrada', { ascending: false })
-      .limit(3),
+      .limit(6),
     supabase
       .from('saida_produtos')
       .select(`
@@ -229,11 +239,22 @@ export const fetchProdutoMovimentacoes = async (produto_id: string) => {
     supabase
       .from('compra_itens')
       .select(`
+        id,
+        compra_id,
         qtd_comprada,
         valor_total,
         valor_unitario,
+        itens_embalagem,
+        referencia_consumo,
+        marca_snapshot,
+        produto_nome_snapshot,
+        quantidade_por_embalagem,
+        embalagem_descricao,
+        observacoes,
+        data_validade,
         compras!inner (
           data,
+          nfe,
           status,
           fornecedores (nome)
         )
@@ -248,13 +269,22 @@ export const fetchProdutoMovimentacoes = async (produto_id: string) => {
     preco_total: ci.valor_total,
     preco_unitario: ci.valor_unitario,
     fornecedores: ci.compras?.fornecedores,
+    // contexto congelado no momento da compra — permite comparar cotacoes
+    marca_snapshot: ci.marca_snapshot,
+    produto_nome_snapshot: ci.produto_nome_snapshot,
+    quantidade_por_embalagem: ci.quantidade_por_embalagem,
+    embalagem_descricao: ci.embalagem_descricao,
+    numero_nfe: ci.compras?.nfe ?? null,
+    compra_id: ci.compra_id,
+    id: ci.id,
+    origem: 'compra' as const,
   }))
 
   const allEntradas = [...(entradas.data || []), ...formattedCompras]
     .sort(
       (a, b) => new Date(b.data_entrada || 0).getTime() - new Date(a.data_entrada || 0).getTime(),
     )
-    .slice(0, 3)
+    .slice(0, 6)
 
   return {
     entradas: allEntradas,

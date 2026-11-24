@@ -37,7 +37,20 @@ export interface CompraItem {
   numero_armario?: string | null
   sala_id?: string | null
   observacoes?: string | null
+  /** congelado no momento da compra — serve de base para comparar cotações */
+  marca_snapshot?: string | null
+  produto_nome_snapshot?: string | null
+  quantidade_por_embalagem?: number | null
+  embalagem_descricao?: string | null
 }
+
+/** colunas de contexto congelado, comuns ao insert e ao update */
+const contextoFrozen = (i: CompraItem) => ({
+  marca_snapshot: i.marca_snapshot ?? null,
+  produto_nome_snapshot: i.produto_nome_snapshot ?? null,
+  quantidade_por_embalagem: i.quantidade_por_embalagem ?? null,
+  embalagem_descricao: i.embalagem_descricao ?? null,
+})
 
 export const fetchCompras = async () => {
   return await supabase
@@ -75,6 +88,7 @@ export const createCompra = async (
       numero_armario: i.numero_armario,
       sala_id: i.sala_id,
       observacoes: i.observacoes,
+      ...contextoFrozen(i),
     }))
 
     const { error: errItens } = await supabase.from('compra_itens' as any).insert(itensPayload)
@@ -118,6 +132,7 @@ export const updateCompra = async (
         numero_armario: i.numero_armario,
         sala_id: i.sala_id,
         observacoes: i.observacoes,
+        ...contextoFrozen(i),
       }))
       const { error: errItens } = await supabase.from('compra_itens' as any).insert(itensPayload)
       if (errItens) return { data, error: errItens }

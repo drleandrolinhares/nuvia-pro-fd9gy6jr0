@@ -469,6 +469,13 @@ export function EntradaProdutoModal({
     const obsFinal = []
     if (values.observacoes) obsFinal.push(values.observacoes)
 
+    // marca do produto no momento da compra: vai congelada na entrada para
+    // que o histórico continue comparável mesmo se a marca for corrigida depois
+    const marcaDoProduto =
+      values.marca?.trim().toUpperCase() ||
+      localProdutos.find((p) => p.id === finalProdutoId)?.marca ||
+      null
+
     const { error: entradaError } = await registrarEntrada({
       produto_id: finalProdutoId,
       fornecedor_id: values.fornecedor_id || null,
@@ -482,7 +489,11 @@ export function EntradaProdutoModal({
       numero_nfe: values.numero_nfe || null,
       observacoes: obsFinal.length > 0 ? obsFinal.join('\n') : undefined,
       observacoes_criticas: values.observacoes_criticas || null,
-    })
+      marca_snapshot: marcaDoProduto,
+      produto_nome_snapshot: values.nome_material?.trim().toUpperCase() || null,
+      quantidade_por_embalagem: values.itens_embalagem ?? null,
+      embalagem_descricao: embalagemObj ? embalagemObj.nome : 'Unidade',
+    } as any)
 
     if (
       !entradaError &&

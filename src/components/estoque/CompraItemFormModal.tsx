@@ -279,6 +279,11 @@ export function CompraItemFormModal({
       data_validade: dbValidade,
       numero_armario: numeroArmario || null,
       observacoes: observacoes || null,
+      // contexto congelado: marca do produto e quanto vem em cada embalagem
+      marca_snapshot: marca || null,
+      produto_nome_snapshot: nome || null,
+      quantidade_por_embalagem:
+        referenciaConsumo === 'itens_embalagem' ? itensEmbalagemNum || null : null,
     })
 
     setLoading(false)
