@@ -557,6 +557,50 @@ export default function Manutencoes() {
     }
   }
 
+  /** números de execução do período (usa as ordens filtradas pelo mês) */
+  const execucao = useMemo(() => {
+    const doPeriodo = ordens.filter((o) => o.data_abertura >= inicio && o.data_abertura <= fim)
+    const concluidas = doPeriodo.filter((o) => o.status === 'concluida')
+    const valorConcluido = concluidas.reduce((s, o) => s + Number(o.valor_total || 0), 0)
+    const valorPago = concluidas
+      .filter((o) => o.pago)
+      .reduce((s, o) => s + Number(o.valor_total || 0), 0)
+    const comTempo = concluidas.filter((o) => o.data_abertura && o.data_conclusao)
+    const mediaDias =
+      comTempo.length > 0
+        ? comTempo.reduce((s, o) => {
+            const a = new Date(o.data_abertura.substring(0, 10) + 'T12:00:00').getTime()
+            const b = new Date(
+              (o.data_conclusao as string).substring(0, 10) + 'T12:00:00',
+            ).getTime()
+            return s + Math.max(0, Math.round((b - a) / 86400000))
+          }, 0) / comTempo.length
+        : 0
+    return {
+      total: doPeriodo.length,
+      concluidas: concluidas.length,
+      emAndamento: doPeriodo.filter(
+        (o) => o.status === 'aberta' || o.status === 'agendada' || o.status === 'em_execucao',
+      ).length,
+      valorConcluido,
+      valorPago,
+      pctPago: valorConcluido > 0 ? (valorPago / valorConcluido) * 100 : 0,
+      concluidaSemPagar: concluidas.filter((o) => !o.pago).length,
+      mediaDias,
+    }
+  }, [ordens, inicio, fim])
+
+  /** diferença em dias entre duas datas (abertura -> conclusão) */
+  const duracaoExecucao = (de?: string | null, ate?: string | null) => {
+    if (!de || !ate) return 'em aberto'
+    const a = new Date(de.substring(0, 10) + 'T12:00:00').getTime()
+    const b = new Date(ate.substring(0, 10) + 'T12:00:00').getTime()
+    const dias = Math.round((b - a) / 86400000)
+    if (dias < 0) return 'data inválida'
+    if (dias === 0) return 'no mesmo dia'
+    return `${dias} dia${dias > 1 ? 's' : ''}`
+  }
+
   const abrirHistorico = async (o: Ordem) => {
     setHistoricoAberto(o)
     setCarregandoHist(true)
@@ -813,10 +857,81 @@ export default function Manutencoes() {
                   </CardContent>
                 </Card>
 
+                {/* ===== painel de EXECUÇÃO ===== */}
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-semibold">Alertas e previsão</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                      <Wrench className="size-4" /> Execução das manutenções
+                    </CardTitle>
+                    <p className="text-[11.5px] text-muted-foreground">
+                      Do chamado à conclusão — e quanto do serviço já foi pago.
+                    </p>
                   </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                      <div className="rounded-lg border border-border p-2.5">
+                        <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
+                          Tempo médio de conclusão
+                        </p>
+                        <p className="text-lg font-bold tabular-nums">{kpi?.mttr_dias ?? 0} d</p>
+                        <p className="text-[10px] text-muted-foreground">da abertura à conclusão</p>
+                      </div>
+                      <div className="rounded-lg border border-border p-2.5">
+                        <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
+                          Concluídas
+                        </p>
+                        <p className="text-lg font-bold tabular-nums text-emerald-700">
+                          {execucao.concluidas}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          de {execucao.total} ordens no período
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-border p-2.5">
+                        <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
+                          Em andamento
+                        </p>
+                        <p className="text-lg font-bold tabular-nums text-amber-700">
+                          {execucao.emAndamento}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">aguardando execução</p>
+                      </div>
+                      <div className="rounded-lg border border-border p-2.5">
+                        <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
+                          Pago / a pagar
+                        </p>
+                        <p className="text-lg font-bold tabular-nums">
+                          {podeVerCustos ? `${Math.round(execucao.pctPago)}%` : '—'}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {podeVerCustos
+                            ? `${fmtBRL(execucao.valorPago)} de ${fmtBRL(execucao.valorConcluido)}`
+                            : 'sem permissão de custos'}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-border p-2.5">
+                        <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">
+                          Concluído sem pagamento
+                        </p>
+                        <p
+                          className={`text-lg font-bold tabular-nums ${execucao.concluidaSemPagar > 0 ? 'text-red-600' : ''}`}
+                        >
+                          {execucao.concluidaSemPagar}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          serviço feito, conta aberta
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-semibold">
+                      Evolução mensal (12 meses)
+                    </CardTitle>
+                  </CardHeader>{' '}
                   <CardContent className="space-y-2">
                     {avisos.length === 0 && (
                       <p className="py-6 text-center text-sm text-muted-foreground">
@@ -1017,12 +1132,20 @@ export default function Manutencoes() {
                           <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
                             {o.numero ?? '—'}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="max-w-[240px]">
                             <div className="font-medium">{o.ativo_nome}</div>
                             <div className="text-[11px] text-muted-foreground">
                               {o.ativo_categoria}
-                              {o.fornecedor_nome ? ` · ${o.fornecedor_nome}` : ''}
+                              {o.setor_nome ? ` · ${o.setor_nome}` : ''}
                             </div>
+                            {o.descricao_problema && (
+                              <div
+                                className="mt-0.5 truncate text-[11px] italic text-foreground/70"
+                                title={o.descricao_problema}
+                              >
+                                {o.descricao_problema}
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell className="text-[12.5px] text-muted-foreground">
                             {o.setor_nome || '—'}
@@ -1031,14 +1154,27 @@ export default function Manutencoes() {
                             <Badge variant="outline" className={badgeTipo(o.tipo)}>
                               {ROTULO_TIPO[o.tipo]}
                             </Badge>
+                            <div className="mt-0.5 text-[10.5px] capitalize text-muted-foreground">
+                              {o.prioridade}
+                            </div>
                           </TableCell>
-                          <TableCell className="tabular-nums text-[12.5px]">
+                          <TableCell className="whitespace-nowrap tabular-nums text-[12.5px]">
                             {fmtData(o.data_abertura)}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="whitespace-nowrap">
                             <Badge variant="outline" className={badgeStatus(o.status)}>
                               {ROTULO_STATUS[o.status]}
                             </Badge>
+                            {o.data_conclusao ? (
+                              <div className="mt-0.5 text-[10.5px] tabular-nums text-muted-foreground">
+                                concl. {fmtData(o.data_conclusao)} ·{' '}
+                                <span className="font-semibold text-foreground/80">
+                                  {duracaoExecucao(o.data_abertura, o.data_conclusao)}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="mt-0.5 text-[10.5px] text-amber-700">em aberto</div>
+                            )}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             {podeVerCustos ? fmtBRL(o.valor_total) : '—'}
@@ -1937,12 +2073,55 @@ export default function Manutencoes() {
               />
             </div>
             <div>
+              <Label>Forma de pagamento</Label>
+              <Select
+                value={modalOrdem?.forma_pagamento ?? ''}
+                onValueChange={(v) => setModalOrdem((p) => ({ ...p, forma_pagamento: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Como pagou" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pix">PIX</SelectItem>
+                  <SelectItem value="dinheiro">Dinheiro</SelectItem>
+                  <SelectItem value="transferencia">Transferência</SelectItem>
+                  <SelectItem value="cartao_credito">Cartão de crédito</SelectItem>
+                  <SelectItem value="cartao_debito">Cartão de débito</SelectItem>
+                  <SelectItem value="boleto">Boleto</SelectItem>
+                  <SelectItem value="cheque">Cheque</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
               <Label>Data de pagamento</Label>
               <Input
                 type="date"
                 value={modalOrdem?.data_pagamento?.substring(0, 10) ?? ''}
                 onChange={(e) =>
-                  setModalOrdem((p) => ({ ...p, data_pagamento: e.target.value || null }))
+                  setModalOrdem((p) => ({
+                    ...p,
+                    data_pagamento: e.target.value || null,
+                    // informar a data marca a ordem como paga
+                    pago: e.target.value ? true : p.pago,
+                  }))
+                }
+              />
+            </div>
+            <div>
+              <Label>NF / documento</Label>
+              <Input
+                value={modalOrdem?.documento_nf ?? ''}
+                onChange={(e) => setModalOrdem((p) => ({ ...p, documento_nf: e.target.value }))}
+                placeholder="Nº da nota ou recibo"
+              />
+            </div>
+            <div>
+              <Label>Data de execução (quando foi feito)</Label>
+              <Input
+                type="date"
+                value={modalOrdem?.data_execucao?.substring(0, 10) ?? ''}
+                onChange={(e) =>
+                  setModalOrdem((p) => ({ ...p, data_execucao: e.target.value || null }))
                 }
               />
             </div>
@@ -2000,23 +2179,169 @@ export default function Manutencoes() {
             </DialogTitle>
           </DialogHeader>
 
-          <div className="rounded-lg border border-border bg-muted/40 p-3">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              <Lock className="size-3" /> carimbo de criação — não editável
+          {/* ===== 1. O QUE ACONTECEU (execução) ===== */}
+          <div className="rounded-lg border-2 border-foreground/15 bg-card p-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-foreground">
+              <Wrench className="size-3.5" /> o que foi feito
             </p>
-            <div className="grid grid-cols-2 gap-2 text-[12.5px]">
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12.5px]">
               <div>
-                <span className="block text-[10.5px] text-muted-foreground">Registrada por</span>
-                <span className="font-medium">
-                  {historicoAberto?.criado_por_nome || historicoAberto?.criado_por_email || '—'}
+                <span className="block text-[10.5px] text-muted-foreground">Equipamento</span>
+                <span className="font-semibold text-foreground">
+                  {historicoAberto?.ativo_nome || '—'}
                 </span>
               </div>
               <div>
-                <span className="block text-[10.5px] text-muted-foreground">Data e hora</span>
+                <span className="block text-[10.5px] text-muted-foreground">Setor</span>
+                <span className="font-medium">{historicoAberto?.setor_nome || '—'}</span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Tipo</span>
+                <Badge
+                  variant="outline"
+                  className={`mt-0.5 ${badgeTipo(historicoAberto?.tipo || '')}`}
+                >
+                  {ROTULO_TIPO[historicoAberto?.tipo || ''] || '—'}
+                </Badge>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Prioridade</span>
+                <span className="font-medium capitalize">
+                  {ROTULO_PRIORIDADE[historicoAberto?.prioridade || ''] || '—'}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-2.5 rounded-md bg-muted/60 p-2">
+              <span className="block text-[10.5px] font-medium text-muted-foreground">
+                Serviço executado / problema
+              </span>
+              <p className="mt-0.5 whitespace-pre-wrap text-[13px] font-medium leading-snug text-foreground">
+                {historicoAberto?.descricao_problema ||
+                  historicoAberto?.descricao_servico ||
+                  'Não descrito.'}
+              </p>
+            </div>
+
+            <div className="mt-2.5">
+              <span className="block text-[10.5px] text-muted-foreground">Quem executou</span>
+              <span className="font-medium">
+                {historicoAberto?.fornecedor_nome || historicoAberto?.executado_por || '—'}
+              </span>
+              {historicoAberto?.executado_por && historicoAberto?.fornecedor_nome && (
+                <span className="ml-1 text-[11px] text-muted-foreground">
+                  · {historicoAberto.executado_por}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* ===== 2. QUANDO (prazos da execução) ===== */}
+          <div className="rounded-lg border border-border bg-card p-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-foreground">
+              <CalendarClock className="size-3.5" /> quando
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12.5px] sm:grid-cols-4">
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Aberta</span>
                 <span className="font-medium tabular-nums">
-                  {fmtDataHora(historicoAberto?.criado_em)}
+                  {fmtData(historicoAberto?.data_abertura)}
                 </span>
               </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Agendada</span>
+                <span className="font-medium tabular-nums">
+                  {fmtData(historicoAberto?.data_agendada)}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Concluída</span>
+                <span className="font-medium tabular-nums">
+                  {fmtData(historicoAberto?.data_conclusao)}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">
+                  Tempo até concluir
+                </span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {duracaoExecucao(historicoAberto?.data_abertura, historicoAberto?.data_conclusao)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* ===== 3. PAGAMENTO ===== */}
+          <div className="rounded-lg border border-border bg-card p-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-foreground">
+              <DollarSign className="size-3.5" /> pagamento
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12.5px] sm:grid-cols-4">
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Mão de obra</span>
+                <span className="font-medium tabular-nums">
+                  {podeVerCustos ? fmtBRL(historicoAberto?.valor_mao_obra) : '—'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Peças</span>
+                <span className="font-medium tabular-nums">
+                  {podeVerCustos ? fmtBRL(historicoAberto?.valor_pecas) : '—'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Total</span>
+                <span className="font-bold tabular-nums text-foreground">
+                  {podeVerCustos ? fmtBRL(historicoAberto?.valor_total) : '—'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Situação</span>
+                {historicoAberto?.pago ? (
+                  <Badge className="mt-0.5 border-emerald-500/40 bg-emerald-500/10 text-[10.5px] text-emerald-700">
+                    Pago
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className="mt-0.5 border-amber-500/40 bg-amber-500/10 text-[10.5px] text-amber-700"
+                  >
+                    A pagar
+                  </Badge>
+                )}
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Pago a quem</span>
+                <span className="font-medium">
+                  {historicoAberto?.fornecedor_nome || historicoAberto?.executado_por || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Forma</span>
+                <span className="font-medium capitalize">
+                  {historicoAberto?.forma_pagamento || 'não informada'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">Data do pagamento</span>
+                <span className="font-medium tabular-nums">
+                  {fmtData(historicoAberto?.data_pagamento)}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10.5px] text-muted-foreground">NF / documento</span>
+                <span className="font-medium">{historicoAberto?.documento_nf || '—'}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* ===== 4. QUEM PEDIU / AUTORIZOU ===== */}
+          <div className="rounded-lg border border-border bg-card p-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-foreground">
+              <UserCheck className="size-3.5" /> quem pediu e quem autorizou
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[12.5px]">
               <div>
                 <span className="block text-[10.5px] text-muted-foreground">Quem pediu</span>
                 <span className="font-medium">{historicoAberto?.solicitante_nome || '—'}</span>
@@ -2033,6 +2358,35 @@ export default function Manutencoes() {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* ===== 5. carimbo do lançamento ===== */}
+          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3">
+            <p className="mb-2 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <Lock className="size-3" /> lançamento no sistema — não editável
+            </p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+              <div>
+                <span className="block text-[10px] text-muted-foreground">Registrada por</span>
+                <span className="font-medium">
+                  {historicoAberto?.criado_por_nome || historicoAberto?.criado_por_email || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[10px] text-muted-foreground">Registrada em</span>
+                <span className="font-medium tabular-nums">
+                  {fmtDataHora(historicoAberto?.criado_em)}
+                </span>
+              </div>
+            </div>
+            {historicoAberto?.criado_em &&
+              historicoAberto?.data_conclusao &&
+              new Date(historicoAberto.criado_em) >
+                new Date(historicoAberto.data_conclusao + 'T23:59:59') && (
+                <p className="mt-1.5 text-[10.5px] leading-snug text-amber-700">
+                  Lançamento retroativo: registrado depois da conclusão do serviço.
+                </p>
+              )}
           </div>
 
           <div>
