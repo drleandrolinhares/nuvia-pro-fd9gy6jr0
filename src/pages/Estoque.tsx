@@ -39,8 +39,10 @@ import { EntradaProdutoModal } from '@/components/estoque/EntradaProdutoModal'
 import { SaidaProdutoModal } from '@/components/estoque/SaidaProdutoModal'
 import { VisualizarProdutoModal } from '@/components/estoque/VisualizarProdutoModal'
 import { EditarProdutoModal } from '@/components/estoque/EditarProdutoModal'
+import { AjusteQuantidadeModal } from '@/components/estoque/AjusteQuantidadeModal'
+import { useAuth } from '@/hooks/use-auth'
 import { TopImpactoModal } from '@/components/estoque/TopImpactoModal'
-import { PackagePlus, PackageMinus } from 'lucide-react'
+import { PackagePlus, PackageMinus, PackageCheck } from 'lucide-react'
 import { useCache } from '@/hooks/use-cache'
 import { supabase } from '@/lib/supabase/client'
 import { SyncIndicator } from '@/components/ui/sync-indicator'
@@ -68,6 +70,8 @@ export default function Estoque() {
   const [loading, setLoading] = useState(true)
   const [modalEntradaOpen, setModalEntradaOpen] = useState(false)
   const [modalSaidaOpen, setModalSaidaOpen] = useState(false)
+  const [modalAjusteOpen, setModalAjusteOpen] = useState(false)
+  const { isAdmin } = useAuth()
   const [modalTopImpactoOpen, setModalTopImpactoOpen] = useState(false)
   const [produtoVisualizar, setProdutoVisualizar] = useState<Produto | null>(null)
   const [produtoEditar, setProdutoEditar] = useState<Produto | null>(null)
@@ -349,6 +353,17 @@ export default function Estoque() {
                   <PackagePlus className="size-4" />
                   Entrada
                 </Button>
+                {isAdmin && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setModalAjusteOpen(true)}
+                    className="gap-1.5 border-amber-500/50 text-amber-700 hover:bg-amber-50"
+                    title="Corrigir a quantidade atual (balanço) — somente administrador"
+                  >
+                    <PackageCheck className="size-4" />
+                    Ajustar quantidade
+                  </Button>
+                )}
                 <Button variant="outline" onClick={() => setModalSaidaOpen(true)}>
                   <PackageMinus className="size-4" />
                   Saída
@@ -731,9 +746,12 @@ export default function Estoque() {
             produtos={produtos}
             onSuccess={invalidateCache}
           />
-          <SaidaProdutoModal
-            open={modalSaidaOpen}
-            onOpenChange={setModalSaidaOpen}
+          <SaidaProdutoModal open={modalSaidaOpen} onOpenChange={setModalSaidaOpen} />
+          <AjusteQuantidadeModal
+            open={modalAjusteOpen}
+            onOpenChange={setModalAjusteOpen}
+            produtos={produtos}
+            onSuccess={loadData}
             produtos={produtos}
             onSuccess={invalidateCache}
             camposDinamicos={camposDinamicos}
