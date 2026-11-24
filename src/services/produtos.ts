@@ -209,6 +209,7 @@ export const fetchProdutoMovimentacoes = async (produto_id: string) => {
         data_entrada, 
         quantidade_comprada, 
         preco_total, 
+        preco_unitario,
         fornecedores (nome)
       `)
       .eq('produto_id', produto_id)
@@ -230,6 +231,7 @@ export const fetchProdutoMovimentacoes = async (produto_id: string) => {
       .select(`
         qtd_comprada,
         valor_total,
+        valor_unitario,
         compras!inner (
           data,
           status,
@@ -244,6 +246,7 @@ export const fetchProdutoMovimentacoes = async (produto_id: string) => {
     data_entrada: ci.compras?.data,
     quantidade_comprada: ci.qtd_comprada,
     preco_total: ci.valor_total,
+    preco_unitario: ci.valor_unitario,
     fornecedores: ci.compras?.fornecedores,
   }))
 

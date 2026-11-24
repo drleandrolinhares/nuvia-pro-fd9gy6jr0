@@ -227,66 +227,96 @@ export function VisualizarProdutoModal({
           ) : (
             <div className="grid md:grid-cols-2 gap-6">
               <div className="space-y-3">
-                <h3 className="font-bold text-slate-700 flex items-center gap-2">
-                  <ArrowDownRight className="w-4 h-4 text-green-500" />
+                <h3 className="flex items-center gap-2 font-bold text-emerald-700">
+                  <ArrowDownRight className="h-4 w-4 text-emerald-600" />
                   Últimas Entradas
                 </h3>
                 {entradas.length === 0 ? (
                   <p className="text-sm text-slate-500 italic">Nenhuma entrada registrada.</p>
                 ) : (
-                  entradas.map((ent, idx) => (
-                    <Card key={idx} className="bg-slate-50 border-slate-100">
-                      <CardContent className="p-3 text-sm">
-                        <div className="flex justify-between items-start mb-1">
-                          <span className="font-semibold text-slate-900">
-                            +{ent.quantidade_comprada} unidades
-                          </span>
-                          <span className="text-slate-500 text-xs">
-                            {ent.data_entrada
-                              ? format(parseISO(ent.data_entrada), 'dd/MM/yyyy HH:mm')
-                              : '-'}
-                          </span>
-                        </div>
-                        <p className="text-slate-600 text-xs">
-                          Fornecedor: {ent.fornecedores?.nome || '-'}
-                        </p>
-                        <p className="text-slate-600 text-xs">
-                          Total: R${' '}
-                          {ent.preco_total?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ))
+                  entradas.map((ent, idx) => {
+                    const unitario =
+                      ent.preco_unitario != null
+                        ? Number(ent.preco_unitario)
+                        : ent.quantidade_comprada > 0 && ent.preco_total != null
+                          ? Number(ent.preco_total) / Number(ent.quantidade_comprada)
+                          : null
+                    return (
+                      <Card
+                        key={idx}
+                        className="border-l-4 border-l-emerald-500 border-y-emerald-100 border-r-emerald-100 bg-emerald-50/60"
+                      >
+                        <CardContent className="p-3 text-sm">
+                          <div className="flex justify-between items-start mb-1">
+                            <span className="font-bold text-emerald-700">
+                              +{ent.quantidade_comprada} unidades
+                            </span>
+                            <span className="text-xs text-emerald-700/70">
+                              {ent.data_entrada
+                                ? format(parseISO(ent.data_entrada), 'dd/MM/yyyy HH:mm')
+                                : '-'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            Fornecedor: {ent.fornecedores?.nome || '-'}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                            <p className="text-xs text-emerald-800">
+                              Unitário:{' '}
+                              <strong className="tabular-nums">
+                                {unitario != null
+                                  ? `R$ ${unitario.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                  : '—'}
+                              </strong>
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              Total:{' '}
+                              <span className="tabular-nums font-semibold text-slate-800">
+                                R${' '}
+                                {(ent.preco_total ?? 0).toLocaleString('pt-BR', {
+                                  minimumFractionDigits: 2,
+                                })}
+                              </span>
+                            </p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )
+                  })
                 )}
               </div>
 
               <div className="space-y-3">
-                <h3 className="font-bold text-slate-700 flex items-center gap-2">
-                  <ArrowUpRight className="w-4 h-4 text-red-500" />
+                <h3 className="flex items-center gap-2 font-bold text-red-700">
+                  <ArrowUpRight className="h-4 w-4 text-red-600" />
                   Últimas Saídas
                 </h3>
                 {saidas.length === 0 ? (
                   <p className="text-sm text-slate-500 italic">Nenhuma saída registrada.</p>
                 ) : (
                   saidas.map((sai, idx) => (
-                    <Card key={idx} className="bg-slate-50 border-slate-100">
+                    <Card
+                      key={idx}
+                      className="border-l-4 border-l-red-500 border-y-red-100 border-r-red-100 bg-red-50/60"
+                    >
                       <CardContent className="p-3 text-sm">
                         <div className="flex justify-between items-start mb-1">
-                          <span className="font-semibold text-slate-900">
-                            -{sai.quantidade} unidades
-                          </span>
-                          <span className="text-slate-500 text-xs">
+                          <span className="font-bold text-red-700">-{sai.quantidade} unidades</span>
+                          <span className="text-xs text-red-700/70">
                             {sai.data_saida
                               ? format(parseISO(sai.data_saida), 'dd/MM/yyyy HH:mm')
                               : '-'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 mb-1">
-                          <Badge variant="outline" className="text-[10px] py-0 h-4">
+                          <Badge
+                            variant="outline"
+                            className="h-4 border-red-300 bg-red-100 py-0 text-[10px] text-red-700"
+                          >
                             {sai.tipo_saida}
                           </Badge>
                         </div>
-                        <p className="text-slate-600 text-xs line-clamp-2">
+                        <p className="text-xs text-slate-600 line-clamp-2">
                           {sai.descricao || 'Sem descrição'}
                         </p>
                       </CardContent>
