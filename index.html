@@ -25,7 +25,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!--
-      Esconde o selo "Criado com o Skip" que o script da plataforma injeta
+      /* Nome da conversa piscando enquanto houver mensagem não lida (padrão Skype) */
+      @keyframes chatPisca {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+      .chat-piscando {
+        animation: chatPisca 1.1s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .chat-piscando { animation: none; }
+      }
+
+      /* Esconde o selo "Criado com o Skip" que o script da plataforma injeta
       no canto inferior direito. É só visual: o script continua carregado
       (a marca @skip-protected exige isso) e nenhuma funcionalidade depende
       do selo estar visível. Vale para todos os usuários, sem depender de

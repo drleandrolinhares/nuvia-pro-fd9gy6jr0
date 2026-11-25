@@ -54,7 +54,8 @@ export const chatService = {
       p_conversa: conversaId,
       p_texto: texto,
     }),
-  marcarLido: (conversaId: string) => rpc<void>('fn_chat_marcar_lido', { p_conversa: conversaId }),
+  marcarLido: (conversaId: string) =>
+    rpc<{ ok: boolean; total: number }>('fn_chat_marcar_lido', { p_conversa: conversaId }),
   ping: () => rpc<void>('fn_chat_ping'),
   arquivar: (conversaId: string, arquivar: boolean) =>
     rpc<{ ok: boolean }>('fn_chat_arquivar', { p_conversa: conversaId, p_arquivar: arquivar }),

@@ -188,42 +188,149 @@ export default function Chat() {
       .catch(() => {})
   }, [modo, apenasAtivos, isAdmin])
 
-  // tempo real
+  /**
+   * TEMPO REAL
+   *
+   * Causa raiz encontrada em 25/11/2026: a publicação `supabase_realtime`
+   * estava VAZIA e as tabelas do chat não tinham política de SELECT, então
+   * o navegador jamais recebeu um evento. A mensagem só aparecia quando a
+   * pessoa abria a conversa — daí o "delay".
+   *
+   * Correção no banco: tabelas publicadas + política de leitura.
+   * Correção aqui, para valer em VÁRIAS ABAS e nunca depender de um único
+   * websocket: evento em tempo real + uma rede de segurança que consulta o
+   * banco a cada 3 s. Se o websocket cair, a mensagem chega em no máximo 3 s.
+   */
   useEffect(() => {
+    if (!user?.id) return
+
+    const tratarNovaMensagem = async (m: any) => {
+      if (!m?.conversa_id) return
+      const minha = m.remetente_id === user.id
+
+      // remetente: apenas atualiza a própria tela
+      if (minha) {
+        if (ativaRef.current === m.conversa_id) {
+          const msgs = await chatService.mensagens(m.conversa_id)
+          setMensagens(msgs)
+        }
+        await recarregarConversas()
+        return
+      }
+
+      const vendo = ativaRef.current === m.conversa_id && !document.hidden
+
+      // 1) som + título: qualquer aba dá o sinal (o sistema todo avisa)
+      tocarAlerta()
+      const conv = conversasRef.current.find((c) => c.id === m.conversa_id)
+      const titulo = conv?.tipo === 'grupo' ? conv.nome : m.remetente_nome || 'Nova mensagem'
+      const corpo = conv?.tipo === 'grupo' ? `${m.remetente_nome}: ${m.conteudo}` : m.conteudo
+
+      // 2) notificação do sistema: só quando a pessoa NÃO está vendo a conversa
+      if (!vendo) notificarNavegador(titulo, corpo, m.conversa_id)
+
+      // 3) atualiza a lista IMEDIATAMENTE com o que chegou, sem esperar
+      //    a ida ao banco — o contador e o negrito aparecem no ato.
+      setConversas((prev) => {
+        const idx = prev.findIndex((c) => c.id === m.conversa_id)
+        if (idx === -1) return prev
+        const copia = [...prev]
+        const c = copia[idx]
+        copia[idx] = {
+          ...c,
+          ultima_msg: m.conteudo,
+          ultima_em: m.criado_em,
+          ultimo_autor: m.remetente_nome,
+          nao_lidas: vendo ? 0 : (c.nao_lidas ?? 0) + 1,
+        }
+        return copia
+      })
+
+      // 4) conversa aberta e visível: entra na hora e já marca como lida
+      if (vendo) {
+        setMensagens((prev) =>
+          prev.some((x) => x.id === m.id)
+            ? prev
+            : [
+                ...prev,
+                {
+                  id: m.id,
+                  conteudo: m.conteudo,
+                  remetente_id: m.remetente_id,
+                  remetente_nome: m.remetente_nome,
+                  criado_em: m.criado_em,
+                  meu: false,
+                },
+              ],
+        )
+        await chatService.marcarLido(m.conversa_id)
+      }
+
+      // 5) confirma com o banco (nome da conversa, ordem, total do menu)
+      await recarregarConversas()
+    }
+
     const canal = supabase
       .channel(`chat-v2-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'chat_mensagens' },
-        async (payload) => {
-          const m = payload.new as any
-          if (m.remetente_id === user?.id) {
-            if (ativaRef.current === m.conversa_id) {
-              const msgs = await chatService.mensagens(m.conversa_id)
-              setMensagens(msgs)
-            }
-            return
-          }
-
-          tocarAlerta()
-
-          // nome de quem falou e da conversa, para o push ser útil
-          const conv = conversasRef.current.find((c) => c.id === m.conversa_id)
-          const titulo = conv?.tipo === 'grupo' ? conv.nome : m.remetente_nome || 'Nova mensagem'
-          const corpo = conv?.tipo === 'grupo' ? `${m.remetente_nome}: ${m.conteudo}` : m.conteudo
-          // só notifica se a conversa NÃO está aberta e visível
-          const vendo = ativaRef.current === m.conversa_id && !document.hidden
-          if (!vendo) notificarNavegador(titulo, corpo, m.conversa_id)
-
-          if (ativaRef.current === m.conversa_id && !document.hidden) {
-            const msgs = await chatService.mensagens(m.conversa_id)
-            setMensagens(msgs)
-            await chatService.marcarLido(m.conversa_id)
-          }
-          await recarregarConversas()
+        (payload) => {
+          tratarNovaMensagem(payload.new)
         },
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          // não deixa a pessoa no escuro: a rede de segurança assume
+          console.warn('[chat] realtime indisponível, usando verificação periódica')
+        }
+      })
+
+    /**
+     * REDE DE SEGURANÇA — o que faz funcionar de verdade com várias abas.
+     * A cada 3 s compara a última mensagem conhecida por conversa com a do
+     * banco. Qualquer coisa que o websocket tenha perdido aparece em <=3 s.
+     */
+    let ultimoVisto: Record<string, string> = {}
+    const verificar = async () => {
+      try {
+        const cs = await chatService.minhasConversas()
+        for (const c of cs) {
+          const anterior = ultimoVisto[c.id]
+          if (c.ultima_em && c.ultima_em !== anterior) {
+            const jaConhecida = anterior !== undefined
+            ultimoVisto[c.id] = c.ultima_em
+            if (jaConhecida && c.ultimo_autor !== user.nome) {
+              const vendo = ativaRef.current === c.id && !document.hidden
+              if (!vendo) {
+                tocarAlerta()
+                notificarNavegador(
+                  c.tipo === 'grupo' ? c.nome : c.ultimo_autor || 'Nova mensagem',
+                  c.ultima_msg || '',
+                  c.id,
+                )
+              } else if (ativaRef.current === c.id) {
+                const msgs = await chatService.mensagens(c.id)
+                setMensagens(msgs)
+                await chatService.marcarLido(c.id)
+              }
+            }
+          } else if (anterior === undefined && c.ultima_em) {
+            ultimoVisto[c.id] = c.ultima_em
+          }
+        }
+        setConversas(cs)
+        const nl = await chatService.naoLidas()
+        setTotalNaoLidas(nl.total)
+        atualizarAlertaAba(nl.total)
+      } catch {
+        /* rede instável: tenta de novo no próximo ciclo */
+      }
+    }
+
+    const timer = setInterval(verificar, 3000)
+    // primeira carga já preenche a referência, sem tocar alerta
+    verificar()
 
     const abrirPorNotificacao = (ev: any) => {
       const id = ev?.detail?.conversaId
@@ -231,11 +338,19 @@ export default function Chat() {
     }
     window.addEventListener('abrir_conversa', abrirPorNotificacao)
 
+    // quando a aba volta a ficar visível, sincroniza na hora (sem esperar 3 s)
+    const aoVoltar = () => {
+      if (!document.hidden) verificar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+
     return () => {
       supabase.removeChannel(canal)
+      clearInterval(timer)
       window.removeEventListener('abrir_conversa', abrirPorNotificacao)
+      document.removeEventListener('visibilitychange', aoVoltar)
     }
-  }, [user?.id, recarregarConversas, abrir])
+  }, [user?.id, user?.nome, recarregarConversas, abrir])
 
   useEffect(() => {
     atualizarAlertaAba(totalNaoLidas)
@@ -477,7 +592,9 @@ export default function Chat() {
                       'group flex w-full cursor-pointer items-center gap-2 px-3 py-[7px] text-left transition-colors',
                       ativa === c.id
                         ? 'bg-[#2b4166] shadow-[inset_3px_0_0_0_#d4af37]'
-                        : 'hover:bg-[#22354f]',
+                        : c.nao_lidas > 0
+                          ? 'bg-[#1e2f47] shadow-[inset_3px_0_0_0_#ef4444] hover:bg-[#243a57]'
+                          : 'hover:bg-[#22354f]',
                     )}
                   >
                     {c.tipo === 'grupo' ? (
@@ -492,16 +609,19 @@ export default function Chat() {
                         {iniciais(c.nome)}
                       </span>
                     )}
+                    {/* Nome piscando enquanto houver mensagem nova — como o Skype */}
                     <span
                       className={cn(
                         'min-w-0 flex-1 truncate text-[12.5px]',
-                        c.nao_lidas > 0 ? 'font-bold text-[#ffffff]' : 'font-medium text-[#dbe4f0]',
+                        c.nao_lidas > 0
+                          ? 'chat-piscando font-bold text-[#ffffff]'
+                          : 'font-medium text-[#dbe4f0]',
                       )}
                     >
                       {c.nome}
                     </span>
                     {c.nao_lidas > 0 ? (
-                      <span className="grid min-w-[18px] shrink-0 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-[#ffffff]">
+                      <span className="grid min-w-[20px] shrink-0 place-items-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10.5px] font-extrabold leading-none text-[#ffffff] shadow-sm">
                         {c.nao_lidas > 99 ? '99+' : c.nao_lidas}
                       </span>
                     ) : (
