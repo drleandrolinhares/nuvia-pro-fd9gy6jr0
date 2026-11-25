@@ -117,7 +117,6 @@ const calculateTotalHours = (u: ExtendedUsuario) => {
 }
 
 export default function Usuarios() {
-  const { isAdmin } = useAuth()
   const [usuarios, setUsuarios] = useState<ExtendedUsuario[]>([])
   const [cargos, setCargos] = useState<Tables<'cargos'>[]>([])
   const [loading, setLoading] = useState(true)
