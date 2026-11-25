@@ -157,9 +157,29 @@ export async function pedirPermissaoNotificacao(): Promise<EstadoNotificacao> {
 
 const ICONE = '/favicon.ico'
 
+/**
+ * Com várias abas abertas, TODAS recebem o mesmo evento e cada uma
+ * mostraria a mesma notificação — o Windows empilha 5 avisos iguais.
+ * Aqui só a primeira aba a chegar notifica; as outras desistem.
+ * Funciona entre abas porque o localStorage é compartilhado por origem.
+ */
+function souAbaQueNotifica(chave: string): boolean {
+  if (typeof localStorage === 'undefined') return true
+  try {
+    const agora = Date.now()
+    const anterior = Number(localStorage.getItem(`chat_notif_lock:${chave}`) || 0)
+    if (agora - anterior < 2000) return false
+    localStorage.setItem(`chat_notif_lock:${chave}`, String(agora))
+    return true
+  } catch {
+    return true
+  }
+}
+
 /** mostra a notificação no canto do sistema — mesmo em outra tela */
 export function notificarNavegador(titulo: string, corpo: string, conversaId?: string) {
   if (!suportaNotificacao() || Notification.permission !== 'granted') return
+  if (!souAbaQueNotifica(conversaId || 'geral')) return
   try {
     const n = new Notification(titulo, {
       body: corpo,
