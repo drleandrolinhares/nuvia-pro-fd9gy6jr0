@@ -15,6 +15,7 @@ import {
   pararAlertaAba,
   notificarNavegador,
   estadoNotificacao,
+  observarPermissao,
   type EstadoNotificacao,
 } from '@/lib/chat-alerta'
 import { AvisoNotificacao, SinoNotificacao } from '@/components/chat/AvisoNotificacao'
@@ -158,6 +159,9 @@ export default function Chat() {
   useEffect(() => {
     armarAudio()
     setEstadoNotif(estadoNotificacao())
+    // acompanha a permissão ao vivo: quando a pessoa libera no cadeado, o
+    // aviso some sozinho, sem precisar clicar em "verificar"
+    const pararObservacao = observarPermissao(setEstadoNotif)
     let vivo = true
     const iniciar = async () => {
       try {
@@ -180,6 +184,7 @@ export default function Chat() {
     return () => {
       vivo = false
       clearInterval(ping)
+      pararObservacao()
     }
   }, [])
 
@@ -484,6 +489,7 @@ export default function Chat() {
     )
   }
 
+  // depois de dispensado, não volta a cada recarga: só o sino fica
   const mostrarAviso =
     !avisoDispensado && estadoNotif !== 'concedida' && estadoNotif !== 'indisponivel'
 

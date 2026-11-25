@@ -1,43 +1,58 @@
-import { useMemo, useState } from 'react'
-import { Bell, BellRing, ExternalLink, ShieldCheck, X } from 'lucide-react'
+import { useMemo, useState, useEffect } from 'react'
+import { Bell, BellRing, ExternalLink, ShieldCheck, X, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   estadoNotificacao,
   pedirPermissaoNotificacao,
   tutorialNotificacao,
-  dentroDeEditor,
+  origemInstavel,
+  urlEstavel,
+  testarNotificacao,
   type EstadoNotificacao,
 } from '@/lib/chat-alerta'
 
 /**
  * Faixa que ensina a autorizar as notificações.
  *
- * Regra aprendida na prática: o navegador só mostra a janelinha de permissão
- * UMA vez. Se a pessoa já negou antes (ou se a página está dentro do editor),
- * o clique não abre nada — então a tela precisa sempre devolver alguma coisa,
- * senão parece que o botão está quebrado.
+ * Duas regras aprendidas na prática:
+ * 1) o navegador só mostra a janelinha UMA vez por endereço; depois disso o
+ *    clique não abre nada e a tela tem de devolver outra coisa;
+ * 2) o navegador guarda a permissão por ORIGEM. Dentro do editor (iframe) ou
+ *    no preview, ele nunca guarda — a pessoa autoriza, recarrega e ele pede
+ *    de novo. Nesse caso o caminho certo é abrir o endereço de produção.
  */
 export function AvisoNotificacao({
   estado,
   onMudou,
   onDispensar,
-  compacto = false,
 }: {
   estado: EstadoNotificacao
   onMudou: (e: EstadoNotificacao) => void
   onDispensar?: () => void
-  compacto?: boolean
 }) {
   const tutorial = useMemo(() => tutorialNotificacao(), [])
+  const instavel = useMemo(() => origemInstavel(), [])
   const [tentou, setTentou] = useState(false)
   const [clicando, setClicando] = useState(false)
-  const noEditor = useMemo(() => dentroDeEditor(), [])
+  const [recado, setRecado] = useState<string | null>(null)
+
+  // se a pessoa liberar no cadeado, o aviso some sozinho sem clique nenhum
+  useEffect(() => {
+    if (estado === 'concedida' || estado === 'indisponivel') return
+    const aoFocar = () => onMudou(estadoNotificacao())
+    window.addEventListener('focus', aoFocar)
+    const relogio = window.setInterval(aoFocar, 4000)
+    return () => {
+      window.removeEventListener('focus', aoFocar)
+      window.clearInterval(relogio)
+    }
+  }, [estado, onMudou])
 
   if (estado === 'concedida' || estado === 'indisponivel') return null
 
   const negada = estado === 'negada'
-  // quando já tentou e o navegador não abriu nada, mostramos o caminho manual
-  const precisaManual = negada || tentou || noEditor
+  // bloqueio do navegador ou endereço que não guarda permissão -> passo a passo
+  const precisaManual = negada || instavel.sim || tentou
 
   return (
     <div className="border-b border-amber-500/40 bg-amber-50 px-4 py-2.5">
@@ -51,19 +66,50 @@ export function AvisoNotificacao({
             <p className="text-[13px] font-bold text-amber-900">
               {negada
                 ? 'As notificações estão bloqueadas neste navegador'
-                : 'Ative as notificações para ser avisado de mensagens novas'}
+                : instavel.sim
+                  ? 'Este endereço não guarda a autorização — abra o endereço definitivo'
+                  : 'Ative as notificações para ser avisado de mensagens novas'}
             </p>
             <span className="rounded bg-amber-600/15 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-amber-800">
               {tutorial.navegador}
             </span>
           </div>
 
-          {/* ---- caminho curto: um clique, quando o navegador ainda permite ---- */}
-          {!precisaManual ? (
+          {/* ---------- endereço que nunca guarda a permissão ---------- */}
+          {instavel.sim ? (
             <>
               <p className="mt-0.5 text-[11.5px] leading-snug text-amber-800">
-                Clique no botão e escolha <strong>Permitir</strong> na janelinha que o navegador
-                abre. Você passa a receber o aviso mesmo em outra tela ou com a aba minimizada.
+                {instavel.motivo === 'iframe'
+                  ? 'Você está vendo o sistema dentro do editor. O navegador não guarda autorização para páginas embutidas — por isso ele pede de novo a cada recarga.'
+                  : 'Você está na prévia (preview). O navegador trata este endereço como outro site, então a autorização nunca é guardada.'}{' '}
+                Abra o endereço definitivo e autorize lá <strong>uma única vez</strong>:
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                <a
+                  href={urlEstavel()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-md bg-amber-600 px-2.5 text-[11.5px] font-semibold text-white hover:bg-amber-700"
+                >
+                  <ExternalLink className="size-3.5" /> Abrir o sistema no endereço definitivo
+                </a>
+                {onDispensar && (
+                  <button
+                    onClick={onDispensar}
+                    className="text-[11px] text-amber-800/70 underline hover:text-amber-900"
+                  >
+                    Fechar
+                  </button>
+                )}
+              </div>
+              <p className="mt-1 text-[10.5px] leading-snug text-amber-800/80">{urlEstavel()}</p>
+            </>
+          ) : !precisaManual ? (
+            /* ---------- caminho curto: um clique ---------- */
+            <>
+              <p className="mt-0.5 text-[11.5px] leading-snug text-amber-800">
+                Clique no botão e escolha <strong>Permitir</strong> na janelinha do navegador.
+                Depois disso ele <strong>não pergunta mais</strong> neste endereço.
               </p>
               <div className="mt-1.5 flex items-center gap-2">
                 <Button
@@ -75,6 +121,8 @@ export function AvisoNotificacao({
                     setTentou(true)
                     const r = await pedirPermissaoNotificacao()
                     onMudou(r)
+                    if (r === 'negada')
+                      setRecado('O navegador marcou como bloqueado. Use o passo a passo abaixo.')
                     setClicando(false)
                   }}
                 >
@@ -92,12 +140,12 @@ export function AvisoNotificacao({
               </div>
             </>
           ) : (
+            /* ---------- caminho manual: passos numerados ---------- */
             <>
-              {/* ---- caminho manual: passos numerados, linha por linha ---- */}
               <p className="mt-0.5 text-[11.5px] leading-snug text-amber-800">
-                {noEditor
-                  ? 'Você está vendo o sistema dentro do editor, e o editor não pode pedir permissão. Abra o endereço do sistema numa aba normal e repita:'
-                  : 'O navegador não abre mais a janelinha sozinho porque a escolha já foi feita antes. Faça assim:'}
+                {negada
+                  ? 'O navegador já tem uma escolha guardada como "bloqueado". Libere no cadeado:'
+                  : 'O navegador não abre mais a janelinha sozinho porque a escolha já foi feita. Libere assim:'}
               </p>
               <ol className="mt-1.5 space-y-1 text-[11.5px] leading-snug text-amber-900">
                 {tutorial.passos.map((p, i) => (
@@ -109,29 +157,26 @@ export function AvisoNotificacao({
                   </li>
                 ))}
               </ol>
+              {recado && (
+                <p className="mt-1 text-[10.5px] font-semibold text-amber-900">{recado}</p>
+              )}
               <div className="mt-1.5 flex items-center gap-3">
                 <Button
                   size="sm"
                   variant="outline"
                   className="h-7 border-amber-600/50 text-[11.5px] text-amber-900 hover:bg-amber-100"
-                  onClick={async () => {
-                    const r = await pedirPermissaoNotificacao()
+                  onClick={() => {
+                    const r = estadoNotificacao()
                     onMudou(r)
-                    setTentou(true)
+                    setRecado(
+                      r === 'concedida'
+                        ? 'Autorização reconhecida!'
+                        : 'Ainda consta como não autorizado — refaça os passos acima.',
+                    )
                   }}
                 >
                   <BellRing className="mr-1.5 size-3.5" /> Já liberei, verificar
                 </Button>
-                {noEditor && (
-                  <a
-                    href={window.location.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 underline"
-                  >
-                    <ExternalLink className="size-3" /> Abrir o sistema em outra aba
-                  </a>
-                )}
                 {onDispensar && (
                   <button
                     onClick={onDispensar}
@@ -143,8 +188,6 @@ export function AvisoNotificacao({
               </div>
             </>
           )}
-
-          {compacto && !precisaManual && null}
         </div>
 
         {onDispensar && (
@@ -161,10 +204,15 @@ export function AvisoNotificacao({
   )
 }
 
-/** Sino fixo: garante que a opção esteja sempre a um clique de distância */
+/** Sino fixo: a opção nunca se perde, e mostra o estado real */
 export function SinoNotificacao({ estado }: { estado: EstadoNotificacao }) {
   const [aberto, setAberto] = useState(false)
   const [estadoAtual, setEstadoAtual] = useState(estado)
+  const [teste, setTeste] = useState<{ ok: boolean; motivo: string } | null>(null)
+
+  useEffect(() => {
+    setEstadoAtual(estado)
+  }, [estado])
 
   if (estadoAtual === 'indisponivel') return null
 
@@ -193,17 +241,44 @@ export function SinoNotificacao({ estado }: { estado: EstadoNotificacao }) {
       {aberto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div className="absolute right-0 top-9 z-50 w-[320px] overflow-hidden rounded-lg border border-border bg-card shadow-xl">
-            <AvisoNotificacao
-              compacto
-              estado={estadoAtual}
-              onMudou={setEstadoAtual}
-              onDispensar={() => setAberto(false)}
-            />
-            {estadoAtual === 'concedida' && (
-              <p className="px-4 py-3 text-[11.5px] text-muted-foreground">
-                Tudo certo — o aviso chega mesmo em outra tela.
-              </p>
+          <div className="absolute right-0 top-9 z-50 w-[330px] overflow-hidden rounded-lg border border-border bg-card shadow-xl">
+            {ativa ? (
+              <div className="px-4 py-3">
+                <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-emerald-700">
+                  <ShieldCheck className="size-4" /> Notificações ativas
+                </p>
+                <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">
+                  O aviso chega mesmo em outra tela ou com a aba minimizada.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2 h-7 text-[11.5px]"
+                  onClick={() => setTeste(testarNotificacao())}
+                >
+                  <Send className="mr-1.5 size-3.5" /> Enviar notificação de teste
+                </Button>
+                {teste && (
+                  <p
+                    className={
+                      teste.ok
+                        ? 'mt-1.5 text-[11px] font-semibold text-emerald-700'
+                        : 'mt-1.5 text-[11px] font-semibold text-red-600'
+                    }
+                  >
+                    {teste.motivo}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <AvisoNotificacao
+                estado={estadoAtual}
+                onMudou={(e) => {
+                  setEstadoAtual(e)
+                  if (e === 'concedida') setAberto(false)
+                }}
+                onDispensar={() => setAberto(false)}
+              />
             )}
           </div>
         </>

@@ -138,6 +138,95 @@ export function suportaNotificacao(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window
 }
 
+/**
+ * O navegador guarda a permissão POR ORIGEM (o endereço exato do site).
+ * Isto detecta os dois casos em que ela NUNCA é guardada:
+ *
+ * 1) iframe (o editor da plataforma embute o sistema dentro de outra página);
+ * 2) preview, que tem endereço diferente da produção
+ *    (`...--preview.goskip.app` × `....goskip.app`).
+ *
+ * Nesses casos a pessoa autoriza, recarrega e o navegador pergunta de novo —
+ * porque é, para ele, outro site.
+ */
+export function origemInstavel(): { sim: boolean; motivo: string | null } {
+  if (typeof window === 'undefined') return { sim: false, motivo: null }
+  try {
+    if (window.self !== window.top) {
+      return { sim: true, motivo: 'iframe' }
+    }
+  } catch {
+    return { sim: true, motivo: 'iframe' }
+  }
+  if (
+    /--preview\./.test(window.location.host) ||
+    /goskip\.dev|builder/.test(window.location.href)
+  ) {
+    return { sim: true, motivo: 'preview' }
+  }
+  return { sim: false, motivo: null }
+}
+
+/** endereço de produção, para abrir fora do editor/preview */
+export function urlEstavel(): string {
+  if (typeof window === 'undefined') return ''
+  const host = window.location.host.replace('--preview.', '.')
+  return `${window.location.protocol}//${host}${window.location.pathname}`
+}
+
+/**
+ * Acompanha a permissão SEM precisar clicar em "verificar": quando a pessoa
+ * libera no cadeado do navegador, o estado novo chega aqui sozinho.
+ */
+export function observarPermissao(aoMudar: (e: EstadoNotificacao) => void): () => void {
+  if (!suportaNotificacao()) return () => {}
+  aoMudar(estadoNotificacao())
+
+  let limpar: (() => void) | null = null
+  const perms = (navigator as any).permissions
+  if (perms?.query) {
+    perms
+      .query({ name: 'notifications' })
+      .then((status: any) => {
+        aoMudar(status.state as EstadoNotificacao)
+        const handler = () => aoMudar(status.state as EstadoNotificacao)
+        status.addEventListener?.('change', handler)
+        limpar = () => status.removeEventListener?.('change', handler)
+      })
+      .catch(() => {})
+  }
+
+  // reforço: ao voltar o foco e a cada 20 s (o evento change não existe em todo navegador)
+  const aoFocar = () => aoMudar(estadoNotificacao())
+  const relogio = window.setInterval(aoFocar, 20000)
+  window.addEventListener('focus', aoFocar)
+  document.addEventListener('visibilitychange', aoFocar)
+
+  return () => {
+    limpar?.()
+    window.clearInterval(relogio)
+    window.removeEventListener('focus', aoFocar)
+    document.removeEventListener('visibilitychange', aoFocar)
+  }
+}
+
+/** dispara uma notificação de teste e diz se o navegador aceitou mostrar */
+export function testarNotificacao(): { ok: boolean; motivo: string } {
+  if (!suportaNotificacao()) return { ok: false, motivo: 'Este navegador não mostra notificações.' }
+  if (Notification.permission !== 'granted')
+    return { ok: false, motivo: 'A permissão ainda não está liberada para este endereço.' }
+  try {
+    const n = new Notification('Teste — Nuvia Chat', {
+      body: 'Se você está vendo isto, o aviso de mensagens vai funcionar.',
+      icon: '/favicon.ico',
+    })
+    setTimeout(() => n.close(), 6000)
+    return { ok: true, motivo: 'Enviado. Confira o canto da tela.' }
+  } catch (e: any) {
+    return { ok: false, motivo: e?.message || 'O navegador recusou a notificação.' }
+  }
+}
+
 export function estadoNotificacao(): EstadoNotificacao {
   if (!suportaNotificacao()) return 'indisponivel'
   return Notification.permission as EstadoNotificacao
