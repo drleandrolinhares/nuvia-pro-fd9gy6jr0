@@ -189,7 +189,16 @@ export function notificarNavegador(titulo: string, corpo: string, conversaId?: s
 
 export function tutorialNotificacao(): { navegador: string; passos: string[]; dica: string } {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  const isEdge = /Edg(e|A|iOS)?\//.test(ua)
+  // Chrome/Edge modernos informam a marca em userAgentData (o UA string é reduzido)
+  const marcas: string = (() => {
+    try {
+      const d = (navigator as any).userAgentData
+      return d?.brands ? d.brands.map((b: any) => b.brand).join(' ') : ''
+    } catch {
+      return ''
+    }
+  })()
+  const isEdge = /Edg(e|A|iOS)?\//.test(ua) || /Microsoft Edge/.test(marcas)
   const isOpera = /OPR\/|Opera/.test(ua)
   // Chromium/HeadlessChrome também são Chrome para efeito do caminho a seguir
   const isChrome = !isEdge && !isOpera && /Chrome\/|Chromium\/|CriOS\//.test(ua)
