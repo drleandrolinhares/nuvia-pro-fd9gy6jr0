@@ -4,7 +4,6 @@ import { Package, ShoppingCart, X } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
 import NovosPedidos from './NovosPedidos'
 import PedidosRecebidos from './PedidosRecebidos'
 import RelatoriosPedidos from './RelatoriosPedidos'
@@ -45,9 +44,41 @@ export default function Pedidos() {
     <div className="p-6 max-w-7xl mx-auto space-y-6 h-[calc(100vh-4rem)] flex flex-col">
       <PageHeader
         title="Pedidos"
-        description="Requisição semanal de insumos para o almoxarifado."
+        description="Requisição de insumos para o almoxarifado — envio livre, entrega na sexta."
         icon={Package}
         className="shrink-0"
+        actions={
+          <div className="pb-1.5 pr-1.5">
+            <div className="relative inline-flex">
+              <button
+                onClick={() => setListaAberta((v) => !v)}
+                className={[
+                  'inline-flex h-11 items-center gap-2.5 rounded-lg px-5 text-[13px] font-bold uppercase tracking-wider',
+                  'bg-[#16233a] text-[#f0cf6a] shadow-md ring-1 ring-inset ring-[#d4af37]/30',
+                  'transition-all hover:bg-[#1e2f4c] hover:shadow-lg',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37] focus-visible:ring-offset-2',
+                  listaAberta ? 'bg-[#0e1626] hover:bg-[#16233a]' : '',
+                ].join(' ')}
+              >
+                <ShoppingCart className="size-[18px]" />
+                Lista de Compras
+                {listaAberta ? (
+                  <X className="size-4 opacity-80" />
+                ) : (
+                  <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#f0cf6a]">
+                    {totalLista}
+                  </span>
+                )}
+              </button>
+              {/* badge suspenso, padrão WhatsApp/Gmail */}
+              {totalLista > 0 && (
+                <span className="pointer-events-none absolute -right-2 -top-2 z-10 inline-flex min-w-[22px] items-center justify-center rounded-full border-2 border-white bg-red-600 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white shadow-lg">
+                  {totalLista > 99 ? '99+' : totalLista}
+                </span>
+              )}
+            </div>
+          </div>
+        }
       />
 
       <div className="shrink-0 rounded-lg border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
@@ -70,67 +101,38 @@ export default function Pedidos() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center gap-3">
-          <TabsList className="bg-slate-900 border border-slate-800 flex-1 justify-start rounded-lg flex-wrap h-auto">
+        <TabsList className="bg-slate-900 border border-slate-800 w-full justify-start rounded-lg shrink-0 flex-wrap h-auto">
+          <TabsTrigger
+            value="novos"
+            className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
+          >
+            Novos Pedidos
+          </TabsTrigger>
+          {canManage && (
             <TabsTrigger
-              value="novos"
+              value="recebidos"
               className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
             >
-              Novos Pedidos
+              Pedidos Recebidos
             </TabsTrigger>
-            {canManage && (
-              <TabsTrigger
-                value="recebidos"
-                className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
-              >
-                Pedidos Recebidos
-              </TabsTrigger>
-            )}
-            {canManage && (
-              <TabsTrigger
-                value="relatorios"
-                className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
-              >
-                Relatórios
-              </TabsTrigger>
-            )}
-            {canManage && (
-              <TabsTrigger
-                value="config"
-                className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
-              >
-                Configuração
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
-
-        {/* ============ LISTA DE COMPRAS — em evidência, com contador ============ */}
-        <div className="shrink-0 pt-2.5">
-          <div className="relative inline-block">
-            <Button
-              onClick={() => setListaAberta((v) => !v)}
-              className={`relative font-bold uppercase tracking-wider text-xs h-10 px-4 shadow-md transition-all ${
-                listaAberta
-                  ? 'bg-red-700 hover:bg-red-800 text-white'
-                  : 'bg-red-600 hover:bg-red-700 text-white'
-              }`}
+          )}
+          {canManage && (
+            <TabsTrigger
+              value="relatorios"
+              className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
             >
-              <ShoppingCart className="mr-2 size-4" />
-              {listaAberta ? 'Fechar lista de compras' : 'Lista de Compras'}
-              {listaAberta ? <X className="ml-2 size-4" /> : null}
-            </Button>
-            {/* badge suspenso, como WhatsApp/Gmail */}
-            {totalLista > 0 && (
-              <span className="pointer-events-none absolute -right-2.5 -top-2.5 z-10 inline-flex min-w-[22px] items-center justify-center rounded-full border-2 border-white bg-red-600 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white shadow-lg ring-1 ring-red-700/30">
-                {totalLista > 99 ? '99+' : totalLista}
-              </span>
-            )}
-          </div>
-          <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-            Soma os itens direcionados em pedidos + todo o estoque em nível crítico.
-          </p>
-        </div>
+              Relatórios
+            </TabsTrigger>
+          )}
+          {canManage && (
+            <TabsTrigger
+              value="config"
+              className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
+            >
+              Configuração
+            </TabsTrigger>
+          )}
+        </TabsList>
 
         <div
           className={`flex-1 overflow-y-auto mt-4 custom-scrollbar ${listaAberta ? 'hidden' : ''}`}

@@ -31,6 +31,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { estaCritico, rotuloCritico } from '@/lib/estoque-regras'
 import { parseISO, format, startOfMonth, endOfMonth } from 'date-fns'
 import {
   Select,
@@ -340,25 +341,13 @@ const Index = () => {
       .sort((a, b) => a.day - b.day)
   }, [todosUsuarios, selectedMonth])
 
+  // Alertas de estoque — usa a MESMA regra da tela de Estoque e da Lista de
+  // Compras (`src/lib/estoque-regras.ts`). Antes este bloco reimplementava a
+  // regra à mão e divergia: somava (estoque <= mínimo) com (revisão <= hoje),
+  // sem respeitar o modo de controle do produto.
   const { itemsAvisos } = useMemo(() => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-
-    const itemsLowStock = produtosDashboard.filter((p) => {
-      let isPastPrazo = false
-      if (p.data_proxima_revisao) {
-        const d = new Date(p.data_proxima_revisao)
-        const localDate = new Date(d.getTime() + d.getTimezoneOffset() * 60000)
-        localDate.setHours(0, 0, 0, 0)
-        isPastPrazo = localDate <= today
-      }
-      const isLowStock = (p.quantidade_estoque || 0) <= (p.quantidade_minima || 0)
-
-      return isLowStock || isPastPrazo
-    })
-
     return {
-      itemsAvisos: itemsLowStock,
+      itemsAvisos: produtosDashboard.filter((p) => estaCritico(p)),
     }
   }, [produtosDashboard])
 
@@ -627,13 +616,10 @@ const Index = () => {
           {itemsAvisos.length > 0 ? (
             <div className="flex flex-col gap-1.5">
               {itemsAvisos.map((item) => {
-                const prazoAtingido =
-                  item.data_proxima_revisao &&
-                  new Date(
-                    new Date(item.data_proxima_revisao).getTime() +
-                      new Date(item.data_proxima_revisao).getTimezoneOffset() * 60000,
-                  ) <= new Date(new Date().setHours(0, 0, 0, 0))
-                const abaixoMinimo = (item.quantidade_estoque || 0) <= (item.quantidade_minima || 0)
+                // mesma regra da fonte única: por prazo OU por quantidade
+                const porPrazo = rotuloCritico(item) === 'prazo'
+                const prazoAtingido = porPrazo && estaCritico(item)
+                const abaixoMinimo = !porPrazo && estaCritico(item)
 
                 return (
                   <Link
