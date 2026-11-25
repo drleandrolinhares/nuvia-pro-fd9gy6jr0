@@ -1,13 +1,16 @@
 /**
- * Alerta de mensagem nova — igual Skype/WhatsApp Web.
+ * Alerta de mensagem nova — Skype + Slack.
  *
- * 1) SOM: um bipe curto gerado na hora (sem arquivo, sem rede).
+ * 1) SOM: bipe curto gerado na hora (sem arquivo, sem rede).
  *    O navegador só libera áudio depois de uma interação do usuário;
  *    por isso "armamos" o áudio no primeiro clique/tecla da sessão.
  *
  * 2) TÍTULO PISCANDO: quando a aba está em segundo plano, o título
- *    alterna entre "(N) Nova mensagem" e o título original — é o que
- *    faz a barra da aba chamar atenção no Windows.
+ *    alterna entre "(N) Nova mensagem" e o título original.
+ *
+ * 3) NOTIFICAÇÃO PUSH do navegador: aparece no canto do Windows mesmo
+ *    com a aba minimizada ou em outra tela. Exige que a pessoa autorize;
+ *    quando não autoriza, o sistema ensina o caminho.
  */
 
 let audioCtx: AudioContext | null = null
@@ -107,4 +110,125 @@ export function pararAlertaAba() {
     piscando = null
   }
   if (tituloOriginal) document.title = tituloOriginal
+}
+
+/* ==================================================================
+   NOTIFICAÇÃO PUSH DO NAVEGADOR
+   ================================================================== */
+
+export type EstadoNotificacao = 'indisponivel' | 'padrao' | 'concedida' | 'negada'
+
+export function suportaNotificacao(): boolean {
+  return typeof window !== 'undefined' && 'Notification' in window
+}
+
+export function estadoNotificacao(): EstadoNotificacao {
+  if (!suportaNotificacao()) return 'indisponivel'
+  return Notification.permission as EstadoNotificacao
+}
+
+/** pede a autorização (precisa vir de um clique do usuário) */
+export async function pedirPermissaoNotificacao(): Promise<EstadoNotificacao> {
+  if (!suportaNotificacao()) return 'indisponivel'
+  if (Notification.permission === 'granted') return 'concedida'
+  try {
+    const r = await Notification.requestPermission()
+    return r as EstadoNotificacao
+  } catch {
+    return 'negada'
+  }
+}
+
+const ICONE = '/favicon.ico'
+
+/** mostra a notificação no canto do sistema — mesmo em outra tela */
+export function notificarNavegador(titulo: string, corpo: string, conversaId?: string) {
+  if (!suportaNotificacao() || Notification.permission !== 'granted') return
+  try {
+    const n = new Notification(titulo, {
+      body: corpo,
+      icon: ICONE,
+      badge: ICONE,
+      tag: conversaId ? `chat-${conversaId}` : 'chat',
+      renotify: true,
+    } as NotificationOptions)
+    n.onclick = () => {
+      window.focus()
+      if (conversaId) {
+        window.location.hash = ''
+        window.dispatchEvent(new CustomEvent('abrir_conversa', { detail: { conversaId } }))
+      }
+      n.close()
+    }
+    // fecha sozinha em 8s para não acumular
+    setTimeout(() => n.close(), 8000)
+  } catch {
+    /* sem notificação: o som e o título continuam funcionando */
+  }
+}
+
+/* ==================================================================
+   TUTORIAL — como autorizar as notificações
+   ================================================================== */
+
+export function tutorialNotificacao(): { navegador: string; passos: string[]; dica: string } {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const isEdge = /Edg\//.test(ua)
+  const isChrome = /Chrome\//.test(ua) && !isEdge
+  const isFirefox = /Firefox\//.test(ua)
+  const isSafari = /Safari\//.test(ua) && !isChrome && !isEdge && !isFirefox
+
+  if (isEdge) {
+    return {
+      navegador: 'Microsoft Edge',
+      passos: [
+        'Clique no ícone de cadeado 🔒 ao lado do endereço do site',
+        'Em "Notificações", escolha "Permitir"',
+        'Recarregue a página (F5)',
+      ],
+      dica: 'Se o cadeado não aparecer, vá em Configurações → Cookies e permissões do site → Notificações e remova este site da lista de bloqueados.',
+    }
+  }
+  if (isChrome) {
+    return {
+      navegador: 'Google Chrome',
+      passos: [
+        'Clique no ícone de controle deslizante ⚙️ à esquerda do endereço',
+        'Ligue a opção "Notificações"',
+        'Recarregue a página (F5)',
+      ],
+      dica: 'Ou clique no cadeado 🔒 → Notificações → Permitir. Se aparecer um cadeado com "x", o site está bloqueado: abra Configurações do site → Notificações → Permitir.',
+    }
+  }
+  if (isFirefox) {
+    return {
+      navegador: 'Mozilla Firefox',
+      passos: [
+        'Clique no ícone de escudo 🛡️ ou no cadeado ao lado do endereço',
+        'Clique em "Desativar bloqueio de notificações" ou "Permitir"',
+        'Recarregue a página (F5)',
+      ],
+      dica: 'Se não resolver: Configurações → Privacidade e segurança → Permissões → Notificações → Permitir para este site.',
+    }
+  }
+  if (isSafari) {
+    return {
+      navegador: 'Safari',
+      passos: [
+        'No menu Safari, abra "Ajustes para Este Site"',
+        'Em "Notificações", escolha "Permitir"',
+        'Recarregue a página',
+      ],
+      dica: 'No Mac, confira também Ajustes do Sistema → Notificações → Safari → Permitir notificações.',
+    }
+  }
+  return {
+    navegador: 'seu navegador',
+    passos: [
+      'Clique no cadeado 🔒 ao lado do endereço do site',
+      'Procure "Notificações" e escolha "Permitir"',
+      'Recarregue a página (F5)',
+    ],
+    dica: 'Se preferir, abra as configurações do navegador, busque "Notificações" e permita para este site.',
+  }
 }

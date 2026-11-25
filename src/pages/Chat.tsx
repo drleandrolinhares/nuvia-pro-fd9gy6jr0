@@ -8,11 +8,19 @@ import {
   type ConversaChat,
   type MensagemChat,
 } from '@/services/chat'
-import { armarAudio, tocarAlerta, atualizarAlertaAba, pararAlertaAba } from '@/lib/chat-alerta'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
+  armarAudio,
+  tocarAlerta,
+  atualizarAlertaAba,
+  pararAlertaAba,
+  notificarNavegador,
+  estadoNotificacao,
+  type EstadoNotificacao,
+} from '@/lib/chat-alerta'
+import { AvisoNotificacao } from '@/components/chat/AvisoNotificacao'
+import { Button } from '@/components/ui/button'
+import {
+  Hash,
   MessageSquare,
   MessageSquareOff,
   Search,
@@ -24,6 +32,8 @@ import {
   X,
   Check,
   Circle,
+  ChevronDown,
+  Smile,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -33,10 +43,21 @@ const hora = (iso: string) =>
 const dataHora = (iso: string) => {
   const d = new Date(iso)
   const hoje = new Date()
-  const mesmoDia = d.toDateString() === hoje.toDateString()
-  return mesmoDia
-    ? hora(iso)
-    : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora(iso)}`
+  const ontem = new Date(hoje)
+  ontem.setDate(hoje.getDate() - 1)
+  if (d.toDateString() === hoje.toDateString()) return hora(iso)
+  if (d.toDateString() === ontem.toDateString()) return `Ontem ${hora(iso)}`
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora(iso)}`
+}
+
+const rotuloDia = (iso: string) => {
+  const d = new Date(iso)
+  const hoje = new Date()
+  const ontem = new Date(hoje)
+  ontem.setDate(hoje.getDate() - 1)
+  if (d.toDateString() === hoje.toDateString()) return 'Hoje'
+  if (d.toDateString() === ontem.toDateString()) return 'Ontem'
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })
 }
 
 const iniciais = (nome: string) =>
@@ -53,6 +74,23 @@ const norm = (t: unknown) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+
+/** cor estável por nome (padrão Slack: cada pessoa tem sua cor de avatar) */
+const CORES = [
+  'bg-rose-500',
+  'bg-amber-600',
+  'bg-emerald-600',
+  'bg-sky-600',
+  'bg-violet-600',
+  'bg-fuchsia-600',
+  'bg-teal-600',
+  'bg-orange-600',
+]
+const corDe = (nome: string) => {
+  let h = 0
+  for (let i = 0; i < nome.length; i++) h = (h * 31 + nome.charCodeAt(i)) % 997
+  return CORES[h % CORES.length]
+}
 
 export default function Chat() {
   const { user, profile } = useAuth()
@@ -74,10 +112,17 @@ export default function Chat() {
   const [nomeGrupo, setNomeGrupo] = useState('')
   const [membros, setMembros] = useState<string[]>([])
   const [totalNaoLidas, setTotalNaoLidas] = useState(0)
+  const [estadoNotif, setEstadoNotif] = useState<EstadoNotificacao>('padrao')
+  const [avisoDispensado, setAvisoDispensado] = useState(
+    () => localStorage.getItem('chat_aviso_notif_dispensado') === '1',
+  )
+  const [mostraPessoas, setMostraPessoas] = useState(true)
   const fimRef = useRef<HTMLDivElement>(null)
   const ativaRef = useRef<string | null>(null)
+  const conversasRef = useRef<ConversaChat[]>([])
 
   ativaRef.current = ativa
+  conversasRef.current = conversas
 
   const recarregarConversas = useCallback(async () => {
     try {
@@ -104,9 +149,9 @@ export default function Chat() {
     [recarregarConversas, toast],
   )
 
-  // carga inicial + presença
   useEffect(() => {
     armarAudio()
+    setEstadoNotif(estadoNotificacao())
     let vivo = true
     const iniciar = async () => {
       try {
@@ -132,7 +177,6 @@ export default function Chat() {
     }
   }, [])
 
-  // auditoria
   useEffect(() => {
     if (modo !== 'auditoria' || !isAdmin) return
     chatService
@@ -141,7 +185,7 @@ export default function Chat() {
       .catch(() => {})
   }, [modo, apenasAtivos, isAdmin])
 
-  // tempo real: mensagens novas em qualquer conversa minha
+  // tempo real
   useEffect(() => {
     const canal = supabase
       .channel(`chat-v2-${crypto.randomUUID()}`)
@@ -157,8 +201,17 @@ export default function Chat() {
             }
             return
           }
-          // mensagem de outra pessoa: toca e atualiza
+
           tocarAlerta()
+
+          // nome de quem falou e da conversa, para o push ser útil
+          const conv = conversasRef.current.find((c) => c.id === m.conversa_id)
+          const titulo = conv?.tipo === 'grupo' ? conv.nome : m.remetente_nome || 'Nova mensagem'
+          const corpo = conv?.tipo === 'grupo' ? `${m.remetente_nome}: ${m.conteudo}` : m.conteudo
+          // só notifica se a conversa NÃO está aberta e visível
+          const vendo = ativaRef.current === m.conversa_id && !document.hidden
+          if (!vendo) notificarNavegador(titulo, corpo, m.conversa_id)
+
           if (ativaRef.current === m.conversa_id && !document.hidden) {
             const msgs = await chatService.mensagens(m.conversa_id)
             setMensagens(msgs)
@@ -168,12 +221,19 @@ export default function Chat() {
         },
       )
       .subscribe()
+
+    const abrirPorNotificacao = (ev: any) => {
+      const id = ev?.detail?.conversaId
+      if (id) abrir(id)
+    }
+    window.addEventListener('abrir_conversa', abrirPorNotificacao)
+
     return () => {
       supabase.removeChannel(canal)
+      window.removeEventListener('abrir_conversa', abrirPorNotificacao)
     }
-  }, [user?.id, recarregarConversas])
+  }, [user?.id, recarregarConversas, abrir])
 
-  // badge + título da aba
   useEffect(() => {
     atualizarAlertaAba(totalNaoLidas)
     window.dispatchEvent(new CustomEvent('chat_read'))
@@ -255,6 +315,21 @@ export default function Chat() {
   const conversaAtiva = conversas.find((c) => c.id === ativa)
   const contatoAtivo = contatos.find((c) => norm(c.nome) === norm(conversaAtiva?.nome ?? ''))
 
+  /** mensagens agrupadas por dia, com separador (padrão Slack) */
+  const porDia = useMemo(() => {
+    const grupos: { dia: string; itens: MensagemChat[] }[] = []
+    mensagens.forEach((m) => {
+      const d = new Date(m.criado_em).toDateString()
+      const ultimo = grupos[grupos.length - 1]
+      if (ultimo && new Date(ultimo.itens[0].criado_em).toDateString() === d) {
+        ultimo.itens.push(m)
+      } else {
+        grupos.push({ dia: rotuloDia(m.criado_em), itens: [m] })
+      }
+    })
+    return grupos
+  }, [mensagens])
+
   if (carregando) {
     return (
       <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
@@ -263,333 +338,399 @@ export default function Chat() {
     )
   }
 
+  const mostrarAviso =
+    !avisoDispensado && estadoNotif !== 'concedida' && estadoNotif !== 'indisponivel'
+
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-background">
-      {/* ================= COLUNA ESQUERDA ================= */}
-      <aside className="flex w-[330px] shrink-0 flex-col border-r border-border bg-card">
-        <div className="border-b border-border p-3">
-          <div className="mb-2.5 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider text-foreground">
-              <MessageSquare className="size-4" /> Chat
-            </h2>
+    <div className="flex h-[calc(100vh-4rem)] flex-col overflow-hidden bg-background">
+      {mostrarAviso && (
+        <AvisoNotificacao
+          estado={estadoNotif}
+          onMudou={(e) => {
+            setEstadoNotif(e)
+            if (e === 'concedida') {
+              toast({
+                title: 'Notificações ativas',
+                description: 'Você será avisado mesmo em outra tela.',
+              })
+            }
+          }}
+          onDispensar={() => {
+            setAvisoDispensado(true)
+            localStorage.setItem('chat_aviso_notif_dispensado', '1')
+          }}
+        />
+      )}
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* ====== BARRA LATERAL (Slack: workspace + canais + pessoas) ====== */}
+        <aside className="flex w-[300px] shrink-0 flex-col border-r border-border bg-[#16233a]">
+          {/* cabeçalho do workspace */}
+          <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-bold text-white">Nuvia Odontologia</p>
+              <p className="flex items-center gap-1.5 text-[10.5px] text-white/50">
+                <Circle className="size-2 fill-emerald-400 text-emerald-400" />
+                {contatos.filter((c) => c.online).length} online
+              </p>
+            </div>
             {isAdmin && (
-              <div className="flex rounded-md bg-muted p-0.5">
-                <button
-                  onClick={() => setModo('minhas')}
-                  className={cn(
-                    'rounded px-2 py-1 text-[10.5px] font-bold uppercase',
-                    modo === 'minhas'
-                      ? 'bg-card text-foreground shadow-sm'
-                      : 'text-muted-foreground',
-                  )}
-                >
-                  Minhas
-                </button>
-                <button
-                  onClick={() => setModo('auditoria')}
-                  className={cn(
-                    'flex items-center gap-1 rounded px-2 py-1 text-[10.5px] font-bold uppercase',
-                    modo === 'auditoria'
-                      ? 'bg-card text-foreground shadow-sm'
-                      : 'text-muted-foreground',
-                  )}
-                >
-                  <ShieldCheck className="size-3" /> Auditoria
-                </button>
-              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-7 text-white/70 hover:bg-white/10 hover:text-white"
+                onClick={() => setNovoGrupo(true)}
+                title="Novo grupo"
+              >
+                <Plus className="size-4" />
+              </Button>
             )}
           </div>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar pessoa ou grupo…"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="h-9 pl-8 text-[13px]"
-            />
-          </div>
-        </div>
 
-        <div className="flex-1 overflow-y-auto">
-          {modo === 'minhas' ? (
-            <>
-              {isAdmin && (
-                <div className="p-3 pb-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full border-dashed text-[12px]"
-                    onClick={() => setNovoGrupo(true)}
+          {/* alternância minhas / auditoria */}
+          {isAdmin && (
+            <div className="flex gap-1 border-b border-white/10 px-2 py-1.5">
+              <button
+                onClick={() => setModo('minhas')}
+                className={cn(
+                  'flex-1 rounded px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide transition-colors',
+                  modo === 'minhas'
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/50 hover:text-white/80',
+                )}
+              >
+                Conversas
+              </button>
+              <button
+                onClick={() => setModo('auditoria')}
+                className={cn(
+                  'flex flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide transition-colors',
+                  modo === 'auditoria'
+                    ? 'bg-amber-500/25 text-amber-300'
+                    : 'text-white/50 hover:text-white/80',
+                )}
+              >
+                <ShieldCheck className="size-3" /> Auditoria
+              </button>
+            </div>
+          )}
+
+          {/* busca */}
+          <div className="px-2 py-2">
+            <div className="relative">
+              <Search className="absolute left-2 top-1.5 size-3.5 text-white/40" />
+              <input
+                placeholder="Buscar…"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="h-7 w-full rounded border border-white/10 bg-white/5 pl-7 pr-2 text-[12px] text-white placeholder:text-white/35 focus:border-white/25 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto pb-2">
+            {modo === 'minhas' ? (
+              <>
+                {/* CANAIS / CONVERSAS */}
+                <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                  Mensagens diretas e grupos
+                </p>
+                {conversasFiltradas.length === 0 && (
+                  <p className="px-3 py-1.5 text-[11.5px] text-white/40">Nenhuma conversa ainda.</p>
+                )}
+                {conversasFiltradas.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => abrir(c.id)}
+                    className={cn(
+                      'group flex w-full items-center gap-2 px-3 py-[7px] text-left transition-colors',
+                      ativa === c.id ? 'bg-white/15' : 'hover:bg-white/8',
+                    )}
                   >
-                    <Plus className="mr-1.5 size-3.5" /> Novo grupo
-                  </Button>
+                    {c.tipo === 'grupo' ? (
+                      <Hash className="size-4 shrink-0 text-white/50" />
+                    ) : (
+                      <span
+                        className={cn(
+                          'grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold text-white',
+                          corDe(c.nome),
+                        )}
+                      >
+                        {iniciais(c.nome)}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        'min-w-0 flex-1 truncate text-[12.5px]',
+                        c.nao_lidas > 0 ? 'font-bold text-white' : 'text-white/80',
+                      )}
+                    >
+                      {c.nome}
+                    </span>
+                    {c.nao_lidas > 0 && (
+                      <span className="grid min-w-[18px] shrink-0 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
+                        {c.nao_lidas > 99 ? '99+' : c.nao_lidas}
+                      </span>
+                    )}
+                  </button>
+                ))}
+
+                {/* PESSOAS */}
+                <button
+                  onClick={() => setMostraPessoas((v) => !v)}
+                  className="mt-2 flex w-full items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-white/60"
+                >
+                  <ChevronDown
+                    className={cn('size-3 transition-transform', !mostraPessoas && '-rotate-90')}
+                  />
+                  Pessoas ({contatosFiltrados.length})
+                </button>
+                {mostraPessoas &&
+                  contatosFiltrados.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => abrirComContato(c.id)}
+                      className="flex w-full items-center gap-2 px-3 py-[6px] text-left transition-colors hover:bg-white/8"
+                    >
+                      <span className="relative shrink-0">
+                        <span
+                          className={cn(
+                            'grid size-5 place-items-center rounded text-[8.5px] font-bold text-white',
+                            corDe(c.nome),
+                          )}
+                        >
+                          {iniciais(c.nome)}
+                        </span>
+                        <Circle
+                          className={cn(
+                            'absolute -bottom-0.5 -right-0.5 size-2',
+                            c.online
+                              ? 'fill-emerald-400 text-emerald-400'
+                              : 'fill-slate-500 text-slate-500',
+                          )}
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[12.5px] text-white/75">
+                        {c.nome}
+                      </span>
+                    </button>
+                  ))}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between px-3 py-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-white/40">
+                    Todas ({auditoria.length})
+                  </p>
+                  <button
+                    onClick={() => setApenasAtivos((v) => !v)}
+                    className="text-[10px] font-semibold text-amber-300 hover:underline"
+                  >
+                    {apenasAtivos ? 'só ativos' : 'todas'}
+                  </button>
+                </div>
+                {auditoria.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => abrir(c.id)}
+                    className={cn(
+                      'flex w-full items-start gap-2 px-3 py-[7px] text-left transition-colors',
+                      ativa === c.id ? 'bg-white/15' : 'hover:bg-white/8',
+                    )}
+                  >
+                    {c.tipo === 'grupo' ? (
+                      <Hash className="mt-0.5 size-4 shrink-0 text-white/50" />
+                    ) : (
+                      <MessageSquare className="mt-0.5 size-4 shrink-0 text-white/50" />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[12.5px] text-white/80">{c.nome}</span>
+                      <span className="block text-[10px] text-white/40">
+                        {c.total_msgs} msg · {c.membros_ativos} ativo(s)
+                        {c.membros_inativos > 0 ? ` · ${c.membros_inativos} inativo(s)` : ''}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </aside>
+
+        {/* ====== ÁREA PRINCIPAL ====== */}
+        <section className="flex min-w-0 flex-1 flex-col bg-background">
+          {!ativa ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
+              <MessageSquareOff className="size-12 opacity-20" />
+              <p className="text-[13px]">Escolha uma pessoa ou grupo na lista à esquerda</p>
+              <p className="max-w-sm text-center text-[11.5px] opacity-70">
+                As mensagens ficam registradas para sempre — o histórico do que foi combinado não se
+                perde.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* cabeçalho do canal */}
+              <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-2.5">
+                {conversaAtiva?.tipo === 'grupo' ? (
+                  <Hash className="size-5 shrink-0 text-muted-foreground" />
+                ) : (
+                  <span
+                    className={cn(
+                      'grid size-8 shrink-0 place-items-center rounded-md text-[11px] font-bold text-white',
+                      corDe(conversaAtiva?.nome ?? ''),
+                    )}
+                  >
+                    {iniciais(conversaAtiva?.nome ?? '')}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-bold text-foreground">
+                    {conversaAtiva?.nome}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {conversaAtiva?.tipo === 'grupo'
+                      ? `${conversaAtiva.membros} participantes`
+                      : contatoAtivo?.online
+                        ? 'Online agora'
+                        : 'Offline'}
+                    {modo === 'auditoria' && ' · auditoria (somente leitura)'}
+                  </p>
+                </div>
+              </header>
+
+              {/* mensagens */}
+              <div className="flex-1 overflow-y-auto px-5 py-3">
+                {porDia.map((g) => (
+                  <div key={g.dia}>
+                    {/* separador de dia, padrão Slack */}
+                    <div className="my-3 flex items-center gap-3">
+                      <div className="h-px flex-1 bg-border" />
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {g.dia}
+                      </span>
+                      <div className="h-px flex-1 bg-border" />
+                    </div>
+
+                    {g.itens.map((m, i) => {
+                      const anterior = g.itens[i - 1]
+                      const mesmoAutor =
+                        anterior &&
+                        anterior.remetente_id === m.remetente_id &&
+                        new Date(m.criado_em).getTime() - new Date(anterior.criado_em).getTime() <
+                          300000
+
+                      // Slack: mensagens seguidas do mesmo autor ficam compactas
+                      return (
+                        <div
+                          key={m.id}
+                          className={cn(
+                            'group flex gap-2.5 rounded px-2 hover:bg-muted/40',
+                            mesmoAutor ? 'py-0.5' : 'pt-2 pb-0.5',
+                          )}
+                        >
+                          <div className="w-8 shrink-0">
+                            {!mesmoAutor && (
+                              <span
+                                className={cn(
+                                  'grid size-8 place-items-center rounded-md text-[10px] font-bold text-white',
+                                  corDe(m.remetente_nome),
+                                )}
+                              >
+                                {iniciais(m.remetente_nome)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            {!mesmoAutor && (
+                              <p className="mb-0.5 flex flex-wrap items-baseline gap-1.5">
+                                <span className="text-[12.5px] font-bold text-foreground">
+                                  {m.remetente_nome}
+                                  {m.meu && (
+                                    <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
+                                      (você)
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="text-[10px] tabular-nums text-muted-foreground">
+                                  {hora(m.criado_em)}
+                                </span>
+                              </p>
+                            )}
+                            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/90">
+                              {m.conteudo}
+                            </p>
+                          </div>
+                          {/* hora aparece ao passar o mouse (padrão Slack) */}
+                          {mesmoAutor && (
+                            <span className="mt-0.5 shrink-0 text-[9.5px] tabular-nums text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                              {hora(m.criado_em)}
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ))}
+                {mensagens.length === 0 && (
+                  <div className="py-14 text-center">
+                    <p className="text-[13px] font-semibold text-foreground">
+                      Comece a conversa com {conversaAtiva?.nome}
+                    </p>
+                    <p className="mt-1 text-[11.5px] text-muted-foreground">
+                      Tudo o que for combinado aqui fica registrado.
+                    </p>
+                  </div>
+                )}
+                <div ref={fimRef} />
+              </div>
+
+              {/* compositor */}
+              {modo === 'auditoria' ? (
+                <div className="border-t border-border bg-muted/40 px-4 py-3 text-center text-[11.5px] font-medium text-muted-foreground">
+                  Modo auditoria — as mensagens são registro permanente e não podem ser apagadas.
+                </div>
+              ) : (
+                <div className="shrink-0 border-t border-border bg-card p-3">
+                  <div className="flex items-end gap-2 rounded-lg border border-border bg-background px-3 py-2 focus-within:border-foreground/30">
+                    <textarea
+                      value={texto}
+                      onChange={(e) => setTexto(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          enviar()
+                        }
+                      }}
+                      rows={1}
+                      placeholder={`Mensagem para ${conversaAtiva?.nome ?? ''}…`}
+                      className="max-h-32 min-h-[26px] flex-1 resize-none bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+                    />
+                    <Smile className="mb-0.5 size-4 shrink-0 text-muted-foreground/50" />
+                    <Button
+                      onClick={enviar}
+                      disabled={!texto.trim() || enviando}
+                      size="icon"
+                      className="size-7 shrink-0 bg-[#16233a] text-[#f0cf6a] hover:bg-[#1e2f4c]"
+                    >
+                      {enviando ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Send className="size-3.5" />
+                      )}
+                    </Button>
+                  </div>
+                  <p className="mt-1 px-1 text-[9.5px] text-muted-foreground">
+                    Enter envia · Shift+Enter quebra linha · mensagens não podem ser apagadas
+                  </p>
                 </div>
               )}
-
-              {/* conversas */}
-              {conversasFiltradas.length > 0 && (
-                <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Conversas
-                </p>
-              )}
-              {conversasFiltradas.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => abrir(c.id)}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors',
-                    ativa === c.id ? 'bg-muted' : 'hover:bg-muted/60',
-                    c.nao_lidas > 0 && ativa !== c.id && 'bg-amber-500/5',
-                  )}
-                >
-                  <div className="relative shrink-0">
-                    <div
-                      className={cn(
-                        'grid size-9 place-items-center rounded-full text-[11px] font-bold',
-                        c.tipo === 'grupo'
-                          ? 'bg-slate-700 text-white'
-                          : 'bg-muted text-foreground/70',
-                      )}
-                    >
-                      {c.tipo === 'grupo' ? <Users className="size-4" /> : iniciais(c.nome)}
-                    </div>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p
-                        className={cn(
-                          'truncate text-[13px]',
-                          c.nao_lidas > 0
-                            ? 'font-bold text-foreground'
-                            : 'font-medium text-foreground/90',
-                        )}
-                      >
-                        {c.nome}
-                      </p>
-                      {c.ultima_em && (
-                        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-                          {dataHora(c.ultima_em)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate text-[11.5px] text-muted-foreground">
-                      {c.ultima_msg
-                        ? `${c.tipo === 'grupo' && c.ultimo_autor ? c.ultimo_autor.split(' ')[0] + ': ' : ''}${c.ultima_msg}`
-                        : 'Sem mensagens ainda'}
-                    </p>
-                  </div>
-                  {c.nao_lidas > 0 && (
-                    <span className="grid min-w-[20px] shrink-0 place-items-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10.5px] font-extrabold text-white">
-                      {c.nao_lidas > 99 ? '99+' : c.nao_lidas}
-                    </span>
-                  )}
-                </button>
-              ))}
-
-              {/* contatos */}
-              <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Pessoas
-              </p>
-              {contatosFiltrados.length === 0 && (
-                <p className="px-3 py-2 text-[12px] text-muted-foreground">
-                  Nenhuma pessoa encontrada.
-                </p>
-              )}
-              {contatosFiltrados.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => abrirComContato(c.id)}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-muted/60"
-                >
-                  <div className="relative shrink-0">
-                    <div className="grid size-8 place-items-center rounded-full bg-muted text-[10.5px] font-bold text-foreground/70">
-                      {iniciais(c.nome)}
-                    </div>
-                    <Circle
-                      className={cn(
-                        'absolute -bottom-0.5 -right-0.5 size-2.5',
-                        c.online
-                          ? 'fill-emerald-500 text-emerald-500'
-                          : 'fill-slate-400 text-slate-400',
-                      )}
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] font-medium text-foreground/90">
-                      {c.nome}
-                    </p>
-                    <p className="truncate text-[10.5px] text-muted-foreground">
-                      {c.cargo || c.setor || (c.online ? 'Online' : 'Offline')}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </>
-          ) : (
-            /* ================= AUDITORIA ================= */
-            <>
-              <div className="flex items-center justify-between px-3 py-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Todas as conversas ({auditoria.length})
-                </p>
-                <button
-                  onClick={() => setApenasAtivos((v) => !v)}
-                  className="text-[10px] font-semibold text-amber-700 hover:underline"
-                >
-                  {apenasAtivos ? 'Só com membros ativos' : 'Todas'}
-                </button>
-              </div>
-              {auditoria.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => abrir(c.id)}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors',
-                    ativa === c.id ? 'bg-muted' : 'hover:bg-muted/60',
-                  )}
-                >
-                  <div className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-foreground/60">
-                    {c.tipo === 'grupo' ? (
-                      <Users className="size-3.5" />
-                    ) : (
-                      <MessageSquare className="size-3.5" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] font-medium text-foreground/90">
-                      {c.nome}
-                    </p>
-                    <p className="text-[10.5px] text-muted-foreground">
-                      {c.total_msgs} msg · {c.membros_ativos} ativo(s)
-                      {c.membros_inativos > 0 && ` · ${c.membros_inativos} inativo(s)`}
-                    </p>
-                  </div>
-                </button>
-              ))}
             </>
           )}
-        </div>
-      </aside>
+        </section>
+      </div>
 
-      {/* ================= ÁREA DA CONVERSA ================= */}
-      <section className="flex min-w-0 flex-1 flex-col bg-background">
-        {!ativa ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
-            <MessageSquareOff className="size-12 opacity-20" />
-            <p className="text-[13px]">Selecione uma pessoa ou grupo para começar</p>
-          </div>
-        ) : (
-          <>
-            <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-2.5">
-              <div className="grid size-9 place-items-center rounded-full bg-muted text-[11px] font-bold text-foreground/70">
-                {conversaAtiva?.tipo === 'grupo' ? (
-                  <Users className="size-4" />
-                ) : (
-                  iniciais(conversaAtiva?.nome ?? '')
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13.5px] font-bold text-foreground">
-                  {conversaAtiva?.nome}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {conversaAtiva?.tipo === 'grupo'
-                    ? `${conversaAtiva.membros} participantes`
-                    : contatoAtivo?.online
-                      ? 'Online'
-                      : 'Offline'}
-                  {modo === 'auditoria' && ' · modo auditoria (somente leitura)'}
-                </p>
-              </div>
-              <Badge variant="outline" className="shrink-0 text-[10px] uppercase">
-                {conversaAtiva?.tipo === 'grupo' ? 'Grupo' : 'Direta'}
-              </Badge>
-            </header>
-
-            <div className="flex-1 space-y-1 overflow-y-auto px-4 py-3">
-              {mensagens.map((m, i) => {
-                const anterior = mensagens[i - 1]
-                const mesmoAutor = anterior && anterior.remetente_id === m.remetente_id
-                return (
-                  <div
-                    key={m.id}
-                    className={cn('flex flex-col', m.meu ? 'items-end' : 'items-start')}
-                  >
-                    <div
-                      className={cn(
-                        'max-w-[72%] rounded-lg px-3 py-2 shadow-sm',
-                        m.meu
-                          ? 'bg-[#16233a] text-white'
-                          : 'border border-border bg-card text-foreground',
-                      )}
-                    >
-                      {/* nome e hora: exigência do Leandro para auditoria */}
-                      {!m.meu && !mesmoAutor && (
-                        <p className="mb-0.5 text-[10.5px] font-bold uppercase tracking-wide text-amber-700">
-                          {m.remetente_nome}
-                        </p>
-                      )}
-                      <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
-                        {m.conteudo}
-                      </p>
-                      <p
-                        className={cn(
-                          'mt-1 flex items-center justify-end gap-1 text-[9.5px] tabular-nums',
-                          m.meu ? 'text-white/60' : 'text-muted-foreground',
-                        )}
-                      >
-                        {m.remetente_nome.split(' ')[0]} · {dataHora(m.criado_em)}
-                        {m.meu && <Check className="size-3" />}
-                      </p>
-                    </div>
-                  </div>
-                )
-              })}
-              {mensagens.length === 0 && (
-                <p className="py-10 text-center text-[12.5px] text-muted-foreground">
-                  Nenhuma mensagem ainda. Diga olá 👋
-                </p>
-              )}
-              <div ref={fimRef} />
-            </div>
-
-            {modo === 'auditoria' ? (
-              <div className="border-t border-border bg-muted/40 px-4 py-3 text-center text-[11.5px] font-medium text-muted-foreground">
-                Modo auditoria — as mensagens são registro permanente e não podem ser apagadas.
-              </div>
-            ) : (
-              <div className="flex shrink-0 items-end gap-2 border-t border-border bg-card p-3">
-                <textarea
-                  value={texto}
-                  onChange={(e) => setTexto(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault()
-                      enviar()
-                    }
-                  }}
-                  rows={1}
-                  placeholder="Escreva uma mensagem… (Enter envia, Shift+Enter quebra linha)"
-                  className="max-h-32 min-h-[38px] flex-1 resize-none rounded-md border border-border bg-background px-3 py-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-                <Button
-                  onClick={enviar}
-                  disabled={!texto.trim() || enviando}
-                  className="h-[38px] shrink-0 bg-[#16233a] text-[#f0cf6a] hover:bg-[#1e2f4c]"
-                >
-                  {enviando ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Send className="size-4" />
-                  )}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* ================= NOVO GRUPO ================= */}
+      {/* ====== NOVO GRUPO ====== */}
       {novoGrupo && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl">
@@ -604,11 +745,11 @@ export default function Chat() {
                 <X className="size-4" />
               </Button>
             </div>
-            <Input
-              placeholder="Nome do grupo"
+            <input
+              placeholder="Nome do grupo (ex.: Recepção, Financeiro)"
               value={nomeGrupo}
               onChange={(e) => setNomeGrupo(e.target.value)}
-              className="mb-3"
+              className="mb-3 h-9 w-full rounded-md border border-border bg-background px-3 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <p className="mb-1.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
               Participantes ({membros.length})
