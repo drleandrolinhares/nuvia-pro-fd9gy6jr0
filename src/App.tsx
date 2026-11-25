@@ -44,6 +44,7 @@ import Pacientes from './pages/comercial/Pacientes'
 import ControleComissoes from './pages/comercial/ControleComissoes'
 import Precificacao from './pages/administrativo/Precificacao'
 import Manutencoes from './pages/administrativo/Manutencoes'
+import ControlePonto from './pages/administrativo/ControlePonto'
 import GestaoFiscal from './pages/financeiro/GestaoFiscal'
 import NotFound from './pages/NotFound'
 import Login from './pages/Login'
@@ -660,6 +661,14 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute allowedPermissions={['Acessar Manutenções']}>
               <Manutencoes />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/administrativo/ponto"
+          element={
+            <ProtectedRoute allowedPermissions={['Acessar Controle de Ponto']}>
+              <ControlePonto />
             </ProtectedRoute>
           }
         />
