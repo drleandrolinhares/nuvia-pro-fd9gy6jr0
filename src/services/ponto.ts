@@ -281,6 +281,20 @@ export async function testarConexao(): Promise<any> {
   return data
 }
 
+/**
+ * Importa o arquivo de ponto (AFD/AFDT/ACJEF ou planilha) escolhido na tela.
+ * É o caminho que funciona sempre: não depende do captcha do Genyo.
+ */
+export async function importarArquivo(arquivo: File): Promise<any> {
+  const conteudo = await arquivo.text()
+  const { data, error } = await supabase.functions.invoke('ponto-importar', {
+    body: { conteudo, nome: arquivo.name },
+  })
+  if (error) throw new Error((data as any)?.error || error.message)
+  if ((data as any)?.error) throw new Error((data as any).error)
+  return data
+}
+
 /* ---------------------------------------------------------- agregações */
 
 export type ResumoColaborador = {

@@ -10,6 +10,7 @@ import {
   Plug,
   RefreshCw,
   Search,
+  Upload,
   Settings2,
   Timer,
   TrendingDown,
@@ -55,6 +56,7 @@ import {
   fmtData,
   fmtHoras,
   fmtHorasCurto,
+  importarArquivo,
   limitesDoMes,
   listarColaboradores,
   listarEscalas,
@@ -187,6 +189,27 @@ export default function ControlePonto() {
       toast({
         title: 'A atualização falhou',
         description: e?.message || 'Tente novamente',
+        variant: 'destructive',
+      })
+    } finally {
+      setAtualizando(false)
+    }
+  }
+
+  /* --------------------------------------------------------- importar arquivo */
+  const enviarArquivo = async (arquivo: File) => {
+    setAtualizando(true)
+    try {
+      const r = await importarArquivo(arquivo)
+      toast({
+        title: 'Arquivo importado',
+        description: `${r.formato} · ${r.periodo.ini} a ${r.periodo.fim} · ${r.colaboradores} colaboradores · ${r.marcacoes} marcações`,
+      })
+      await carregar()
+    } catch (e: any) {
+      toast({
+        title: 'Não consegui ler o arquivo',
+        description: e?.message,
         variant: 'destructive',
       })
     } finally {
@@ -329,12 +352,25 @@ export default function ControlePonto() {
                 ))}
               </SelectContent>
             </Select>
-            {podeGerenciar && (
-              <Button variant="outline" onClick={() => setModalConexao(true)}>
-                <Plug className="mr-2 size-4" />
-                Conexão
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              onClick={() => document.getElementById('ponto-arquivo')?.click()}
+              disabled={!podeAtualizar || atualizando}
+            >
+              <Upload className="mr-2 size-4" />
+              Importar arquivo
+            </Button>
+            <input
+              id="ponto-arquivo"
+              type="file"
+              accept=".txt,.csv,.afd,.afdt,.acjef,.dat"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) void enviarArquivo(f)
+                e.target.value = ''
+              }}
+            />
             <Button onClick={atualizar} disabled={!podeAtualizar || atualizando}>
               <RefreshCw className={`mr-2 size-4 ${atualizando ? 'animate-spin' : ''}`} />
               {atualizando ? 'Atualizando…' : 'Atualizar'}
@@ -371,17 +407,21 @@ export default function ControlePonto() {
             <Plug className="mt-0.5 size-5 shrink-0 text-amber-700" />
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold text-amber-900">
-                Falta conectar o Genyo para os dados aparecerem
+                Para os dados aparecerem, importe o arquivo de ponto do Genyo
               </p>
               <p className="mt-1 text-[12px] leading-relaxed text-amber-800">
-                Informe uma única vez o e-mail e a senha do gestor no Genyo. Depois disso o botão
-                Atualizar busca tudo sozinho, sem ninguém digitar nada.
+                No Genyo: <b>Histórico → Pontos → Exportar AFD, AFDT e ACJEF</b>. Escolha o mês e
+                clique em <b>Importar arquivo</b> aqui. O AFD é o formato mais direto.
               </p>
-              {podeGerenciar && (
-                <Button size="sm" className="mt-2" onClick={() => setModalConexao(true)}>
-                  Conectar agora
-                </Button>
-              )}
+              <Button
+                size="sm"
+                className="mt-2"
+                disabled={!podeAtualizar || atualizando}
+                onClick={() => document.getElementById('ponto-arquivo')?.click()}
+              >
+                <Upload className="mr-2 size-3.5" />
+                Escolher arquivo
+              </Button>
             </div>
           </div>
         </div>
