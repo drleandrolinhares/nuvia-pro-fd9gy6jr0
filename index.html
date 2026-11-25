@@ -24,6 +24,23 @@
     <link rel="icon" href="/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      Esconde o selo "Criado com o Skip" que o script da plataforma injeta
+      no canto inferior direito. É só visual: o script continua carregado
+      (a marca @skip-protected exige isso) e nenhuma funcionalidade depende
+      do selo estar visível. Vale para todos os usuários, sem depender de
+      cada um fechar o selo no próprio navegador.
+    -->
+    <style>
+      #skip-badge,
+      .skip-badge,
+      a[href="https://goskip.dev"].skip-badge {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+    </style>
   </head>
 
   <body>
