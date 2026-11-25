@@ -7,6 +7,7 @@ import NovosPedidos from './NovosPedidos'
 import PedidosRecebidos from './PedidosRecebidos'
 import RelatoriosPedidos from './RelatoriosPedidos'
 import ItensEmFalta from './ItensEmFalta'
+import { PedidosConfigTab } from '@/components/pedidos/PedidosConfigTab'
 
 export default function Pedidos() {
   const { permissions, profile } = useAuth()
@@ -75,6 +76,14 @@ export default function Pedidos() {
               Relatórios
             </TabsTrigger>
           )}
+          {canManage && (
+            <TabsTrigger
+              value="config"
+              className="data-[state=active]:bg-amber-500 data-[state=active]:text-white font-bold uppercase tracking-wider text-xs py-2"
+            >
+              Configuração
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <div className="flex-1 overflow-y-auto mt-4 custom-scrollbar">
@@ -94,6 +103,11 @@ export default function Pedidos() {
           {canManage && (
             <TabsContent value="relatorios" className="m-0 h-full">
               <RelatoriosPedidos />
+            </TabsContent>
+          )}
+          {canManage && (
+            <TabsContent value="config" className="m-0 h-full">
+              <PedidosConfigTab />
             </TabsContent>
           )}
         </div>

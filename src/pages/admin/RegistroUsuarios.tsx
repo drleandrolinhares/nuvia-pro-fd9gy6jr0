@@ -22,11 +22,29 @@ import { supabase } from '@/lib/supabase/client'
 import { useNavigate } from 'react-router-dom'
 import { UserPlus, ArrowLeft } from 'lucide-react'
 
+const SETORES = [
+  'Recepção',
+  'Consultório 1',
+  'Consultório 2',
+  'Consultório 3',
+  'Consultório 4',
+  'Cirurgia',
+  'Esterilização',
+  'Expurgo',
+  'Radiologia',
+  'Comercial',
+  'Administrativo',
+  'Financeiro',
+  'Laboratório',
+  'Almoxarifado',
+]
+
 export default function RegistroUsuarios() {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState('visualizacao')
+  const [setorClinica, setSetorClinica] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -71,6 +89,7 @@ export default function RegistroUsuarios() {
         role,
         status: 'ativo',
         tenant_id: tenantId,
+        setor_clinica: setorClinica || null,
       })
 
       if (userError) throw userError
@@ -164,6 +183,26 @@ export default function RegistroUsuarios() {
                   minLength={6}
                   className="bg-muted/50"
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="setor" className="uppercase text-xs font-bold tracking-wider">
+                  Setor da Clínica
+                </Label>
+                <Select value={setorClinica} onValueChange={setSetorClinica}>
+                  <SelectTrigger className="bg-muted/50">
+                    <SelectValue placeholder="Onde trabalha" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SETORES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-1">
+                  Usado nos relatórios de consumo por setor.
+                </p>
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="role" className="uppercase text-xs font-bold tracking-wider">

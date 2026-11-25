@@ -5,6 +5,7 @@ import {
   saveRascunho,
   enviarPedido,
   retomarRascunho,
+  podePedirAgora,
   getCycleString,
   PedidoItem,
   PedidoMaterial,
@@ -12,7 +13,16 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
-import { Trash2, Save, Send, PlusCircle, CheckCircle, AlertCircle, RotateCcw } from 'lucide-react'
+import {
+  Trash2,
+  Save,
+  Send,
+  PlusCircle,
+  CheckCircle,
+  AlertCircle,
+  RotateCcw,
+  Lock,
+} from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -34,9 +44,23 @@ export default function NovosPedidos() {
 
   const [novaDescricao, setNovaDescricao] = useState('')
   const [novaQtd, setNovaQtd] = useState(1)
+  const [janela, setJanela] = useState<{
+    pode: boolean
+    mensagem?: string
+    proxima?: string
+    motivo?: string
+  } | null>(null)
 
   const loadPedidos = async () => {
     if (!user) return
+    // 1. a janela manda: fora dela, a tela fica bloqueada
+    try {
+      const chk = await podePedirAgora(user.id)
+      setJanela(chk)
+      if (!chk.pode) return
+    } catch {
+      setJanela(null) // sem configuração: comporta-se como antes
+    }
     const pedidos = await getMeusPedidos(user.id, cicloAtual)
     const enviado = pedidos.find((p) => p.status === 'enviado' || p.status === 'entregue')
     if (enviado) {
@@ -142,6 +166,37 @@ export default function NovosPedidos() {
     } catch (e: any) {
       toast({ title: 'Erro', description: e.message, variant: 'destructive' })
     }
+  }
+
+  // ---------- BLOQUEIO DE JANELA ----------
+  if (janela && !janela.pode) {
+    const proximaFmt = janela.proxima
+      ? new Date(janela.proxima + 'T12:00:00').toLocaleDateString('pt-BR', {
+          weekday: 'long',
+          day: '2-digit',
+          month: 'long',
+        })
+      : null
+    return (
+      <div className="bg-card border border-border rounded-xl p-10 text-center space-y-4">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-amber-500/15">
+          <Lock className="size-8 text-amber-600" />
+        </div>
+        <h2 className="text-xl font-bold text-foreground">Fora do horário de pedidos</h2>
+        <p className="mx-auto max-w-md text-[14px] leading-relaxed text-muted-foreground">
+          {janela.mensagem || 'Você está fora do seu horário de pedido de material.'}
+        </p>
+        {proximaFmt && (
+          <p className="text-[13px] text-muted-foreground">
+            Próxima janela: <strong className="text-foreground capitalize">{proximaFmt}</strong>
+          </p>
+        )}
+        <p className="mx-auto max-w-md rounded-lg bg-muted/60 p-3 text-[12px] leading-snug text-muted-foreground">
+          Você ainda pode <strong>montar o rascunho</strong> — ele fica salvo e o envio acontece na
+          janela. Se for urgente (ex.: material para cirurgia), fale com o responsável pelo estoque.
+        </p>
+      </div>
+    )
   }
 
   if (bloqueado && pedidoAtivo) {

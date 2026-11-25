@@ -115,13 +115,29 @@ export const saveRascunho = async (
   return pedidoId
 }
 
-export const enviarPedido = async (pedidoId: string) => {
-  const { error } = await supabase
-    .from('pedidos_materiais')
-    .update({ status: 'enviado', data_envio: new Date().toISOString() })
-    .eq('id', pedidoId)
-    .eq('status', 'rascunho')
+export const podePedirAgora = async (
+  usuarioId: string,
+): Promise<{
+  pode: boolean
+  motivo?: string
+  mensagem?: string
+  proxima?: string
+  janela?: { dia: number; de: string; ate: string }
+}> => {
+  const { data, error } = await supabase.rpc('fn_pode_pedir', { p_usuario: usuarioId })
   if (error) throw error
+  return (Array.isArray(data) ? data[0] : data) as any
+}
+
+/** envia pela RPC: valida a janela e dispara o e-mail da central */
+export const enviarPedido = async (pedidoId: string) => {
+  const { data, error } = await supabase.rpc('fn_enviar_pedido', { p_pedido: pedidoId })
+  if (error) throw error
+  const r = (Array.isArray(data) ? data[0] : data) as any
+  if (!r?.ok) {
+    throw new Error(r?.erro || 'Não foi possível enviar o pedido agora.')
+  }
+  return r
 }
 
 export const retomarRascunho = async (pedidoId: string) => {

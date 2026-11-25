@@ -35,6 +35,7 @@ import { fetchProdutos, Produto, deleteProduto } from '@/services/produtos'
 import { FornecedoresTab } from '@/components/estoque/FornecedoresTab'
 import { ComprasTab } from '@/components/estoque/ComprasTab'
 import { ConsumoTab } from '@/components/estoque/ConsumoTab'
+import { ComprasFluxoTab } from '@/components/estoque/ComprasFluxoTab'
 import { useToast } from '@/hooks/use-toast'
 import { EntradaProdutoModal } from '@/components/estoque/EntradaProdutoModal'
 import { SaidaProdutoModal } from '@/components/estoque/SaidaProdutoModal'
@@ -383,6 +384,7 @@ export default function Estoque() {
             <>
               <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
               <TabsTrigger value="compras">Compras</TabsTrigger>
+              <TabsTrigger value="fluxo-compras">Fluxo de compras</TabsTrigger>
             </>
           )}
         </TabsList>
@@ -825,6 +827,12 @@ export default function Estoque() {
         {canManage && (
           <TabsContent value="compras" className="mt-0 border-none p-0 outline-none">
             <ComprasTab />
+          </TabsContent>
+        )}
+
+        {canManage && (
+          <TabsContent value="fluxo-compras" className="mt-0 border-none p-0 outline-none">
+            <ComprasFluxoTab />
           </TabsContent>
         )}
       </Tabs>
