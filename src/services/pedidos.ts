@@ -57,7 +57,7 @@ export const getPedidosRecebidos = async (ciclo?: string) => {
   let query = supabase
     .from('pedidos_materiais')
     .select(
-      '*, usuario:usuarios!pedidos_materiais_usuario_id_fkey(nome, email), itens:pedido_itens(*, produto:produtos(nome, marca, variacao))',
+      '*, usuario:usuarios!pedidos_materiais_usuario_id_fkey(nome, email, setor_clinica), itens:pedido_itens(*, produto:produtos(nome, marca, variacao, custo_unitario))',
     )
     .in('status', ['enviado', 'entregue'])
     .order('data_envio', { ascending: false })
