@@ -365,7 +365,7 @@ export default function PedidosRecebidos() {
               <Button
                 variant="outline"
                 className="w-full h-auto py-3 flex-col gap-1 border-sky-500/50 bg-sky-500/5 hover:bg-sky-500/10"
-                onClick={() => setOpenProduto(true)}
+                onClick={() => setOpenProduto((v) => !v)}
               >
                 <ArrowLeftRight className="size-4 text-sky-700" />
                 <span className="text-[11.5px] font-semibold text-sky-800">
@@ -377,46 +377,47 @@ export default function PedidosRecebidos() {
               </Button>
             )}
 
-            {/* trocar a conversão */}
-            {(produtoVinculo || modalItem?.produto_id) && (
-              <Popover open={openProduto} onOpenChange={setOpenProduto}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full text-[11.5px] text-muted-foreground"
-                  >
-                    <ArrowLeftRight className="size-3 mr-1" /> trocar conversão
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[420px] p-0" align="start">
-                  <Command>
-                    <CommandInput placeholder="Buscar por nome ou marca…" />
-                    <CommandList>
-                      <CommandEmpty>Nada encontrado.</CommandEmpty>
-                      <CommandGroup>
-                        {produtosEstoque.map((p: any) => (
-                          <CommandItem
-                            key={p.id}
-                            value={`${p.nome} ${p.marca ?? ''}`}
-                            onSelect={() => {
-                              setProdutoVinculo(p)
-                              setOpenProduto(false)
-                            }}
-                          >
-                            <div className="min-w-0">
-                              <div className="truncate text-[13px] font-medium">{p.nome}</div>
-                              <div className="text-[10.5px] text-muted-foreground">
-                                {p.marca ?? '—'} · {p.quantidade_estoque ?? 0} em estoque
-                              </div>
+            {/* busca de conversão — embutida no modal, sem portal */}
+            {openProduto && (
+              <div className="rounded-lg border border-sky-500/40 bg-sky-500/5 p-2">
+                <Command>
+                  <CommandInput placeholder="Buscar por nome ou marca…" autoFocus />
+                  <CommandList className="max-h-64">
+                    <CommandEmpty>Nada encontrado.</CommandEmpty>
+                    <CommandGroup>
+                      {produtosEstoque.map((p: any) => (
+                        <CommandItem
+                          key={p.id}
+                          value={`${p.nome} ${p.marca ?? ''}`}
+                          onSelect={() => {
+                            setProdutoVinculo(p)
+                            setOpenProduto(false)
+                          }}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-[13px] font-medium">{p.nome}</div>
+                            <div className="text-[10.5px] text-muted-foreground">
+                              {p.marca ?? '—'} · {p.quantidade_estoque ?? 0} em estoque
                             </div>
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </div>
+            )}
+
+            {/* trocar a conversão */}
+            {(produtoVinculo || modalItem?.produto_id) && !openProduto && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full text-[11.5px] text-muted-foreground"
+                onClick={() => setOpenProduto(true)}
+              >
+                <ArrowLeftRight className="size-3 mr-1" /> trocar conversão
+              </Button>
             )}
 
             {/* mini dash do estoque do produto vinculado */}
