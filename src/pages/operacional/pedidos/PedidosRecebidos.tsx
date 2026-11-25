@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { getPedidosRecebidos, getCycleString, PedidoMaterial } from '@/services/pedidos'
-import { criarDirecionamento, registrarEntrega } from '@/services/entregas-estoque'
+import { registrarEntrega } from '@/services/entregas-estoque'
+import { criarDirecionamento } from '@/services/compras-fluxo'
 import { supabase } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
