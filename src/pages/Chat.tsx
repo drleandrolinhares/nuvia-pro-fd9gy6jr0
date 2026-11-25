@@ -121,6 +121,9 @@ export default function Chat() {
   const [mostraContatos, setMostraContatos] = useState(false)
   const [mostraArquivadas, setMostraArquivadas] = useState(false)
   const fimRef = useRef<HTMLDivElement>(null)
+  /** última mensagem já tratada por conversa: evita aviso duplicado
+   *  quando o websocket e a rede de segurança veem a mesma mensagem */
+  const ultimoVistoRef = useRef<Record<string, string>>({})
   const ativaRef = useRef<string | null>(null)
   const conversasRef = useRef<ConversaChat[]>([])
 
@@ -206,6 +209,11 @@ export default function Chat() {
 
     const tratarNovaMensagem = async (m: any) => {
       if (!m?.conversa_id) return
+      // DEDUPE: o websocket e a rede de segurança podem ver a mesma
+      // mensagem; guardando a data tratada, o aviso toca uma vez só.
+      const anterior = ultimoVistoRef.current[m.conversa_id]
+      if (anterior && anterior >= m.criado_em) return
+      ultimoVistoRef.current[m.conversa_id] = m.criado_em
       const minha = m.remetente_id === user.id
 
       // remetente: apenas atualiza a própria tela
@@ -291,32 +299,32 @@ export default function Chat() {
      * A cada 3 s compara a última mensagem conhecida por conversa com a do
      * banco. Qualquer coisa que o websocket tenha perdido aparece em <=3 s.
      */
-    let ultimoVisto: Record<string, string> = {}
     const verificar = async () => {
       try {
         const cs = await chatService.minhasConversas()
         for (const c of cs) {
-          const anterior = ultimoVisto[c.id]
-          if (c.ultima_em && c.ultima_em !== anterior) {
-            const jaConhecida = anterior !== undefined
-            ultimoVisto[c.id] = c.ultima_em
-            if (jaConhecida && c.ultimo_autor !== user.nome) {
-              const vendo = ativaRef.current === c.id && !document.hidden
-              if (!vendo) {
-                tocarAlerta()
-                notificarNavegador(
-                  c.tipo === 'grupo' ? c.nome : c.ultimo_autor || 'Nova mensagem',
-                  c.ultima_msg || '',
-                  c.id,
-                )
-              } else if (ativaRef.current === c.id) {
-                const msgs = await chatService.mensagens(c.id)
-                setMensagens(msgs)
-                await chatService.marcarLido(c.id)
-              }
-            }
-          } else if (anterior === undefined && c.ultima_em) {
-            ultimoVisto[c.id] = c.ultima_em
+          if (!c.ultima_em) continue
+          const tratada = ultimoVistoRef.current[c.id]
+          // só age no que o websocket NÃO tratou — evita aviso duplicado
+          if (tratada && tratada >= c.ultima_em) continue
+          const primeiraVez = tratada === undefined
+          ultimoVistoRef.current[c.id] = c.ultima_em
+          if (primeiraVez) continue
+
+          const vendo = ativaRef.current === c.id && !document.hidden
+          if (vendo) {
+            const msgs = await chatService.mensagens(c.id)
+            setMensagens(msgs)
+            await chatService.marcarLido(c.id)
+          } else if (c.ultimo_autor !== user.nome) {
+            // o websocket não entregou: aqui é a garantia de que a pessoa
+            // fica sabendo mesmo assim (som + notificação do sistema)
+            tocarAlerta()
+            notificarNavegador(
+              c.tipo === 'grupo' ? c.nome : c.ultimo_autor || 'Nova mensagem',
+              c.ultima_msg || '',
+              c.id,
+            )
           }
         }
         setConversas(cs)
