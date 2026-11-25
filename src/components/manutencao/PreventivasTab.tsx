@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
+import { supabase } from '@/lib/supabase/client'
 import {
   CalendarClock,
   Plus,
@@ -14,6 +15,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -95,10 +103,28 @@ export function PreventivasTab({
 }) {
   const [filtro, setFiltro] = useState<'todas' | '7' | '30' | '90' | 'atrasadas'>('todas')
   const [emailModal, setEmailModal] = useState<PreventivaItem | null>(null)
-  const [novoEmail, setNovoEmail] = useState('')
-  const [novoNome, setNovoNome] = useState('')
+  const [novoEmailUser, setNovoEmailUser] = useState('')
+  const [funcionarios, setFuncionarios] = useState<
+    { id: string; nome: string; email: string; cargos?: { nome: string } | null }[]
+  >([])
   const [salvando, setSalvando] = useState(false)
   const { toast } = useToast()
+
+  // usuários cadastrados (o e-mail vem do cadastro, não é digitado)
+  useEffect(() => {
+    let vivo = true
+    supabase
+      .from('usuarios')
+      .select('id, nome, email, cargos(nome)')
+      .eq('status', 'ativo')
+      .order('nome')
+      .then(({ data }: any) => {
+        if (vivo) setFuncionarios(data ?? [])
+      })
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   const ordenadas = useMemo(
     () =>
@@ -130,12 +156,21 @@ export function PreventivasTab({
 
   const salvarEmail = async () => {
     if (!emailModal) return
+    // o e-mail vem do CADASTRO do usuário selecionado
+    const f = funcionarios.find((x) => x.id === novoEmailUser)
+    if (!f?.email) {
+      toast({
+        title: 'Usuário sem e-mail cadastrado',
+        description: 'Complete o e-mail no cadastro dele antes de adicionar.',
+        variant: 'destructive',
+      })
+      return
+    }
     setSalvando(true)
     try {
-      await onNovoEmail(emailModal.id, novoEmail, novoNome)
-      setNovoEmail('')
-      setNovoNome('')
-      toast({ title: 'E-mail cadastrado', description: 'Será avisado quando a data chegar.' })
+      await onNovoEmail(emailModal.id, f.email, f.nome)
+      setNovoEmailUser('')
+      toast({ title: 'E-mail cadastrado', description: `${f.nome} · ${f.email}` })
     } catch (e: any) {
       toast({ title: 'Não foi possível salvar', description: e.message, variant: 'destructive' })
     } finally {
@@ -376,27 +411,26 @@ export function PreventivasTab({
               Adicionar e-mail
             </p>
             <div className="space-y-1">
-              <Label className="text-[11.5px]">E-mail *</Label>
-              <Input
-                type="email"
-                value={novoEmail}
-                onChange={(ev) => setNovoEmail(ev.target.value)}
-                placeholder="manutencao@clinica.com.br"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-[11.5px]">Quem é (opcional)</Label>
-              <Input
-                value={novoNome}
-                onChange={(ev) => setNovoNome(ev.target.value)}
-                placeholder="Ex.: Recepção, Dr. Leandro…"
-              />
+              <Label className="text-[11.5px]">Usuário cadastrado *</Label>
+              <Select value={novoEmailUser} onValueChange={setNovoEmailUser}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecionar usuário" />
+                </SelectTrigger>
+                <SelectContent>
+                  {funcionarios.map((f) => (
+                    <SelectItem key={f.id} value={f.id}>
+                      {f.nome}
+                      {f.cargos?.nome ? ` · ${f.cargos.nome}` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <Button
               size="sm"
               className="w-full gap-1"
               onClick={salvarEmail}
-              disabled={salvando || !novoEmail.trim()}
+              disabled={salvando || !novoEmailUser}
             >
               {salvando ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -406,7 +440,8 @@ export function PreventivasTab({
               Cadastrar
             </Button>
             <p className="text-[10px] leading-snug text-muted-foreground">
-              Pode cadastrar quantos quiser. O aviso sai na data programada, uma única vez.
+              O e-mail vem do cadastro do usuário. Pode cadastrar quantos quiser — o aviso sai na
+              data programada, uma única vez.
             </p>
           </div>
         </DialogContent>

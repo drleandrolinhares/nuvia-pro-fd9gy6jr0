@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
+import { supabase } from '@/lib/supabase/client'
 import {
   listarEntregas,
   agregarConsumo,
@@ -106,9 +107,25 @@ export function ConsumoTab() {
   const [pessoaSel, setPessoaSel] = useState<ConsumoPorPessoa | null>(null)
   const [emails, setEmails] = useState<AlertaEmail[]>([])
   const [modalEmail, setModalEmail] = useState<null | 'estoque_critico' | 'estoque_validade'>(null)
-  const [novoEmail, setNovoEmail] = useState('')
-  const [novoNome, setNovoNome] = useState('')
+  const [novoEmailUser, setNovoEmailUser] = useState('')
+  const [funcionarios, setFuncionarios] = useState<any[]>([])
   const { toast } = useToast()
+
+  // usuários cadastrados (o e-mail vem do cadastro)
+  useEffect(() => {
+    let vivo = true
+    supabase
+      .from('usuarios')
+      .select('id, nome, email, cargos(nome)')
+      .eq('status', 'ativo')
+      .order('nome')
+      .then(({ data }: any) => {
+        if (vivo) setFuncionarios(data ?? [])
+      })
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   const janela = useMemo(() => intervalo(recorte, de, ate), [recorte, de, ate])
 
@@ -147,12 +164,21 @@ export function ConsumoTab() {
 
   const salvarEmail = async () => {
     if (!modalEmail) return
+    // o e-mail vem do CADASTRO do usuário selecionado
+    const f = funcionarios.find((x: any) => x.id === novoEmailUser)
+    if (!f?.email) {
+      toast({
+        title: 'Usuário sem e-mail cadastrado',
+        description: 'Complete o e-mail no cadastro dele antes de adicionar.',
+        variant: 'destructive',
+      })
+      return
+    }
     try {
-      await criarEmail({ escopo: modalEmail, email: novoEmail, nome: novoNome })
-      setNovoEmail('')
-      setNovoNome('')
+      await criarEmail({ escopo: modalEmail, email: f.email, nome: f.nome })
+      setNovoEmailUser('')
       await carregarEmails()
-      toast({ title: 'E-mail cadastrado' })
+      toast({ title: 'E-mail cadastrado', description: `${f.nome} · ${f.email}` })
     } catch (e: any) {
       toast({ title: 'Não foi possível', description: e.message, variant: 'destructive' })
     }
@@ -545,21 +571,27 @@ export function ConsumoTab() {
           </DialogHeader>
           <div className="space-y-2">
             <div className="space-y-1">
-              <Label className="text-[11.5px]">E-mail *</Label>
-              <Input
-                type="email"
-                value={novoEmail}
-                onChange={(e) => setNovoEmail(e.target.value)}
-                placeholder="compras@clinica.com.br"
-              />
+              <Label className="text-[11.5px]">Usuário cadastrado *</Label>
+              <Select value={novoEmailUser} onValueChange={setNovoEmailUser}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecionar usuário" />
+                </SelectTrigger>
+                <SelectContent>
+                  {funcionarios.map((f: any) => (
+                    <SelectItem key={f.id} value={f.id}>
+                      {f.nome}
+                      {f.cargos?.nome ? ` · ${f.cargos.nome}` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="space-y-1">
-              <Label className="text-[11.5px]">Quem é (opcional)</Label>
-              <Input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} />
-            </div>
-            <Button className="w-full gap-1" onClick={salvarEmail} disabled={!novoEmail.trim()}>
+            <Button className="w-full gap-1" onClick={salvarEmail} disabled={!novoEmailUser}>
               <Plus className="size-3.5" /> Cadastrar
             </Button>
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              O e-mail vem do cadastro do usuário selecionado.
+            </p>
           </div>
         </DialogContent>
       </Dialog>

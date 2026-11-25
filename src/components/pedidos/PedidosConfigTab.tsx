@@ -42,7 +42,7 @@ export function PedidosConfigTab() {
   const [funcionarios, setFuncionarios] = useState<any[]>([])
   const [novoExc, setNovoExc] = useState('')
   const [novoMotivo, setNovoMotivo] = useState('')
-  const [novoEmail, setNovoEmail] = useState('')
+  const [novoEmailUser, setNovoEmailUser] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [carregando, setCarregando] = useState(true)
 
@@ -58,7 +58,7 @@ export function PedidosConfigTab() {
         listarEmails(),
         supabase
           .from('usuarios')
-          .select('id, nome, cargo_id, cargos(nome)')
+          .select('id, nome, email, cargo_id, cargos(nome)')
           .eq('status', 'ativo')
           .order('nome'),
       ])
@@ -124,12 +124,22 @@ export function PedidosConfigTab() {
   }
 
   const addEmail = async () => {
-    if (!novoEmail.trim()) return
+    if (!novoEmailUser) return
+    // o e-mail vem do CADASTRO do usuário selecionado
+    const f = funcionarios.find((x) => x.id === novoEmailUser)
+    if (!f?.email) {
+      toast({
+        title: 'Usuário sem e-mail cadastrado',
+        description: 'Complete o e-mail no cadastro dele antes de adicionar.',
+        variant: 'destructive',
+      })
+      return
+    }
     try {
-      await criarEmail({ escopo: 'pedido_material', email: novoEmail })
-      setNovoEmail('')
+      await criarEmail({ escopo: 'pedido_material', email: f.email, nome: f.nome })
+      setNovoEmailUser('')
       await load()
-      toast({ title: 'E-mail cadastrado' })
+      toast({ title: 'E-mail cadastrado', description: `${f.nome} · ${f.email}` })
     } catch (e: any) {
       toast({ title: 'Não foi possível', description: e.message, variant: 'destructive' })
     }
@@ -299,14 +309,22 @@ export function PedidosConfigTab() {
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
+          {/* seleciona o USUÁRIO cadastrado — o e-mail vem do cadastro dele */}
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-            <Input
-              type="email"
-              value={novoEmail}
-              onChange={(e) => setNovoEmail(e.target.value)}
-              placeholder="estoque@nuvia.com.br"
-            />
-            <Button className="gap-1" onClick={addEmail} disabled={!novoEmail.trim()}>
+            <Select value={novoEmailUser} onValueChange={setNovoEmailUser}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecionar usuário cadastrado" />
+              </SelectTrigger>
+              <SelectContent>
+                {funcionarios.map((f) => (
+                  <SelectItem key={f.id} value={f.id}>
+                    {f.nome}
+                    {f.cargos?.nome ? ` · ${f.cargos.nome}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button className="gap-1" onClick={addEmail} disabled={!novoEmailUser}>
               <Plus className="size-3.5" /> Adicionar
             </Button>
           </div>
@@ -320,7 +338,10 @@ export function PedidosConfigTab() {
                 key={e.id}
                 className="flex items-center justify-between border-b border-border py-1.5 last:border-0"
               >
-                <span className="text-[12.5px]">{e.email}</span>
+                <div>
+                  <span className="text-[12.5px] font-medium">{e.nome || e.email}</span>
+                  <span className="ml-2 text-[11px] text-muted-foreground">{e.email}</span>
+                </div>
                 <Button
                   size="icon"
                   variant="ghost"
