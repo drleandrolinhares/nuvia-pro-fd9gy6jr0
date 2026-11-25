@@ -458,8 +458,8 @@ export default function Chat() {
             {modo === 'minhas' ? (
               <>
                 {/* CANAIS / CONVERSAS */}
-                <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
-                  Mensagens diretas e grupos
+                <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#8496ad]">
+                  Conversas ({conversasAtivas.length})
                 </p>
                 {conversasAtivas.length === 0 && (
                   <p className="px-3 py-1.5 text-[11.5px] text-[#8496ad]">
