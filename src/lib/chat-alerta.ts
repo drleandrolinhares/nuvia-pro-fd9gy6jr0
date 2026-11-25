@@ -116,6 +116,22 @@ export function pararAlertaAba() {
    NOTIFICAÇÃO PUSH DO NAVEGADOR
    ================================================================== */
 
+/**
+ * Detecta se a página está rodando DENTRO do editor da plataforma (iframe).
+ * Dentro do editor o navegador não deixa pedir permissão de notificação:
+ * a origem é a do editor e não do sistema. Nesse caso ensino o caminho real
+ * — abrir o endereço numa aba normal.
+ */
+export function dentroDeEditor(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    if (window.self !== window.top) return true
+  } catch {
+    return true
+  }
+  return /goskip\.dev|builder/i.test(window.location.href)
+}
+
 export type EstadoNotificacao = 'indisponivel' | 'padrao' | 'concedida' | 'negada'
 
 export function suportaNotificacao(): boolean {

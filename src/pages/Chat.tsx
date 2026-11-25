@@ -17,7 +17,7 @@ import {
   estadoNotificacao,
   type EstadoNotificacao,
 } from '@/lib/chat-alerta'
-import { AvisoNotificacao } from '@/components/chat/AvisoNotificacao'
+import { AvisoNotificacao, SinoNotificacao } from '@/components/chat/AvisoNotificacao'
 import { Button } from '@/components/ui/button'
 import {
   Hash,
@@ -397,17 +397,20 @@ export default function Chat() {
                 {contatos.filter((c) => c.online).length} online
               </p>
             </div>
-            {isAdmin && (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="size-7 text-white/70 hover:bg-white/10 hover:text-white"
-                onClick={() => setNovoGrupo(true)}
-                title="Novo grupo"
-              >
-                <Plus className="size-4" />
-              </Button>
-            )}
+            <div className="flex shrink-0 items-center gap-1">
+              <SinoNotificacao estado={estadoNotif} />
+              {isAdmin && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-7 text-white/70 hover:bg-white/10 hover:text-white"
+                  onClick={() => setNovoGrupo(true)}
+                  title="Novo grupo"
+                >
+                  <Plus className="size-4" />
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* alternância minhas / auditoria */}
