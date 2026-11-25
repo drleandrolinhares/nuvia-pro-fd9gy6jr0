@@ -188,8 +188,11 @@ export function observarPermissao(aoMudar: (e: EstadoNotificacao) => void): () =
     perms
       .query({ name: 'notifications' })
       .then((status: any) => {
-        aoMudar(status.state as EstadoNotificacao)
-        const handler = () => aoMudar(status.state as EstadoNotificacao)
+        // status.state também vem em inglês ('granted'/'denied'/'prompt')
+        const traduz = (s: string): EstadoNotificacao =>
+          s === 'granted' ? 'concedida' : s === 'denied' ? 'negada' : 'padrao'
+        aoMudar(traduz(status.state))
+        const handler = () => aoMudar(traduz(status.state))
         status.addEventListener?.('change', handler)
         limpar = () => status.removeEventListener?.('change', handler)
       })
@@ -227,9 +230,37 @@ export function testarNotificacao(): { ok: boolean; motivo: string } {
   }
 }
 
+/**
+ * BUG CORRIGIDO (25/11/2026) — o motivo de "pedir autorização toda vez".
+ *
+ * A API do navegador devolve a permissão em INGLÊS: 'granted' | 'denied' |
+ * 'default'. O código guardava esse valor num tipo em PORTUGUÊS
+ * ('concedida' | 'negada' | 'padrao') sem traduzir. Resultado:
+ * 'granted' nunca era igual a 'concedida', então o sistema SEMPRE achava que
+ * a permissão estava pendente e mostrava o aviso de novo a cada recarga —
+ * mesmo com a pessoa já tendo autorizado. As notificações em si funcionavam
+ * (lá a comparação era com 'granted'), mas a tela pedia de novo para sempre.
+ */
+function traduzir(p: NotificationPermission | string): EstadoNotificacao {
+  switch (p) {
+    case 'granted':
+      return 'concedida'
+    case 'denied':
+      return 'negada'
+    case 'default':
+      return 'padrao'
+    default:
+      return 'padrao'
+  }
+}
+
 export function estadoNotificacao(): EstadoNotificacao {
   if (!suportaNotificacao()) return 'indisponivel'
-  return Notification.permission as EstadoNotificacao
+  try {
+    return traduzir(Notification.permission)
+  } catch {
+    return 'indisponivel'
+  }
 }
 
 /** pede a autorização (precisa vir de um clique do usuário) */
@@ -238,7 +269,7 @@ export async function pedirPermissaoNotificacao(): Promise<EstadoNotificacao> {
   if (Notification.permission === 'granted') return 'concedida'
   try {
     const r = await Notification.requestPermission()
-    return r as EstadoNotificacao
+    return traduzir(r)
   } catch {
     return 'negada'
   }
