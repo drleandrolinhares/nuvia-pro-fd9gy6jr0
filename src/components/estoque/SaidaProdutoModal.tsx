@@ -108,7 +108,7 @@ export function SaidaProdutoModal({
     ;(async () => {
       const { data } = await supabase
         .from('usuarios')
-        .select('id, nome, cargos(nome, setor)')
+        .select('id, nome, cargo:cargos!usuarios_cargo_id_fkey(nome, setor)')
         .eq('status', 'ativo')
         .order('nome')
       if (!vivo) return
@@ -116,7 +116,7 @@ export function SaidaProdutoModal({
         (data ?? []).map((u: any) => ({
           id: u.id,
           nome: u.nome,
-          cargo: u.cargos ? { nome: u.cargos.nome, setor: u.cargos.setor } : null,
+          cargo: u.cargo ? { nome: u.cargo.nome, setor: u.cargo.setor } : null,
         })),
       )
     })()
