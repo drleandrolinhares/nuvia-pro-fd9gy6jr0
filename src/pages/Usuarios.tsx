@@ -45,10 +45,12 @@ import {
   CalendarClock,
   KeyRound,
   Users,
+  Shield,
 } from 'lucide-react'
 import ColaboradorFormSheet from '@/components/colaboradores/ColaboradorFormSheet'
 import { resetUserPassword } from '@/services/permissoes'
 import { PermissoesEditorDialog } from './configuracoes/PermissoesEditorDialog'
+import { PermissoesTab } from './configuracoes/PermissoesTab'
 import { Can } from '@/components/permissions/can'
 import { AusenciaTemporariaDialog } from '@/components/performance/ausencia-temporaria-dialog'
 import {
@@ -115,10 +117,13 @@ const calculateTotalHours = (u: ExtendedUsuario) => {
 }
 
 export default function Usuarios() {
+  const { isAdmin } = useAuth()
   const [usuarios, setUsuarios] = useState<ExtendedUsuario[]>([])
   const [cargos, setCargos] = useState<Tables<'cargos'>[]>([])
   const [loading, setLoading] = useState(true)
   const [hasPermission, setHasPermission] = useState<boolean | null>(null)
+  /** aba ativa: equipe (lista) ou cargos & permissões — agora vivem juntos */
+  const [aba, setAba] = useState<'equipe' | 'cargos'>('equipe')
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('ativo')
@@ -331,7 +336,7 @@ export default function Usuarios() {
     <div className="p-6 md:p-8 max-w-full mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <PageHeader
         title="Gestão de usuários"
-        description="Equipe da clínica, cargos e acessos."
+        description="Equipe da clínica, cargos e acessos — tudo no mesmo lugar."
         icon={Users}
         actions={
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -357,339 +362,382 @@ export default function Usuarios() {
                 </Button>
               </>
             )}
-            <Can acao="Criar Usuario" pagina="Acessar Usuários">
-              <Button
-                onClick={handleNew}
-                className="bg-slate-200 text-slate-700 hover:bg-amber-500 hover:text-white font-bold uppercase tracking-wider text-xs transition-all shadow-sm"
-              >
-                <Plus className="size-4" />
-                Novo usuário
-              </Button>
-            </Can>
+            {aba === 'equipe' && (
+              <Can acao="Criar Usuario" pagina="Acessar Usuários">
+                <Button
+                  onClick={handleNew}
+                  className="bg-slate-200 text-slate-700 hover:bg-amber-500 hover:text-white font-bold uppercase tracking-wider text-xs transition-all shadow-sm"
+                >
+                  <Plus className="size-4" />
+                  Novo usuário
+                </Button>
+              </Can>
+            )}
           </div>
         }
       />
 
-      <div className="bg-card border rounded-xl shadow-sm p-4 space-y-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por nome ou CPF..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 bg-background"
-            />
-          </div>
-          <div className="w-full md:w-56">
-            <Select value={cargoFilter} onValueChange={setCargoFilter}>
-              <SelectTrigger className="bg-background">
-                <SelectValue placeholder="Cargo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os Cargos</SelectItem>
-                {cargos.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full md:w-48">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="bg-background">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os Status</SelectItem>
-                <SelectItem value="ativo">Ativos</SelectItem>
-                <SelectItem value="inativo">Inativos</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="rounded-md border overflow-x-auto bg-background">
-          <Table className="min-w-max w-full text-sm">
-            <TableHeader className="bg-slate-50/50 dark:bg-slate-900/50">
-              <TableRow>
-                <TableHead className="w-8 px-1"></TableHead>
-                <TableHead className="px-2">Usuário</TableHead>
-                <TableHead className="px-2">Cargo</TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Entrada"
-                >
-                  Entrada
-                </TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Início Lanche Manhã"
-                >
-                  I.L.M.
-                </TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Fim Lanche Manhã"
-                >
-                  F.L.M.
-                </TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Saída Almoço"
-                >
-                  S.Alm.
-                </TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Retorno Almoço"
-                >
-                  R.Alm.
-                </TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Início Lanche Tarde"
-                >
-                  I.L.T.
-                </TableHead>
-                <TableHead
-                  className="px-1 text-[11px] whitespace-nowrap text-center"
-                  title="Fim Lanche Tarde"
-                >
-                  F.L.T.
-                </TableHead>
-                <TableHead className="px-1 text-[11px] whitespace-nowrap text-center" title="Saída">
-                  Saída
-                </TableHead>
-                <TableHead className="px-2 text-xs whitespace-nowrap font-bold text-amber-600 text-center">
-                  Total
-                </TableHead>
-                <TableHead className="px-2 text-right whitespace-nowrap">Saldo Carteira</TableHead>
-                <TableHead className="px-2 text-center">Admin</TableHead>
-                <TableHead className="px-2">Status</TableHead>
-                <TableHead className="w-[60px] px-2 text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsuarios.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={14} className="text-center py-10 text-muted-foreground">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <UserX className="w-8 h-8 opacity-20" />
-                      <p>Nenhum usuário encontrado.</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredUsuarios.map((usuario, index) => {
-                  const status = usuario.status || 'ativo'
-                  return (
-                    <TableRow
-                      key={usuario.id}
-                      draggable={!isFiltered}
-                      onDragStart={(e) => handleDragStart(e, index)}
-                      onDragOver={handleDragOver}
-                      onDrop={(e) => handleDrop(e, index)}
-                      onDragEnd={() => setDraggedIndex(null)}
-                      className={cn(
-                        'group transition-colors',
-                        draggedIndex === index ? 'opacity-50 bg-muted' : 'hover:bg-muted/50',
-                      )}
-                    >
-                      <TableCell className="w-8 px-1 text-center">
-                        {!isFiltered ? (
-                          <div className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded inline-flex">
-                            <GripVertical className="w-4 h-4 text-muted-foreground/50 group-hover:text-foreground" />
-                          </div>
-                        ) : (
-                          <div className="w-4 h-4" title="Limpe os filtros para reordenar" />
-                        )}
-                      </TableCell>
-                      <TableCell className="px-2">
-                        <div className="flex items-center gap-3 py-1">
-                          <Avatar className="h-9 w-9 border border-amber-500/20 shadow-sm hidden sm:flex">
-                            <AvatarFallback className="bg-slate-900 text-amber-500 text-xs font-bold uppercase">
-                              {usuario.nome
-                                .split(' ')
-                                .map((n) => n[0])
-                                .slice(0, 2)
-                                .join('')}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <div className="font-bold text-xs text-slate-900 dark:text-slate-100 whitespace-nowrap uppercase tracking-wide">
-                              {usuario.nome}
-                            </div>
-                            <div className="text-[10px] text-muted-foreground truncate max-w-[120px] font-medium tracking-wider">
-                              {usuario.cpf || 'SEM CPF'}
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-2">
-                        <div
-                          className="font-medium text-xs whitespace-nowrap truncate max-w-[140px]"
-                          title={usuario.cargo?.nome || 'Não definido'}
-                        >
-                          {usuario.cargo?.nome || 'Não definido'}
-                        </div>
-                        {(usuario as any).cargo_secundario_id &&
-                          cargos.find((c) => c.id === (usuario as any).cargo_secundario_id) && (
-                            <div className="text-[10px] font-medium text-amber-600 dark:text-amber-500 mt-0.5 whitespace-nowrap truncate max-w-[140px]">
-                              +{' '}
-                              {
-                                cargos.find((c) => c.id === (usuario as any).cargo_secundario_id)
-                                  ?.nome
-                              }
-                            </div>
-                          )}
-                        <div className="text-[10px] text-muted-foreground mt-0.5 whitespace-nowrap truncate max-w-[140px]">
-                          {usuario.cargo?.setor || '-'}
-                        </div>
-                      </TableCell>
-
-                      {/* Horários */}
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
-                        {formatTimeShort(usuario.horario_entrada)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
-                        {formatTimeShort(usuario.inicio_lanche_manha)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
-                        {formatTimeShort(usuario.fim_lanche_manha)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
-                        {formatTimeShort(usuario.saida_almoco)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
-                        {formatTimeShort(usuario.retorno_almoco)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
-                        {formatTimeShort(usuario.inicio_lanche_tarde)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
-                        {formatTimeShort(usuario.fim_lanche_tarde)}
-                      </TableCell>
-                      <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
-                        {formatTimeShort(usuario.horario_saida)}
-                      </TableCell>
-
-                      <TableCell className="px-2 text-[11px] whitespace-nowrap font-bold text-amber-600 text-center">
-                        {calculateTotalHours(usuario)}
-                      </TableCell>
-
-                      <TableCell className="px-2 text-right font-bold whitespace-nowrap text-xs">
-                        <span
-                          className={cn(
-                            usuario.saldo_carteira && usuario.saldo_carteira > 0
-                              ? 'text-emerald-600'
-                              : usuario.saldo_carteira && usuario.saldo_carteira < 0
-                                ? 'text-red-600'
-                                : 'text-slate-500',
-                          )}
-                        >
-                          R$ {(usuario.saldo_carteira || 0).toFixed(2).replace('.', ',')}
-                        </span>
-                      </TableCell>
-
-                      <TableCell className="px-2 text-center">
-                        <Switch
-                          checked={isAdminRole(usuario.role)}
-                          onCheckedChange={(checked) =>
-                            handleToggleRole(usuario.id, checked ? 'admin' : 'user')
-                          }
-                          disabled={!isAdmin || usuario.id === profile?.id}
-                          className="data-[state=checked]:bg-amber-500"
-                        />
-                      </TableCell>
-
-                      <TableCell className="px-2">
-                        <Badge
-                          variant={status === 'ativo' ? 'default' : 'secondary'}
-                          className={cn(
-                            'text-[10px] px-1.5 py-0',
-                            status === 'ativo'
-                              ? 'bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-400 border-none'
-                              : 'opacity-70',
-                          )}
-                        >
-                          {status === 'ativo' ? 'Ativo' : 'Inativo'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-2 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
-                            >
-                              <MoreHorizontal className="w-4 h-4" />
-                              <span className="sr-only">Abrir menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => handleEdit(usuario)}
-                              className="cursor-pointer"
-                            >
-                              <Eye className="w-4 h-4 mr-2 text-slate-500" /> Visualizar Detalhes
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleEdit(usuario)}
-                              className="cursor-pointer"
-                            >
-                              <Edit className="w-4 h-4 mr-2 text-slate-500" /> Editar
-                            </DropdownMenuItem>
-                            <Can acao="Gerenciar Permissoes" pagina="Acessar Usuários">
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setUsuarioPermissoes(usuario)
-                                  setPermissoesOpen(true)
-                                }}
-                                className="cursor-pointer"
-                              >
-                                <ShieldAlert className="w-4 h-4 mr-2 text-slate-500" /> Permissões
-                                de acesso
-                              </DropdownMenuItem>
-                            </Can>
-                            <Can acao="Resetar Senha" pagina="Acessar Usuários">
-                              <DropdownMenuItem
-                                onClick={() => handleResetPassword(usuario)}
-                                className="cursor-pointer"
-                              >
-                                <KeyRound className="w-4 h-4 mr-2 text-slate-500" /> Resetar Senha
-                              </DropdownMenuItem>
-                            </Can>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => handleToggleStatus(usuario.id, status)}
-                              className={`cursor-pointer ${status === 'ativo' ? 'text-destructive focus:text-destructive' : 'text-emerald-600 focus:text-emerald-600'}`}
-                            >
-                              {status === 'ativo' ? (
-                                <>
-                                  <UserX className="w-4 h-4 mr-2" /> Desativar
-                                </>
-                              ) : (
-                                <>
-                                  <UserCheck className="w-4 h-4 mr-2" /> Ativar
-                                </>
-                              )}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+      {/* Abas: EQUIPE (pessoas) e CARGOS & PERMISSÕES (o que cada um acessa).
+          Antes "Cargos e Permissões" morava em Parâmetros Gerais, e a aba
+          "Usuários e RH" duplicava esta lista — confusão que gerou o pedido. */}
+      <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+        <button
+          type="button"
+          onClick={() => setAba('equipe')}
+          className={cn(
+            'flex items-center gap-1.5 rounded-md px-4 py-1.5 text-[12.5px] font-semibold transition-colors',
+            aba === 'equipe'
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <Users className="size-3.5" /> Equipe
+        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setAba('cargos')}
+            className={cn(
+              'flex items-center gap-1.5 rounded-md px-4 py-1.5 text-[12.5px] font-semibold transition-colors',
+              aba === 'cargos'
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Shield className="size-3.5" /> Cargos & Permissões
+          </button>
+        )}
       </div>
+
+      {aba === 'equipe' && (
+        <div className="bg-card border rounded-xl shadow-sm p-4 space-y-4">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nome ou CPF..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 bg-background"
+              />
+            </div>
+            <div className="w-full md:w-56">
+              <Select value={cargoFilter} onValueChange={setCargoFilter}>
+                <SelectTrigger className="bg-background">
+                  <SelectValue placeholder="Cargo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os Cargos</SelectItem>
+                  {cargos.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full md:w-48">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="bg-background">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os Status</SelectItem>
+                  <SelectItem value="ativo">Ativos</SelectItem>
+                  <SelectItem value="inativo">Inativos</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="rounded-md border overflow-x-auto bg-background">
+            <Table className="min-w-max w-full text-sm">
+              <TableHeader className="bg-slate-50/50 dark:bg-slate-900/50">
+                <TableRow>
+                  <TableHead className="w-8 px-1"></TableHead>
+                  <TableHead className="px-2">Usuário</TableHead>
+                  <TableHead className="px-2">Cargo</TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Entrada"
+                  >
+                    Entrada
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Início Lanche Manhã"
+                  >
+                    I.L.M.
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Fim Lanche Manhã"
+                  >
+                    F.L.M.
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Saída Almoço"
+                  >
+                    S.Alm.
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Retorno Almoço"
+                  >
+                    R.Alm.
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Início Lanche Tarde"
+                  >
+                    I.L.T.
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Fim Lanche Tarde"
+                  >
+                    F.L.T.
+                  </TableHead>
+                  <TableHead
+                    className="px-1 text-[11px] whitespace-nowrap text-center"
+                    title="Saída"
+                  >
+                    Saída
+                  </TableHead>
+                  <TableHead className="px-2 text-xs whitespace-nowrap font-bold text-amber-600 text-center">
+                    Total
+                  </TableHead>
+                  <TableHead className="px-2 text-right whitespace-nowrap">
+                    Saldo Carteira
+                  </TableHead>
+                  <TableHead className="px-2 text-center">Admin</TableHead>
+                  <TableHead className="px-2">Status</TableHead>
+                  <TableHead className="w-[60px] px-2 text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredUsuarios.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={14} className="text-center py-10 text-muted-foreground">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <UserX className="w-8 h-8 opacity-20" />
+                        <p>Nenhum usuário encontrado.</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredUsuarios.map((usuario, index) => {
+                    const status = usuario.status || 'ativo'
+                    return (
+                      <TableRow
+                        key={usuario.id}
+                        draggable={!isFiltered}
+                        onDragStart={(e) => handleDragStart(e, index)}
+                        onDragOver={handleDragOver}
+                        onDrop={(e) => handleDrop(e, index)}
+                        onDragEnd={() => setDraggedIndex(null)}
+                        className={cn(
+                          'group transition-colors',
+                          draggedIndex === index ? 'opacity-50 bg-muted' : 'hover:bg-muted/50',
+                        )}
+                      >
+                        <TableCell className="w-8 px-1 text-center">
+                          {!isFiltered ? (
+                            <div className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded inline-flex">
+                              <GripVertical className="w-4 h-4 text-muted-foreground/50 group-hover:text-foreground" />
+                            </div>
+                          ) : (
+                            <div className="w-4 h-4" title="Limpe os filtros para reordenar" />
+                          )}
+                        </TableCell>
+                        <TableCell className="px-2">
+                          <div className="flex items-center gap-3 py-1">
+                            <Avatar className="h-9 w-9 border border-amber-500/20 shadow-sm hidden sm:flex">
+                              <AvatarFallback className="bg-slate-900 text-amber-500 text-xs font-bold uppercase">
+                                {usuario.nome
+                                  .split(' ')
+                                  .map((n) => n[0])
+                                  .slice(0, 2)
+                                  .join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-bold text-xs text-slate-900 dark:text-slate-100 whitespace-nowrap uppercase tracking-wide">
+                                {usuario.nome}
+                              </div>
+                              <div className="text-[10px] text-muted-foreground truncate max-w-[120px] font-medium tracking-wider">
+                                {usuario.cpf || 'SEM CPF'}
+                              </div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-2">
+                          <div
+                            className="font-medium text-xs whitespace-nowrap truncate max-w-[140px]"
+                            title={usuario.cargo?.nome || 'Não definido'}
+                          >
+                            {usuario.cargo?.nome || 'Não definido'}
+                          </div>
+                          {(usuario as any).cargo_secundario_id &&
+                            cargos.find((c) => c.id === (usuario as any).cargo_secundario_id) && (
+                              <div className="text-[10px] font-medium text-amber-600 dark:text-amber-500 mt-0.5 whitespace-nowrap truncate max-w-[140px]">
+                                +{' '}
+                                {
+                                  cargos.find((c) => c.id === (usuario as any).cargo_secundario_id)
+                                    ?.nome
+                                }
+                              </div>
+                            )}
+                          <div className="text-[10px] text-muted-foreground mt-0.5 whitespace-nowrap truncate max-w-[140px]">
+                            {usuario.cargo?.setor || '-'}
+                          </div>
+                        </TableCell>
+
+                        {/* Horários */}
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
+                          {formatTimeShort(usuario.horario_entrada)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
+                          {formatTimeShort(usuario.inicio_lanche_manha)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
+                          {formatTimeShort(usuario.fim_lanche_manha)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
+                          {formatTimeShort(usuario.saida_almoco)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
+                          {formatTimeShort(usuario.retorno_almoco)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
+                          {formatTimeShort(usuario.inicio_lanche_tarde)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center text-muted-foreground">
+                          {formatTimeShort(usuario.fim_lanche_tarde)}
+                        </TableCell>
+                        <TableCell className="px-1 text-[11px] whitespace-nowrap text-center font-medium">
+                          {formatTimeShort(usuario.horario_saida)}
+                        </TableCell>
+
+                        <TableCell className="px-2 text-[11px] whitespace-nowrap font-bold text-amber-600 text-center">
+                          {calculateTotalHours(usuario)}
+                        </TableCell>
+
+                        <TableCell className="px-2 text-right font-bold whitespace-nowrap text-xs">
+                          <span
+                            className={cn(
+                              usuario.saldo_carteira && usuario.saldo_carteira > 0
+                                ? 'text-emerald-600'
+                                : usuario.saldo_carteira && usuario.saldo_carteira < 0
+                                  ? 'text-red-600'
+                                  : 'text-slate-500',
+                            )}
+                          >
+                            R$ {(usuario.saldo_carteira || 0).toFixed(2).replace('.', ',')}
+                          </span>
+                        </TableCell>
+
+                        <TableCell className="px-2 text-center">
+                          <Switch
+                            checked={isAdminRole(usuario.role)}
+                            onCheckedChange={(checked) =>
+                              handleToggleRole(usuario.id, checked ? 'admin' : 'user')
+                            }
+                            disabled={!isAdmin || usuario.id === profile?.id}
+                            className="data-[state=checked]:bg-amber-500"
+                          />
+                        </TableCell>
+
+                        <TableCell className="px-2">
+                          <Badge
+                            variant={status === 'ativo' ? 'default' : 'secondary'}
+                            className={cn(
+                              'text-[10px] px-1.5 py-0',
+                              status === 'ativo'
+                                ? 'bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-400 border-none'
+                                : 'opacity-70',
+                            )}
+                          >
+                            {status === 'ativo' ? 'Ativo' : 'Inativo'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="px-2 text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                              >
+                                <MoreHorizontal className="w-4 h-4" />
+                                <span className="sr-only">Abrir menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => handleEdit(usuario)}
+                                className="cursor-pointer"
+                              >
+                                <Eye className="w-4 h-4 mr-2 text-slate-500" /> Visualizar Detalhes
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleEdit(usuario)}
+                                className="cursor-pointer"
+                              >
+                                <Edit className="w-4 h-4 mr-2 text-slate-500" /> Editar
+                              </DropdownMenuItem>
+                              <Can acao="Gerenciar Permissoes" pagina="Acessar Usuários">
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setUsuarioPermissoes(usuario)
+                                    setPermissoesOpen(true)
+                                  }}
+                                  className="cursor-pointer"
+                                >
+                                  <ShieldAlert className="w-4 h-4 mr-2 text-slate-500" /> Permissões
+                                  de acesso
+                                </DropdownMenuItem>
+                              </Can>
+                              <Can acao="Resetar Senha" pagina="Acessar Usuários">
+                                <DropdownMenuItem
+                                  onClick={() => handleResetPassword(usuario)}
+                                  className="cursor-pointer"
+                                >
+                                  <KeyRound className="w-4 h-4 mr-2 text-slate-500" /> Resetar Senha
+                                </DropdownMenuItem>
+                              </Can>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => handleToggleStatus(usuario.id, status)}
+                                className={`cursor-pointer ${status === 'ativo' ? 'text-destructive focus:text-destructive' : 'text-emerald-600 focus:text-emerald-600'}`}
+                              >
+                                {status === 'ativo' ? (
+                                  <>
+                                    <UserX className="w-4 h-4 mr-2" /> Desativar
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserCheck className="w-4 h-4 mr-2" /> Ativar
+                                  </>
+                                )}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {aba === 'cargos' && isAdmin && <PermissoesTab />}
 
       <ColaboradorFormSheet
         isOpen={sheetOpen}

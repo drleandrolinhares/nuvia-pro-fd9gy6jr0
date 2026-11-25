@@ -145,7 +145,12 @@ export function PermissoesEditorDialog({ open, onOpenChange, usuario, onSave }: 
     setNegadas(n)
   }
 
-  /** Ao desligar a página, desliga junto o que pertence a ela. */
+  /**
+   * Ao ligar/desligar a página, arrasta as AÇÕES dela junto (cascata):
+   * ligar "Estoque" para uma ASB libera também Lançar/Editar/Ajustar —
+   * sem isso a pessoa liberava a página e nada funcionava, e a saída era
+   * mudar o CARGO inteiro, atingindo todas as ASBs de uma vez.
+   */
   const alternarPagina = (pagina: Permissao) => {
     const filhas = acoesPorPagina.get(pagina.slug) || []
     const novoLiberado = !liberada(pagina.id)
@@ -168,10 +173,10 @@ export function PermissoesEditorDialog({ open, onOpenChange, usuario, onSave }: 
     }
 
     aplicar(pagina.id, novoLiberado)
-    if (!novoLiberado) {
-      // arrastar as ações junto evita "ação liberada em página fechada"
-      filhas.forEach((f) => aplicar(f.id, false))
-    }
+    // cascata nos DOIS sentidos:
+    //  - desligar página → desliga as ações (evita "ação liberada em página fechada")
+    //  - ligar página   → liga as ações que não estavam (evita "liberei e não funcionou")
+    filhas.forEach((f) => aplicar(f.id, novoLiberado))
 
     setConcedidas(c)
     setNegadas(n)

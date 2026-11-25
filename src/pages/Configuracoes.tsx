@@ -1,8 +1,6 @@
-import { Users, Shield, Database, Percent, DollarSign, Loader2, Lock, KeyRound } from 'lucide-react'
+import { Users, Shield, Database, Percent, DollarSign, Loader2, Lock } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { UsuariosTab } from './configuracoes/UsuariosTab'
-import { PermissoesTab } from './configuracoes/PermissoesTab'
 import CadastrosBasicos from './admin/CadastrosBasicos'
 import DescontosPorPrazo from './configuracoes/DescontosPorPrazo'
 import EntradaEFaixas from './configuracoes/EntradaEFaixas'
@@ -14,12 +12,13 @@ export default function Configuracoes() {
   const { isAdmin, loading, hasPermission, permissionsLoaded } = useAuth()
 
   const canViewAll = isAdmin || hasPermission('Acessar Parâmetros Gerais')
-  const canViewUsuarios = canViewAll
   const canViewCadastros = canViewAll
   const canViewNegociacao = canViewAll
 
   const hasAnyAccess = canViewAll
-  const defaultTab = 'usuarios'
+  // "USUÁRIOS E RH" e "CARGOS E PERMISSÕES" saíram daqui: agora vivem na
+  // página USUÁRIOS (menu CONFIGURAÇÕES > USUÁRIOS), que é o lugar natural.
+  const defaultTab = 'cadastros'
 
   if (loading || (!permissionsLoaded && !isAdmin)) {
     return (
@@ -64,22 +63,6 @@ export default function Configuracoes() {
 
       <Tabs defaultValue={defaultTab} className="w-full">
         <TabsList className="bg-muted/50 p-1 mb-6 flex-wrap h-auto rounded-lg gap-2 border">
-          {canViewUsuarios && (
-            <TabsTrigger
-              value="usuarios"
-              className="uppercase tracking-wider text-xs font-bold data-[state=active]:bg-amber-500 data-[state=active]:text-white text-muted-foreground rounded-md transition-all flex-1 sm:flex-none py-2"
-            >
-              <Users className="size-4 mr-2" /> USUÁRIOS E RH
-            </TabsTrigger>
-          )}
-          {canViewUsuarios && isAdmin && (
-            <TabsTrigger
-              value="permissoes"
-              className="uppercase tracking-wider text-xs font-bold data-[state=active]:bg-amber-500 data-[state=active]:text-white text-muted-foreground rounded-md transition-all flex-1 sm:flex-none py-2"
-            >
-              <KeyRound className="size-4 mr-2" /> CARGOS E PERMISSÕES
-            </TabsTrigger>
-          )}
           {canViewCadastros && (
             <TabsTrigger
               value="cadastros"
@@ -113,18 +96,6 @@ export default function Configuracoes() {
             </TabsTrigger>
           )}
         </TabsList>
-
-        {canViewUsuarios && (
-          <TabsContent value="usuarios" className="m-0">
-            <UsuariosTab />
-          </TabsContent>
-        )}
-
-        {canViewUsuarios && isAdmin && (
-          <TabsContent value="permissoes" className="m-0">
-            <PermissoesTab />
-          </TabsContent>
-        )}
 
         {canViewCadastros && (
           <TabsContent
