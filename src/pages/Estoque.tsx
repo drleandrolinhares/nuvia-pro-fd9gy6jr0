@@ -358,22 +358,28 @@ export default function Estoque() {
                   <PackagePlus className="size-4" />
                   Entrada
                 </Button>
-                {canAjustar && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setModalAjusteOpen(true)}
-                    className="gap-1.5 border-amber-500/50 text-amber-700 hover:bg-amber-50"
-                    title="Corrigir a quantidade atual (balanço) — requer a permissão “Ajustar quantidade em estoque”"
-                  >
-                    <PackageCheck className="size-4" />
-                    Ajustar quantidade
-                  </Button>
-                )}
                 <Button variant="outline" onClick={() => setModalSaidaOpen(true)}>
                   <PackageMinus className="size-4" />
                   Saída
                 </Button>
               </>
+            )}
+            {/*
+              Ajuste de balanço é INDEPENDENTE de entradas e saídas: quem recebe
+              só esta permissão precisa ver o botão. Antes ele estava dentro do
+              bloco de "Lançar Estoque" e ficava invisível para quem tinha
+              apenas a permissão de ajuste — anulava a própria permissão.
+            */}
+            {canAjustar && activeTab === 'produtos' && (
+              <Button
+                variant="outline"
+                onClick={() => setModalAjusteOpen(true)}
+                className="gap-1.5 border-amber-500/60 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                title="Corrigir a quantidade atual (balanço), sem passar por Entrada ou Saída — requer a permissão “Ajustar quantidade em estoque”"
+              >
+                <PackageCheck className="size-4" />
+                Ajustar quantidade
+              </Button>
             )}
           </div>
         }
