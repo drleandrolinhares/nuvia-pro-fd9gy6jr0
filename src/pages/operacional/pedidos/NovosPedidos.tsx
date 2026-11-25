@@ -53,11 +53,10 @@ export default function NovosPedidos() {
 
   const loadPedidos = async () => {
     if (!user) return
-    // 1. a janela manda: fora dela, a tela fica bloqueada
+    // a janela NÃO bloqueia o rascunho: ele é editável a semana inteira.
+    // Só o ENVIO respeita a janela (banner + RPC).
     try {
-      const chk = await podePedirAgora(user.id)
-      setJanela(chk)
-      if (!chk.pode) return
+      setJanela(await podePedirAgora(user.id))
     } catch {
       setJanela(null) // sem configuração: comporta-se como antes
     }
@@ -168,36 +167,31 @@ export default function NovosPedidos() {
     }
   }
 
-  // ---------- BLOQUEIO DE JANELA ----------
-  if (janela && !janela.pode) {
-    const proximaFmt = janela.proxima
-      ? new Date(janela.proxima + 'T12:00:00').toLocaleDateString('pt-BR', {
-          weekday: 'long',
-          day: '2-digit',
-          month: 'long',
-        })
-      : null
-    return (
-      <div className="bg-card border border-border rounded-xl p-10 text-center space-y-4">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-amber-500/15">
-          <Lock className="size-8 text-amber-600" />
-        </div>
-        <h2 className="text-xl font-bold text-foreground">Fora do horário de pedidos</h2>
-        <p className="mx-auto max-w-md text-[14px] leading-relaxed text-muted-foreground">
+  // ---------- BANNER DE JANELA (não bloqueia o rascunho) ----------
+  const bannerJanela = janela && !janela.pode && (
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3">
+      <Lock className="mt-0.5 size-4 shrink-0 text-amber-600" />
+      <div className="text-[13px] leading-relaxed">
+        <p className="font-bold text-amber-800">
           {janela.mensagem || 'Você está fora do seu horário de pedido de material.'}
         </p>
-        {proximaFmt && (
-          <p className="text-[13px] text-muted-foreground">
-            Próxima janela: <strong className="text-foreground capitalize">{proximaFmt}</strong>
+        {janela.proxima && (
+          <p className="mt-0.5 text-[12px] text-amber-700">
+            Próxima janela:{' '}
+            <strong className="capitalize">
+              {new Date(janela.proxima + 'T12:00:00').toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                day: '2-digit',
+                month: 'long',
+              })}
+            </strong>{' '}
+            — o envio só acontece lá. Até então, este rascunho fica salvo e você pode editar à
+            vontade.
           </p>
         )}
-        <p className="mx-auto max-w-md rounded-lg bg-muted/60 p-3 text-[12px] leading-snug text-muted-foreground">
-          Você ainda pode <strong>montar o rascunho</strong> — ele fica salvo e o envio acontece na
-          janela. Se for urgente (ex.: material para cirurgia), fale com o responsável pelo estoque.
-        </p>
       </div>
-    )
-  }
+    </div>
+  )
 
   if (bloqueado && pedidoAtivo) {
     const canEdit =
@@ -278,6 +272,7 @@ export default function NovosPedidos() {
 
   return (
     <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl space-y-6">
+      {bannerJanela}
       <div className="py-2 mb-6 border-b border-slate-800/50 pb-4">
         <h3 className="font-bold text-slate-200 flex items-center gap-2 mb-2 text-sm uppercase tracking-wider">
           <AlertCircle className="w-4 h-4 text-slate-400" /> Lembretes Rápidos
@@ -412,6 +407,11 @@ export default function NovosPedidos() {
         </Button>
         <Button
           onClick={handleSend}
+          title={
+            janela && !janela.pode
+              ? janela.mensagem || 'Fora da janela de envio'
+              : 'Enviar o pedido para a central'
+          }
           className="bg-amber-500 hover:bg-amber-600 text-white font-extrabold uppercase tracking-widest text-sm px-8 h-12 shadow-md transition-all active:scale-95"
         >
           <Send className="w-5 h-5 mr-2" /> Enviar Pedido
