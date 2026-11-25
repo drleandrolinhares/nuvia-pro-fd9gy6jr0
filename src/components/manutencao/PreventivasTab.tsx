@@ -115,7 +115,7 @@ export function PreventivasTab({
     let vivo = true
     supabase
       .from('usuarios')
-      .select('id, nome, email, cargos(nome)')
+      .select('id, nome, email, cargo:cargos!usuarios_cargo_id_fkey(nome)')
       .eq('status', 'ativo')
       .order('nome')
       .then(({ data }: any) => {
@@ -420,7 +420,7 @@ export function PreventivasTab({
                   {funcionarios.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
                       {f.nome}
-                      {f.cargos?.nome ? ` · ${f.cargos.nome}` : ''}
+                      {f.cargo?.nome ? ` · ${f.cargo.nome}` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>

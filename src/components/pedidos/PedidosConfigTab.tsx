@@ -58,7 +58,7 @@ export function PedidosConfigTab() {
         listarEmails(),
         supabase
           .from('usuarios')
-          .select('id, nome, email, cargo_id, cargos(nome)')
+          .select('id, nome, email, cargo_id, cargo:cargos!usuarios_cargo_id_fkey(nome)')
           .eq('status', 'ativo')
           .order('nome'),
       ])
@@ -248,7 +248,7 @@ export function PedidosConfigTab() {
               <SelectContent>
                 {funcionarios.map((f) => (
                   <SelectItem key={f.id} value={f.id}>
-                    {f.nome} {f.cargos?.nome ? `· ${f.cargos.nome}` : ''}
+                    {f.nome} {f.cargo?.nome ? `· ${f.cargo.nome}` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -319,7 +319,7 @@ export function PedidosConfigTab() {
                 {funcionarios.map((f) => (
                   <SelectItem key={f.id} value={f.id}>
                     {f.nome}
-                    {f.cargos?.nome ? ` · ${f.cargos.nome}` : ''}
+                    {f.cargo?.nome ? ` · ${f.cargo.nome}` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>
