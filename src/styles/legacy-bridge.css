@@ -354,6 +354,36 @@
   ) {
   color: #fff;
 }
+
+/* FUNDO COLORIDO E TINTA CLARA NO MESMO ELEMENTO.
+   O bloco acima só cobre o caso ANCESTRAL (`<div bg-red-600><span text-white>`).
+   Quando a cor de fundo e a tinta clara ficam no MESMO nó — um badge, um
+   contador, um chip — a regra geral `.text-white -> --foreground` vencia e
+   os dígitos saíam navy sobre vermelho. Medido no print de 25/11/2026 no
+   contador da Lista de Compras: (17,24,39) sobre (202,58,49).
+   Aqui a tinta é forçada a branco sempre que o próprio elemento tem fundo
+   saturado. Especificidade (0,2,0) vence a regra geral (0,1,0). */
+:where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
+  :is(
+    .bg-red-500,
+    .bg-red-600,
+    .bg-red-700,
+    .bg-destructive,
+    .bg-emerald-500,
+    .bg-emerald-600,
+    .bg-green-500,
+    .bg-green-600,
+    .bg-blue-500,
+    .bg-blue-600,
+    .bg-sky-500,
+    .bg-sky-600,
+    .bg-primary,
+    .bg-success,
+    .bg-warning,
+    .bg-info
+  ):is(.text-white, .text-slate-50, .text-slate-100, .text-slate-900, .text-slate-950) {
+  color: #fff;
+}
 :where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
   :is(.bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700):is(
     .text-slate-900,
