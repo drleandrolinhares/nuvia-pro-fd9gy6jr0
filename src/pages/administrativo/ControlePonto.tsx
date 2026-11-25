@@ -365,6 +365,28 @@ export default function ControlePonto() {
         {conexao?.ultimoErro && <span className="text-red-600">Erro: {conexao.ultimoErro}</span>}
       </div>
 
+      {!carregando && !conexao?.configurada && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <Plug className="mt-0.5 size-5 shrink-0 text-amber-700" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-amber-900">
+                Falta conectar o Genyo para os dados aparecerem
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-amber-800">
+                Informe uma única vez o e-mail e a senha do gestor no Genyo. Depois disso o botão
+                Atualizar busca tudo sozinho, sem ninguém digitar nada.
+              </p>
+              {podeGerenciar && (
+                <Button size="sm" className="mt-2" onClick={() => setModalConexao(true)}>
+                  Conectar agora
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {carregando ? (
         <div className="flex items-center gap-2 py-16 text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Carregando…
