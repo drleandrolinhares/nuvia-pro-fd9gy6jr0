@@ -45,6 +45,7 @@ export default function RegistroUsuarios() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState('visualizacao')
   const [setorClinica, setSetorClinica] = useState('')
+  const [acessoChat, setAcessoChat] = useState(true)
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -90,6 +91,7 @@ export default function RegistroUsuarios() {
         status: 'ativo',
         tenant_id: tenantId,
         setor_clinica: setorClinica || null,
+        acesso_chat: acessoChat,
       })
 
       if (userError) throw userError
@@ -222,6 +224,36 @@ export default function RegistroUsuarios() {
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-1">
                   Define as permissões do usuário dentro do sistema.
                 </p>
+              </div>
+
+              {/* disponibilidade no chat */}
+              <div className="space-y-1.5 md:col-span-2 rounded-lg border border-border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Label className="uppercase text-xs font-bold tracking-wider">
+                      Aparecer no Chat
+                    </Label>
+                    <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">
+                      Desligue para quem não deve aparecer na lista de contatos — por exemplo
+                      usuários de suporte. Desligado, a pessoa não recebe nem envia mensagens.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={acessoChat}
+                    onClick={() => setAcessoChat((v) => !v)}
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                      acessoChat ? 'bg-emerald-600' : 'bg-muted-foreground/30'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+                        acessoChat ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
             </div>
           </CardContent>

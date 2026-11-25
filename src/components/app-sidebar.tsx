@@ -341,18 +341,17 @@ export function AppSidebar() {
     })
   }
 
+  /**
+   * Contagem de não lidas do chat.
+   * Usa `fn_chat_nao_lidas()` — a MESMA função que a tela do chat usa,
+   * para o badge do menu e o número dentro do chat nunca divergirem.
+   */
   const fetchChatCountStandalone = async () => {
     if (!user?.id) return
     try {
-      const { data } = await supabase.rpc('get_unread_chat_count', {
-        p_usuario_id: user.id,
-      })
-      setBadges((prev) => {
-        if (prev.chat !== (data || 0)) {
-          return { ...prev, chat: data || 0 }
-        }
-        return prev
-      })
+      const { data } = await supabase.rpc('fn_chat_nao_lidas')
+      const total = Number((data as any)?.total ?? 0)
+      setBadges((prev) => (prev.chat !== total ? { ...prev, chat: total } : prev))
     } catch (e) {
       console.error('Erro chat RT', e)
     }
@@ -399,10 +398,8 @@ export function AppSidebar() {
       }
 
       try {
-        const { data } = await supabase.rpc('get_unread_chat_count', {
-          p_usuario_id: user.id,
-        })
-        newBadges.chat = data || 0
+        const { data } = await supabase.rpc('fn_chat_nao_lidas')
+        newBadges.chat = Number((data as any)?.total ?? 0)
       } catch (e) {
         console.error('Erro chat', e)
       }
