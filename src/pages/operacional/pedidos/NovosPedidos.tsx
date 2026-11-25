@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Lock,
 } from 'lucide-react'
+import { pedidosEdicoesService } from '@/services/pedidos-edicoes'
 import {
   Table,
   TableBody,
@@ -50,6 +51,9 @@ export default function NovosPedidos() {
     proxima?: string
     motivo?: string
   } | null>(null)
+  const [edicoes, setEdicoes] = useState<
+    { resumo: string; usuario_nome: string; criado_em: string }[]
+  >([])
 
   const loadPedidos = async () => {
     if (!user) return
@@ -65,6 +69,12 @@ export default function NovosPedidos() {
     if (enviado) {
       setBloqueado(true)
       setPedidoAtivo(enviado)
+      // histórico de edições do pedido
+      try {
+        setEdicoes(await pedidosEdicoesService.listar(enviado.id))
+      } catch {
+        setEdicoes([])
+      }
       return
     }
     setBloqueado(false)
@@ -92,6 +102,17 @@ export default function NovosPedidos() {
         variant: 'destructive',
       })
       return
+    }
+    // carimbo da edição (o rascunho é editável a semana inteira)
+    if (pedidoAtivo?.id) {
+      pedidosEdicoesService
+        .registrar(
+          pedidoAtivo.id,
+          user?.id,
+          (user as any)?.user_metadata?.name || user?.email || '—',
+          `Item adicionado: ${novaDescricao.trim()} (${novaQtd} un.)`,
+        )
+        .catch(() => {})
     }
 
     const existingIdx = itens.findIndex(
@@ -130,7 +151,16 @@ export default function NovosPedidos() {
   const handleSave = async () => {
     if (!user) return
     try {
-      await saveRascunho(user.id, itens, observacoes)
+      const pid = await saveRascunho(user.id, itens, observacoes)
+      // carimbo da edição (append-only)
+      await pedidosEdicoesService
+        .registrar(
+          pid,
+          user.id,
+          (user as any)?.user_metadata?.name || user?.email || '—',
+          `Rascunho salvo com ${itens.length} item(ns)`,
+        )
+        .catch(() => {})
       toast({ title: 'Rascunho Salvo', description: 'Seu pedido foi salvo para continuar depois.' })
       loadPedidos()
     } catch (e: any) {
@@ -149,7 +179,11 @@ export default function NovosPedidos() {
     try {
       const pid = await saveRascunho(user.id, itens, observacoes)
       await enviarPedido(pid)
-      toast({ title: 'Sucesso', description: 'Pedido enviado com sucesso!' })
+      toast({
+        title: 'Pedido enviado!',
+        description:
+          'As entregas acontecem na sexta-feira. O responsável pelo estoque já foi avisado.',
+      })
       loadPedidos()
     } catch (e: any) {
       toast({ title: 'Erro', description: e.message, variant: 'destructive' })
@@ -252,6 +286,32 @@ export default function NovosPedidos() {
               Observações do Pedido:
             </span>
             <p className="text-slate-300 text-sm italic">"{pedidoAtivo.observacoes}"</p>
+          </div>
+        )}
+
+        {/* carimbos de edição */}
+        {edicoes.length > 0 && (
+          <div className="bg-slate-950 border border-slate-800 p-4 rounded-lg mt-4">
+            <span className="text-xs font-bold text-slate-400 uppercase block mb-2">
+              Histórico de edições ({edicoes.length})
+            </span>
+            <ol className="space-y-1.5">
+              {edicoes.map((e, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-3 text-[12.5px]">
+                  <span className="text-slate-300">
+                    <strong className="text-slate-200">{e.usuario_nome}</strong> · {e.resumo}
+                  </span>
+                  <span className="shrink-0 text-[10.5px] tabular-nums text-slate-500">
+                    {new Date(e.criado_em).toLocaleString('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
         )}
 

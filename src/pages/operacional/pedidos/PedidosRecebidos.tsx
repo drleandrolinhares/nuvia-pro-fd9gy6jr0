@@ -31,6 +31,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ArrowLeftRight, BarChart3 } from 'lucide-react'
+import { pedidosEdicoesService } from '@/services/pedidos-edicoes'
 import {
   Command,
   CommandEmpty,
@@ -95,7 +97,7 @@ export default function PedidosRecebidos() {
   useEffect(() => {
     supabase
       .from('produtos')
-      .select('id, nome, marca, quantidade_estoque, custo_unitario')
+      .select('id, nome, marca, quantidade_estoque, quantidade_minima, custo_unitario')
       .order('nome')
       .then(({ data }: any) => {
         if (data) setProdutosEstoque(data)
@@ -358,57 +360,127 @@ export default function PedidosRecebidos() {
               )}
             </div>
 
-            {/* conversão: item livre -> produto cadastrado no estoque */}
-            {!modalItem?.produto_id && acao === 'estoque' && (
-              <div className="rounded-lg border-2 border-sky-500/40 bg-sky-500/5 p-3 space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-800">
-                  Vincular ao estoque — encontre o produto cadastrado
-                </p>
-                <p className="text-[11.5px] leading-snug text-muted-foreground">
-                  A pessoa escreveu "{modalItem?.descricao_item}". Selecione abaixo como este item
-                  está cadastrado no estoque — o pedido passa a usar o nome oficial.
-                </p>
-                <Popover open={openProduto} onOpenChange={setOpenProduto}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      className="w-full justify-between font-normal"
-                    >
-                      {produtoVinculo
-                        ? `${produtoVinculo.nome}${produtoVinculo.marca ? ` · ${produtoVinculo.marca}` : ''}`
-                        : 'Buscar produto no estoque…'}
-                      <Search className="ml-2 size-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[420px] p-0" align="start">
-                    <Command>
-                      <CommandInput placeholder="Buscar por nome ou marca…" />
-                      <CommandList>
-                        <CommandEmpty>Nada encontrado.</CommandEmpty>
-                        <CommandGroup>
-                          {produtosEstoque.map((p: any) => (
-                            <CommandItem
-                              key={p.id}
-                              value={`${p.nome} ${p.marca ?? ''}`}
-                              onSelect={() => {
-                                setProdutoVinculo(p)
-                                setOpenProduto(false)
-                              }}
-                            >
-                              <div className="min-w-0">
-                                <div className="truncate text-[13px] font-medium">{p.nome}</div>
-                                <div className="text-[10.5px] text-muted-foreground">
-                                  {p.marca ?? '—'} · {p.quantidade_estoque ?? 0} em estoque
-                                </div>
+            {/* 1º passo: CONVERSÃO DE PRODUTO (item livre -> cadastrado) */}
+            {!modalItem?.produto_id && !produtoVinculo && (
+              <Button
+                variant="outline"
+                className="w-full h-auto py-3 flex-col gap-1 border-sky-500/50 bg-sky-500/5 hover:bg-sky-500/10"
+                onClick={() => setOpenProduto(true)}
+              >
+                <ArrowLeftRight className="size-4 text-sky-700" />
+                <span className="text-[11.5px] font-semibold text-sky-800">
+                  Conversão de produto
+                </span>
+                <span className="text-[10px] text-muted-foreground">
+                  trocar o texto do pedido pelo nome oficial do estoque
+                </span>
+              </Button>
+            )}
+
+            {/* trocar a conversão */}
+            {(produtoVinculo || modalItem?.produto_id) && (
+              <Popover open={openProduto} onOpenChange={setOpenProduto}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-[11.5px] text-muted-foreground"
+                  >
+                    <ArrowLeftRight className="size-3 mr-1" /> trocar conversão
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[420px] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Buscar por nome ou marca…" />
+                    <CommandList>
+                      <CommandEmpty>Nada encontrado.</CommandEmpty>
+                      <CommandGroup>
+                        {produtosEstoque.map((p: any) => (
+                          <CommandItem
+                            key={p.id}
+                            value={`${p.nome} ${p.marca ?? ''}`}
+                            onSelect={() => {
+                              setProdutoVinculo(p)
+                              setOpenProduto(false)
+                            }}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-medium">{p.nome}</div>
+                              <div className="text-[10.5px] text-muted-foreground">
+                                {p.marca ?? '—'} · {p.quantidade_estoque ?? 0} em estoque
                               </div>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                            </div>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            )}
+
+            {/* mini dash do estoque do produto vinculado */}
+            {(produtoVinculo || modalItem?.produto_id) && (
+              <div className="rounded-lg border border-border bg-muted/40 p-3">
+                <p className="mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                  <BarChart3 className="size-3" /> estoque do produto vinculado
+                </p>
+                {(() => {
+                  const p =
+                    produtoVinculo ?? produtosEstoque.find((x) => x.id === modalItem?.produto_id)
+                  if (!p)
+                    return (
+                      <p className="text-[12px] text-muted-foreground">Produto não encontrado.</p>
+                    )
+                  const q = p.quantidade_estoque ?? 0
+                  const m = p.quantidade_minima ?? 0
+                  const suficiente = q >= modalItem!.quantidade
+                  return (
+                    <div>
+                      <p className="text-[13px] font-bold text-foreground">
+                        {p.nome}
+                        {p.marca ? ` · ${p.marca}` : ''}
+                      </p>
+                      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                        <div className="rounded-md bg-card p-2">
+                          <p className="text-[9.5px] uppercase tracking-wide text-muted-foreground">
+                            Atual
+                          </p>
+                          <p
+                            className={`text-lg font-bold tabular-nums ${q > m ? '' : 'text-red-600'}`}
+                          >
+                            {q}
+                          </p>
+                        </div>
+                        <div className="rounded-md bg-card p-2">
+                          <p className="text-[9.5px] uppercase tracking-wide text-muted-foreground">
+                            Mínimo
+                          </p>
+                          <p className="text-lg font-bold tabular-nums text-muted-foreground">
+                            {m}
+                          </p>
+                        </div>
+                        <div className="rounded-md bg-card p-2">
+                          <p className="text-[9.5px] uppercase tracking-wide text-muted-foreground">
+                            Pedido
+                          </p>
+                          <p className="text-lg font-bold tabular-nums text-amber-700">
+                            {modalItem!.quantidade}
+                          </p>
+                        </div>
+                      </div>
+                      <p
+                        className={`mt-2 text-[11.5px] font-semibold ${
+                          suficiente ? 'text-emerald-700' : 'text-red-600'
+                        }`}
+                      >
+                        {suficiente
+                          ? '✓ Tem quantidade suficiente para este pedido'
+                          : `✗ Estoque insuficiente — faltam ${modalItem!.quantidade - q} un. (direcione para compra)`}
+                      </p>
+                    </div>
+                  )
+                })()}
               </div>
             )}
 
@@ -416,6 +488,7 @@ export default function PedidosRecebidos() {
               <Button
                 variant={acao === 'estoque' ? 'default' : 'outline'}
                 className="h-auto py-3 flex-col gap-1"
+                disabled={!modalItem?.produto_id && !produtoVinculo}
                 onClick={() => setAcao('estoque')}
               >
                 <PackageCheck className="size-4" />
