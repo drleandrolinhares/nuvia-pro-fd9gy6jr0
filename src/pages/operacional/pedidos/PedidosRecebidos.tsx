@@ -30,6 +30,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import { Search } from 'lucide-react'
 
 interface ItemCentral {
   id: string
@@ -50,6 +60,10 @@ export default function PedidosRecebidos() {
   const [modalPedido, setModalPedido] = useState<PedidoMaterial | null>(null)
   const [acao, setAcao] = useState<'estoque' | 'compra' | null>(null)
   const [recebedor, setRecebedor] = useState('')
+  // conversão do item livre -> produto cadastrado
+  const [produtosEstoque, setProdutosEstoque] = useState<any[]>([])
+  const [produtoVinculo, setProdutoVinculo] = useState<any | null>(null)
+  const [openProduto, setOpenProduto] = useState(false)
   const [prioridade, setPrioridade] = useState('normal')
   const [sugeridoPara, setSugeridoPara] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -74,23 +88,41 @@ export default function PedidosRecebidos() {
     setRecebedor('')
     setPrioridade('normal')
     setSugeridoPara('')
+    setProdutoVinculo(null)
   }
+
+  // catálogo do estoque para a conversão (uma vez)
+  useEffect(() => {
+    supabase
+      .from('produtos')
+      .select('id, nome, marca, quantidade_estoque, custo_unitario')
+      .order('nome')
+      .then(({ data }: any) => {
+        if (data) setProdutosEstoque(data)
+      })
+  }, [])
 
   const confirmar = async () => {
     if (!modalItem || !acao || !user) return
     setSalvando(true)
     try {
+      // o vínculo escolhido vale para os dois caminhos: o pedido passa a usar
+      // o nome oficial do estoque e a conversão fica gravada no pedido
+      const produtoId = produtoVinculo?.id ?? modalItem.produto_id ?? null
+      const nomeOficial =
+        produtoVinculo?.nome ?? modalItem.produto?.nome ?? modalItem.descricao_item
+      const custoUnit = Number(
+        produtoVinculo?.custo_unitario ?? modalItem.produto?.custo_unitario ?? 0,
+      )
+
       if (acao === 'estoque') {
+        if (!produtoId) throw new Error('Vincule o item ao produto cadastrado antes de entregar.')
         if (!recebedor.trim()) throw new Error('Informe para quem será entregue.')
-        if (!modalItem.produto_id)
-          throw new Error(
-            'Este item é livre (sem vínculo com o estoque) — não dá para baixar. Direcione para compra.',
-          )
         // baixa no estoque + documenta a entrega
         const { data: saida, error } = await supabase
           .from('saida_produtos')
           .insert({
-            produto_id: modalItem.produto_id,
+            produto_id: produtoId,
             quantidade: modalItem.quantidade,
             tipo_saida: 'definitiva',
             descricao: `Pedido de material — ${modalPedido?.usuario?.nome ?? 'funcionário'}`,
@@ -101,18 +133,19 @@ export default function PedidosRecebidos() {
         if (error) throw error
         await registrarEntrega({
           saida_id: (saida as any)?.id ?? null,
-          produto_id: modalItem.produto_id,
+          produto_id: produtoId,
           quantidade: modalItem.quantidade,
-          valor_unitario: Number(modalItem.produto?.custo_unitario ?? 0),
+          valor_unitario: custoUnit,
           entregue_por: user.id,
           entregue_por_nome: (user as any)?.user_metadata?.name || user?.email,
           recebedor_nome: recebedor.trim(),
           recebedor_setor: (modalPedido as any)?.usuario?.setor_clinica ?? null,
-          observacoes: `Pedido #${modalPedido?.id?.substring(0, 8)}`,
+          observacoes: `Pedido #${modalPedido?.id?.substring(0, 8)} · "${modalItem.descricao_item}" → ${nomeOficial}`,
         })
         await supabase
           .from('pedido_itens')
           .update({
+            produto_id: produtoId,
             status: 'entregue',
             destino: 'estoque',
             resolvido_por: user.id,
@@ -123,17 +156,18 @@ export default function PedidosRecebidos() {
         // direciona para compra
         await criarDirecionamento({
           pedido_item_id: modalItem.id,
-          produto_id: modalItem.produto_id ?? null,
-          descricao: modalItem.descricao_item || modalItem.produto?.nome || 'item',
+          produto_id: produtoId,
+          descricao: nomeOficial || 'item',
           quantidade: modalItem.quantidade,
           prioridade,
           sugerido_para: sugeridoPara || null,
           criado_por: user.id,
-          observacoes: `Pedido de ${modalPedido?.usuario?.nome ?? 'funcionário'}`,
+          observacoes: `Pedido de ${modalPedido?.usuario?.nome ?? 'funcionário'} · pedido como "${modalItem.descricao_item}"`,
         })
         await supabase
           .from('pedido_itens')
           .update({
+            produto_id: produtoId,
             status: 'em_falta',
             destino: 'compra',
             resolvido_por: user.id,
@@ -243,6 +277,13 @@ export default function PedidosRecebidos() {
                           <span className="text-sm text-foreground font-medium">
                             {it.descricao_item || it.produto?.nome || 'Item não especificado'}
                           </span>
+                          {it.descricao_item &&
+                            it.produto?.nome &&
+                            it.descricao_item !== it.produto.nome && (
+                              <span className="ml-1.5 text-[10.5px] text-sky-700">
+                                (→ {it.produto.nome})
+                              </span>
+                            )}
                           {entregue && (
                             <span className="ml-2 text-[10.5px] font-bold text-emerald-600 uppercase">
                               entregue
@@ -317,11 +358,64 @@ export default function PedidosRecebidos() {
               )}
             </div>
 
+            {/* conversão: item livre -> produto cadastrado no estoque */}
+            {!modalItem?.produto_id && acao === 'estoque' && (
+              <div className="rounded-lg border-2 border-sky-500/40 bg-sky-500/5 p-3 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-800">
+                  Vincular ao estoque — encontre o produto cadastrado
+                </p>
+                <p className="text-[11.5px] leading-snug text-muted-foreground">
+                  A pessoa escreveu "{modalItem?.descricao_item}". Selecione abaixo como este item
+                  está cadastrado no estoque — o pedido passa a usar o nome oficial.
+                </p>
+                <Popover open={openProduto} onOpenChange={setOpenProduto}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      className="w-full justify-between font-normal"
+                    >
+                      {produtoVinculo
+                        ? `${produtoVinculo.nome}${produtoVinculo.marca ? ` · ${produtoVinculo.marca}` : ''}`
+                        : 'Buscar produto no estoque…'}
+                      <Search className="ml-2 size-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[420px] p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder="Buscar por nome ou marca…" />
+                      <CommandList>
+                        <CommandEmpty>Nada encontrado.</CommandEmpty>
+                        <CommandGroup>
+                          {produtosEstoque.map((p: any) => (
+                            <CommandItem
+                              key={p.id}
+                              value={`${p.nome} ${p.marca ?? ''}`}
+                              onSelect={() => {
+                                setProdutoVinculo(p)
+                                setOpenProduto(false)
+                              }}
+                            >
+                              <div className="min-w-0">
+                                <div className="truncate text-[13px] font-medium">{p.nome}</div>
+                                <div className="text-[10.5px] text-muted-foreground">
+                                  {p.marca ?? '—'} · {p.quantidade_estoque ?? 0} em estoque
+                                </div>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant={acao === 'estoque' ? 'default' : 'outline'}
                 className="h-auto py-3 flex-col gap-1"
-                disabled={!modalItem?.produto_id}
                 onClick={() => setAcao('estoque')}
               >
                 <PackageCheck className="size-4" />
