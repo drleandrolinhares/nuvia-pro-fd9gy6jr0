@@ -106,7 +106,7 @@ export default function Pedidos() {
         </div>
 
         {/* ============ LISTA DE COMPRAS — em evidência, com contador ============ */}
-        <div className="shrink-0">
+        <div className="shrink-0 pt-2.5">
           <div className="relative inline-block">
             <Button
               onClick={() => setListaAberta((v) => !v)}

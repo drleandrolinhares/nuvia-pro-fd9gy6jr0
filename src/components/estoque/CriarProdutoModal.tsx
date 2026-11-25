@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, PackagePlus } from 'lucide-react'
+import { Loader2, PackagePlus, Plus } from 'lucide-react'
+import { supabase } from '@/lib/supabase/client'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -44,6 +45,7 @@ const formSchema = z.object({
   nome: z.string().min(1, 'Nome é obrigatório'),
   marca: z.string().optional(),
   especialidade_id: z.string().optional(),
+  categoria_compra: z.string().optional(),
   embalagem: z.string().optional(),
   quantidade_minima: z.preprocess(
     (v) => (v === '' || v === undefined || v === null ? 0 : parsePtBrNumber(v)),
@@ -79,6 +81,8 @@ export function CriarProdutoModal({
 }: CriarProdutoModalProps) {
   const [especialidades, setEspecialidades] = useState<{ id: string; nome: string }[]>([])
   const [salas, setSalas] = useState<{ id: string; nome: string }[]>([])
+  const [categoriasCompra, setCategoriasCompra] = useState<{ id: string; nome: string }[]>([])
+  const [novaCategoria, setNovaCategoria] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const { toast } = useToast()
 
@@ -94,6 +98,7 @@ export function CriarProdutoModal({
       nome: initialNome,
       marca: '',
       especialidade_id: 'none',
+      categoria_compra: 'none',
       embalagem: '',
       quantidade_minima: 0,
       custo_unitario: 0,
@@ -113,6 +118,7 @@ export function CriarProdutoModal({
         nome: initialNome,
         marca: '',
         especialidade_id: 'none',
+        categoria_compra: 'none',
         embalagem: '',
         quantidade_minima: 0,
         custo_unitario: 0,
@@ -125,6 +131,13 @@ export function CriarProdutoModal({
         observacoes: '',
       })
       setMostrarEstimativa(false)
+      setNovaCategoria(null)
+      supabase
+        .from('categorias_compra')
+        .select('id, nome')
+        .eq('ativo', true)
+        .order('ordem')
+        .then(({ data }) => setCategoriasCompra((data as any) || []))
       fetchEspecialidades().then((res) => {
         if (res.data) setEspecialidades(res.data)
       })
@@ -174,6 +187,8 @@ export function CriarProdutoModal({
       nome: values.nome.trim().toUpperCase(),
       marca: values.marca ? values.marca.trim().toUpperCase() : undefined,
       especialidade_id: values.especialidade_id === 'none' ? null : values.especialidade_id,
+      categoria:
+        (values as any).categoria_compra === 'none' ? null : (values as any).categoria_compra,
       sala_id: values.sala_id === 'none' ? null : values.sala_id,
       sala: salaNome,
       quantidade_estoque: 0,
@@ -260,6 +275,86 @@ export function CriarProdutoModal({
                     <FormControl>
                       <Input placeholder="Ex: Supermax" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="categoria_compra"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Categoria de compra</FormLabel>
+                    <div className="flex gap-1.5">
+                      <Select onValueChange={field.onChange} value={field.value || ''}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">Sem categoria</SelectItem>
+                          {categoriasCompra.map((c) => (
+                            <SelectItem key={c.id} value={c.nome}>
+                              {c.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="shrink-0"
+                        title="Nova categoria"
+                        onClick={() => setNovaCategoria('')}
+                      >
+                        <Plus className="size-4" />
+                      </Button>
+                    </div>
+                    {novaCategoria !== null && (
+                      <div className="mt-1.5 flex gap-1.5">
+                        <Input
+                          placeholder="Nome da nova categoria"
+                          value={novaCategoria}
+                          onChange={(e) => setNovaCategoria(e.target.value)}
+                          className="h-8 text-[13px]"
+                          autoFocus
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="h-8"
+                          onClick={async () => {
+                            const nome = novaCategoria.trim()
+                            if (!nome) return
+                            const { error } = await supabase
+                              .from('categorias_compra')
+                              .insert({ nome, ordem: categoriasCompra.length + 1 })
+                            if (error) {
+                              toast({
+                                title: 'Erro',
+                                description: error.message,
+                                variant: 'destructive',
+                              })
+                              return
+                            }
+                            setNovaCategoria(null)
+                            const { data } = await supabase
+                              .from('categorias_compra')
+                              .select('id, nome, ordem')
+                              .eq('ativo', true)
+                              .order('ordem')
+                            setCategoriasCompra((data as any) || [])
+                            form.setValue('categoria_compra', nome)
+                            toast({ title: 'Categoria criada e selecionada' })
+                          }}
+                        >
+                          Criar
+                        </Button>
+                      </div>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
