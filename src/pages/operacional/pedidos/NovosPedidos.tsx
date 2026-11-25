@@ -340,8 +340,8 @@ export default function NovosPedidos() {
         <ul className="list-disc pl-6 space-y-1 text-sm text-slate-400 font-medium">
           <li>Pedidos podem ser salvos como rascunho ao longo da semana.</li>
           <li>
-            O limite para envio do pedido é{' '}
-            <strong className="text-amber-500">sexta-feira até as 11:00 AM</strong>.
+            Você pode enviar <strong className="text-amber-500">a qualquer dia</strong> — as
+            entregas acontecem na <strong className="text-amber-500">sexta-feira</strong>.
           </li>
           <li>
             É permitida <strong className="text-amber-500">apenas uma solicitação</strong> de

@@ -61,14 +61,8 @@ export default function Pedidos() {
                 ].join(' ')}
               >
                 <ShoppingCart className="size-[18px]" />
-                Lista de Compras
-                {listaAberta ? (
-                  <X className="size-4 opacity-80" />
-                ) : (
-                  <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#f0cf6a]">
-                    {totalLista}
-                  </span>
-                )}
+                <span className="pr-1">{listaAberta ? 'Fechar lista' : 'Lista de Compras'}</span>
+                {listaAberta && <X className="size-4 opacity-80" />}
               </button>
               {/* badge suspenso, padrão WhatsApp/Gmail */}
               {totalLista > 0 && (
