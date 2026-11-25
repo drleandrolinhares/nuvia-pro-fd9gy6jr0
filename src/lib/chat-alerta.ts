@@ -189,10 +189,14 @@ export function notificarNavegador(titulo: string, corpo: string, conversaId?: s
 
 export function tutorialNotificacao(): { navegador: string; passos: string[]; dica: string } {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  const isEdge = /Edg\//.test(ua)
-  const isChrome = /Chrome\//.test(ua) && !isEdge
-  const isFirefox = /Firefox\//.test(ua)
-  const isSafari = /Safari\//.test(ua) && !isChrome && !isEdge && !isFirefox
+  const isEdge = /Edg(e|A|iOS)?\//.test(ua)
+  const isOpera = /OPR\/|Opera/.test(ua)
+  // Chromium/HeadlessChrome também são Chrome para efeito do caminho a seguir
+  const isChrome = !isEdge && !isOpera && /Chrome\/|Chromium\/|CriOS\//.test(ua)
+  const isFirefox = /Firefox\/|FxiOS\//.test(ua)
+  const isSafari = /Safari\//.test(ua) && !isChrome && !isEdge && !isOpera && !isFirefox
+  // navegador baseado em Chromium (Brave, Vivaldi, Opera, Edge, Chrome) usa o mesmo caminho
+  const isChromiumBase = isChrome || isEdge || isOpera
 
   if (isEdge) {
     return {
@@ -236,6 +240,17 @@ export function tutorialNotificacao(): { navegador: string; passos: string[]; di
         'Recarregue a página',
       ],
       dica: 'No Mac, confira também Ajustes do Sistema → Notificações → Safari → Permitir notificações.',
+    }
+  }
+  if (isChromiumBase) {
+    return {
+      navegador: 'navegador Chromium',
+      passos: [
+        'Clique no ícone de controle deslizante ⚙️ à esquerda do endereço',
+        'Ligue a opção "Notificações"',
+        'Recarregue a página (F5)',
+      ],
+      dica: 'Ou clique no cadeado 🔒 → Notificações → Permitir.',
     }
   }
   return {
