@@ -74,7 +74,6 @@ export default function Estoque() {
   const [modalEntradaOpen, setModalEntradaOpen] = useState(false)
   const [modalSaidaOpen, setModalSaidaOpen] = useState(false)
   const [modalAjusteOpen, setModalAjusteOpen] = useState(false)
-  const { isAdmin } = useAuth()
   const [modalTopImpactoOpen, setModalTopImpactoOpen] = useState(false)
   const [produtoVisualizar, setProdutoVisualizar] = useState<Produto | null>(null)
   const [produtoEditar, setProdutoEditar] = useState<Produto | null>(null)
@@ -83,6 +82,7 @@ export default function Estoque() {
   const [canManage, setCanManage] = useState(false)
   const [canEdit, setCanEdit] = useState(false)
   const [canLaunch, setCanLaunch] = useState(false)
+  const [canAjustar, setCanAjustar] = useState(false)
   const [activeTab, setActiveTab] = useState('produtos')
   const [camposDinamicos, setCamposDinamicos] = useState<
     Record<string, { tamanho: string; diametro: string }>
@@ -101,10 +101,16 @@ export default function Estoque() {
       const { data: lancar } = await supabase.rpc('has_permission', {
         permission_name: 'Lançar Estoque',
       })
+      const { data: ajustar } = await supabase.rpc('has_permission', {
+        permission_name: 'Ajustar Quantidade Estoque',
+      })
       const isGerenciar = !!gerenciar
       setCanManage(isGerenciar)
       setCanEdit(isGerenciar || !!editar)
       setCanLaunch(isGerenciar || !!lancar)
+      // ajuste de balanço é permissão própria: o administrador liga e desliga
+      // por pessoa, sem dar "Gerenciar Estoque" inteiro.
+      setCanAjustar(!!ajustar)
     }
     checkPermission()
   }, [])
@@ -352,12 +358,12 @@ export default function Estoque() {
                   <PackagePlus className="size-4" />
                   Entrada
                 </Button>
-                {isAdmin && (
+                {canAjustar && (
                   <Button
                     variant="outline"
                     onClick={() => setModalAjusteOpen(true)}
                     className="gap-1.5 border-amber-500/50 text-amber-700 hover:bg-amber-50"
-                    title="Corrigir a quantidade atual (balanço) — somente administrador"
+                    title="Corrigir a quantidade atual (balanço) — requer a permissão “Ajustar quantidade em estoque”"
                   >
                     <PackageCheck className="size-4" />
                     Ajustar quantidade
