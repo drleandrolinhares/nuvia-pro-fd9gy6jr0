@@ -77,6 +77,7 @@ import {
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { exportarLaboratoriosPdf } from '@/services/laboratorios-pdf'
+import { contemBusca } from '@/lib/busca'
 
 type SortColumn = 'data_envio' | 'data_previsao_entrega' | 'dias_uteis' | 'dias_atraso'
 type SortDirection = 'asc' | 'desc'
@@ -202,16 +203,15 @@ export default function Laboratorios() {
   const trabalhosFiltrados = useMemo(() => {
     // 1. Filtragem
     const filtrados = trabalhos.filter((t) => {
-      // Busca textual
+      // Busca textual — sem acento (regra do sistema)
       if (busca.trim()) {
-        const q = busca.toLowerCase()
-        const matchPaciente = t.paciente?.toLowerCase().includes(q)
-        const matchTrabalho = t.trabalho?.toLowerCase().includes(q)
-        const matchObs = t.observacoes?.toLowerCase().includes(q)
-        const matchLab = LABORATORIOS_CONFIG[t.laboratorio]?.label.toLowerCase().includes(q)
-        if (!matchPaciente && !matchTrabalho && !matchObs && !matchLab) {
-          return false
-        }
+        const achou = [
+          t.paciente,
+          t.trabalho,
+          t.observacoes,
+          LABORATORIOS_CONFIG[t.laboratorio]?.label,
+        ].some((v) => contemBusca(v, busca))
+        if (!achou) return false
       }
 
       // Filtro de Status

@@ -64,6 +64,29 @@ export const formatProdutoVariacoes = (p: Produto | undefined) => {
   return parts.join(' | ')
 }
 
+/**
+ * Busca de produtos sem acento (regra do sistema).
+ * Usa a coluna gerada `nome_busca` (normalizada no banco e indexada),
+ * então "algodao" acha "ALGODÃO" e "ácido" acha "ACIDO".
+ */
+export const fetchProdutosBusca = async (termo: string) => {
+  const t = termo.trim()
+  if (!t) return { data: [] as Produto[], error: null }
+  const normalizado = t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+  const { data, error } = await supabase
+    .from('produtos')
+    .select('id, nome, marca, variacao, quantidade_estoque, quantidade_minima, custo_unitario')
+    .like('nome_busca', `%${normalizado}%`)
+    .order('nome')
+    .limit(50)
+
+  return { data: data as unknown as Produto[] | null, error }
+}
+
 export const fetchProdutos = async () => {
   const { data, error } = await supabase
     .from('produtos')

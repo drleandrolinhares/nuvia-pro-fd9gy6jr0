@@ -61,6 +61,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import '@/components/estoque/estoque-dark-header.css'
 import { estaCritico, usaControlePorPrazo, rotuloCritico } from '@/lib/estoque-regras'
+import { contemBusca } from '@/lib/busca'
 
 export default function Estoque() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -260,17 +261,13 @@ export default function Estoque() {
 
   const filteredData = useMemo(() => {
     return produtosDashboard.filter((item) => {
-      const searchLower = searchTerm.toLowerCase()
       const tamanho = camposDinamicos[item.id]?.tamanho || ''
       const diametro = camposDinamicos[item.id]?.diametro || ''
 
+      // busca sem acento: "algodao" acha "ALGODÃO", "ácido" acha "ACIDO"
       const matchesSearch =
         searchTerm === '' ||
-        item.nome.toLowerCase().includes(searchLower) ||
-        (item.marca?.toLowerCase() || '').includes(searchLower) ||
-        (item.variacao?.toLowerCase() || '').includes(searchLower) ||
-        tamanho.toLowerCase().includes(searchLower) ||
-        diametro.toLowerCase().includes(searchLower)
+        contemBusca([item.nome, item.marca, item.variacao, tamanho, diametro].join(' '), searchTerm)
 
       const isCritico = estaCritico(item)
       const matchesStatus = showCriticalOnly && searchTerm === '' ? isCritico : true

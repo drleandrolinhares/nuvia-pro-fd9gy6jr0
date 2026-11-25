@@ -33,6 +33,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { FornecedorViewModal } from './FornecedorViewModal'
+import { filtrarPorBusca } from '@/lib/busca'
 import './estoque-dark-header.css'
 
 export function FornecedoresTab() {
@@ -113,12 +114,8 @@ export function FornecedoresTab() {
     setModalFormOpen(true)
   }
 
-  const filtered = fornecedores.filter(
-    (f) =>
-      f.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (f.cnpj && f.cnpj.includes(searchTerm)) ||
-      (f.email && f.email.toLowerCase().includes(searchTerm.toLowerCase())),
-  )
+  // busca sem acento em nome, CNPJ e e-mail
+  const filtered = filtrarPorBusca(fornecedores, searchTerm, (f) => [f.nome, f.cnpj, f.email])
 
   return (
     <div className="space-y-4 animate-fade-in">

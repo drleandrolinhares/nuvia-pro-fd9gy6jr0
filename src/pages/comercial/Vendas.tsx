@@ -95,7 +95,14 @@ export default function Vendas() {
         { count: 'exact' },
       )
 
-      if (filters.search) query = query.ilike('pacientes.nome', `%${filters.search}%`)
+      // busca sem acento: compara com a coluna normalizada pacientes.nome_busca
+      if (filters.search) {
+        const normalizado = filters.search
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+        query = query.like('pacientes.nome_busca', `%${normalizado}%`)
+      }
       if (filters.status !== 'todos') {
         query = query.eq('status', filters.status)
       } else {

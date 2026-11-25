@@ -57,6 +57,7 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { SeletorCriavel } from '@/components/manutencao/seletor-criavel'
+import { contemBusca } from '@/lib/busca'
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/use-auth'
 import {
@@ -453,17 +454,13 @@ export default function Manutencoes() {
   }, [carregar])
 
   const ordensFiltradas = useMemo(() => {
-    const q = busca.trim().toLowerCase()
     return ordens.filter((o) => {
       if (filtroTipo !== 'todos' && o.tipo !== filtroTipo) return false
       if (filtroStatus !== 'todos' && o.status !== filtroStatus) return false
-      if (!q) return true
-      return (
-        (o.ativo_nome || '').toLowerCase().includes(q) ||
-        (o.setor_nome || '').toLowerCase().includes(q) ||
-        (o.descricao_problema || '').toLowerCase().includes(q) ||
-        (o.fornecedor_nome || '').toLowerCase().includes(q) ||
-        String(o.numero ?? '').includes(q)
+      if (!busca.trim()) return true
+      // busca sem acento
+      return [o.ativo_nome, o.setor_nome, o.descricao_problema, o.fornecedor_nome, o.numero].some(
+        (v) => contemBusca(v, busca),
       )
     })
   }, [ordens, busca, filtroTipo, filtroStatus])

@@ -89,7 +89,14 @@ function PacientesList() {
     try {
       setLoading(true)
       let q = supabase.from('pacientes').select('*', { count: 'exact' }).order('nome')
-      if (currentSearch) q = q.ilike('nome', `%${currentSearch}%`)
+      // busca sem acento: usa a coluna normalizada no banco
+      if (currentSearch) {
+        const normalizado = currentSearch
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+        q = q.like('nome_busca', `%${normalizado}%`)
+      }
 
       const from = currentPage * PAGE_SIZE
       const to = from + PAGE_SIZE - 1

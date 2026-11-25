@@ -20,6 +20,7 @@ import { format, parseISO } from 'date-fns'
 import { supabase } from '@/lib/supabase/client'
 import { SyncIndicator } from '@/components/ui/sync-indicator'
 import { useCache } from '@/hooks/use-cache'
+import { filtrarPorBusca } from '@/lib/busca'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -120,10 +121,12 @@ export function ComprasTab() {
     setModalFormOpen(true)
   }
 
-  const filteredCompras = compras.filter((c) => {
-    const term = searchTerm.toLowerCase()
-    return c.nfe?.toLowerCase().includes(term) || c.fornecedores?.nome?.toLowerCase().includes(term)
-  })
+  // busca sem acento em fornecedor, NFe e status
+  const filteredCompras = filtrarPorBusca(compras, searchTerm, (c) => [
+    c.fornecedores?.nome,
+    c.nfe,
+    c.status,
+  ])
 
   const renderStatus = (status: string) => {
     switch (status.toLowerCase()) {
