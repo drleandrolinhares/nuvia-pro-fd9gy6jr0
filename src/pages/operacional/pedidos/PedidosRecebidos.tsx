@@ -20,6 +20,8 @@ import {
   PackageCheck,
   Loader2,
   User,
+  Check,
+  Undo2,
 } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -104,86 +106,150 @@ export default function PedidosRecebidos() {
       })
   }, [])
 
-  const confirmar = async () => {
-    if (!modalItem || !acao || !user) return
+  /**
+   * AÇÃO 1 — SALVAR A CONVERSÃO (renomear para o produto do estoque).
+   * Grava o vínculo e o retrato do estoque no momento da conversão.
+   * NÃO entrega, NÃO mexe no estoque: só salva a correção do nome.
+   */
+  const salvarConversao = async () => {
+    if (!modalItem || !user) return
+    const produtoId = produtoVinculo?.id ?? modalItem.produto_id ?? null
+    if (!produtoId) {
+      toast({
+        title: 'Escolha o produto',
+        description: 'Use a Conversão de produto para indicar o nome oficial no estoque.',
+        variant: 'destructive',
+      })
+      return
+    }
     setSalvando(true)
     try {
-      // o vínculo escolhido vale para os dois caminhos: o pedido passa a usar
-      // o nome oficial do estoque e a conversão fica gravada no pedido
+      const { data, error } = await supabase.rpc('fn_converter_item' as any, {
+        p_item: modalItem.id,
+        p_produto: produtoId,
+      })
+      if (error) throw error
+      const r = (Array.isArray(data) ? data[0] : data) as any
+      if (!r?.ok) throw new Error(r?.erro || 'Não foi possível converter.')
+
+      toast({
+        title: 'Conversão salva',
+        description: `${r.produto} · estoque ${r.estoque_atual} (mín. ${r.estoque_minimo}). Nada foi entregue.`,
+      })
+      // continua no modal: a entrega é uma decisão separada
+      setProdutoVinculo(null)
+      await load()
+      setModalItem(null)
+    } catch (e: any) {
+      toast({ title: 'Não foi possível salvar', description: e.message, variant: 'destructive' })
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  /**
+   * AÇÃO 2 — ENTREGAR. Só aqui o estoque real é debitado.
+   * A RPC cria a saída (o gatilho debita) e documenta a entrega.
+   */
+  const entregar = async () => {
+    if (!modalItem || !user) return
+    if (!recebedor.trim()) {
+      toast({
+        title: 'Informe quem recebe',
+        description: 'A entrega precisa do nome de quem retirou.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setSalvando(true)
+    try {
+      const { data, error } = await supabase.rpc('fn_entregar_item' as any, {
+        p_item: modalItem.id,
+        p_recebedor: recebedor.trim(),
+      })
+      if (error) throw error
+      const r = (Array.isArray(data) ? data[0] : data) as any
+      if (!r?.ok) throw new Error(r?.erro || 'Não foi possível entregar.')
+
+      toast({
+        title: 'Entrega registrada',
+        description: `Estoque atualizado: ${r.estoque_antes} → ${r.estoque_depois} un.`,
+      })
+      setModalItem(null)
+      await load()
+    } catch (e: any) {
+      toast({ title: 'Não foi possível entregar', description: e.message, variant: 'destructive' })
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  /** direciona para compra (sem mexer no estoque) */
+  const direcionarCompra = async () => {
+    if (!modalItem || !user) return
+    setSalvando(true)
+    try {
       const produtoId = produtoVinculo?.id ?? modalItem.produto_id ?? null
       const nomeOficial =
         produtoVinculo?.nome ?? modalItem.produto?.nome ?? modalItem.descricao_item
-      const custoUnit = Number(
-        produtoVinculo?.custo_unitario ?? modalItem.produto?.custo_unitario ?? 0,
-      )
-
-      if (acao === 'estoque') {
-        if (!produtoId) throw new Error('Vincule o item ao produto cadastrado antes de entregar.')
-        if (!recebedor.trim()) throw new Error('Informe para quem será entregue.')
-        // baixa no estoque + documenta a entrega
-        const { data: saida, error } = await supabase
-          .from('saida_produtos')
-          .insert({
-            produto_id: produtoId,
-            quantidade: modalItem.quantidade,
-            tipo_saida: 'definitiva',
-            descricao: `Pedido de material — ${modalPedido?.usuario?.nome ?? 'funcionário'}`,
-            usuario_id: user.id,
-          })
-          .select('id')
-          .single()
-        if (error) throw error
-        await registrarEntrega({
-          saida_id: (saida as any)?.id ?? null,
+      await criarDirecionamento({
+        pedido_item_id: modalItem.id,
+        produto_id: produtoId,
+        descricao: nomeOficial || 'item',
+        quantidade: modalItem.quantidade,
+        prioridade,
+        sugerido_para: sugeridoPara || null,
+        criado_por: user.id,
+        observacoes: `Pedido de ${modalPedido?.usuario?.nome ?? 'funcionário'} · pedido como "${modalItem.descricao_item}"`,
+      })
+      await supabase
+        .from('pedido_itens')
+        .update({
           produto_id: produtoId,
-          quantidade: modalItem.quantidade,
-          valor_unitario: custoUnit,
-          entregue_por: user.id,
-          entregue_por_nome: (user as any)?.user_metadata?.name || user?.email,
-          recebedor_nome: recebedor.trim(),
-          recebedor_setor: (modalPedido as any)?.usuario?.setor_clinica ?? null,
-          observacoes: `Pedido #${modalPedido?.id?.substring(0, 8)} · "${modalItem.descricao_item}" → ${nomeOficial}`,
+          status: 'em_falta',
+          destino: 'compra',
+          resolvido_por: user.id,
+          resolvido_em: new Date().toISOString(),
         })
-        await supabase
-          .from('pedido_itens')
-          .update({
-            produto_id: produtoId,
-            status: 'entregue',
-            destino: 'estoque',
-            resolvido_por: user.id,
-            resolvido_em: new Date().toISOString(),
-          })
-          .eq('id', modalItem.id)
-      } else {
-        // direciona para compra
-        await criarDirecionamento({
-          pedido_item_id: modalItem.id,
-          produto_id: produtoId,
-          descricao: nomeOficial || 'item',
-          quantidade: modalItem.quantidade,
-          prioridade,
-          sugerido_para: sugeridoPara || null,
-          criado_por: user.id,
-          observacoes: `Pedido de ${modalPedido?.usuario?.nome ?? 'funcionário'} · pedido como "${modalItem.descricao_item}"`,
-        })
-        await supabase
-          .from('pedido_itens')
-          .update({
-            produto_id: produtoId,
-            status: 'em_falta',
-            destino: 'compra',
-            resolvido_por: user.id,
-            resolvido_em: new Date().toISOString(),
-          })
-          .eq('id', modalItem.id)
-      }
-      toast({ title: acao === 'estoque' ? 'Entrega registrada' : 'Direcionado para compra' })
+        .eq('id', modalItem.id)
+      toast({ title: 'Direcionado para compra' })
       setModalItem(null)
       await load()
     } catch (e: any) {
       toast({ title: 'Não foi possível', description: e.message, variant: 'destructive' })
     } finally {
       setSalvando(false)
+    }
+  }
+
+  /**
+   * AÇÃO 3 — DESFAZER A ENTREGA (estorno).
+   * Devolve a quantidade ao estoque real e grava carimbo imutável
+   * (quem, quando, motivo). A entrega original nunca é apagada.
+   */
+  const desfazer = async (itemId: string, produtoNome?: string) => {
+    const motivo = window.prompt(
+      `Desfazer a entrega${produtoNome ? ` de ${produtoNome}` : ''}?\n\nA quantidade volta para o estoque.\nInforme o motivo (fica registrado):`,
+      'Entregue por engano',
+    )
+    if (motivo === null) return
+    try {
+      const { data, error } = await supabase.rpc('fn_desfazer_entrega' as any, {
+        p_item: itemId,
+        p_motivo: motivo,
+      })
+      if (error) throw error
+      const r = (Array.isArray(data) ? data[0] : data) as any
+      if (!r?.ok) throw new Error(r?.erro || 'Não foi possível desfazer.')
+
+      toast({
+        title: 'Entrega desfeita',
+        description: `Estoque devolvido: ${r.estoque_antes} → ${r.estoque_depois} un. O carimbo ficou registrado.`,
+      })
+      setModalItem(null)
+      await load()
+    } catch (e: any) {
+      toast({ title: 'Não foi possível desfazer', description: e.message, variant: 'destructive' })
     }
   }
 
@@ -311,6 +377,34 @@ export default function PedidosRecebidos() {
                               Classificar
                             </Button>
                           )}
+                          {entregue && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700"
+                              title="Desfazer a entrega — devolve ao estoque e registra o carimbo"
+                              onClick={() => desfazer(it.id, it.produto?.nome)}
+                            >
+                              <Undo2 className="mr-1 size-3.5" />
+                              Desfazer
+                            </Button>
+                          )}
+                          {!entregue && it.destino === null && it.produto_id && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-[11px] text-emerald-700 hover:bg-emerald-50"
+                              onClick={() => {
+                                setModalPedido(p)
+                                setModalItem(it)
+                                setAcao('estoque')
+                                setRecebedor('')
+                                setProdutoVinculo(null)
+                              }}
+                            >
+                              Entregar
+                            </Button>
+                          )}
                         </div>
                       </li>
                     )
@@ -420,7 +514,7 @@ export default function PedidosRecebidos() {
               </Button>
             )}
 
-            {/* mini dash do estoque do produto vinculado */}
+            {/* mini dash do estoque — usa o SNAPSHOT salvo na conversão, que não muda depois */}
             {(produtoVinculo || modalItem?.produto_id) && (
               <div className="rounded-lg border border-border bg-muted/40 p-3">
                 <p className="mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
@@ -429,12 +523,16 @@ export default function PedidosRecebidos() {
                 {(() => {
                   const p =
                     produtoVinculo ?? produtosEstoque.find((x) => x.id === modalItem?.produto_id)
-                  if (!p)
+                  // retrato congelado no momento em que a conversão foi salva
+                  const snapEst = (modalItem as any)?.estoque_atual_snapshot
+                  const snapMin = (modalItem as any)?.estoque_minimo_snapshot
+                  const temSnapshot = snapEst !== null && snapEst !== undefined
+                  if (!p && !temSnapshot)
                     return (
                       <p className="text-[12px] text-muted-foreground">Produto não encontrado.</p>
                     )
-                  const q = p.quantidade_estoque ?? 0
-                  const m = p.quantidade_minima ?? 0
+                  const q = temSnapshot ? Number(snapEst) : (p?.quantidade_estoque ?? 0)
+                  const m = temSnapshot ? Number(snapMin) : (p?.quantidade_minima ?? 0)
                   const suficiente = q >= modalItem!.quantidade
                   return (
                     <div>
@@ -513,6 +611,10 @@ export default function PedidosRecebidos() {
                   onChange={(e) => setRecebedor(e.target.value)}
                   placeholder="Nome de quem vai receber"
                 />
+                <p className="text-[10.5px] text-muted-foreground">
+                  A entrega debita o estoque na hora. Se errar, dá para desfazer depois — fica
+                  registrado quem, quando e o motivo.
+                </p>
               </div>
             )}
 
@@ -543,13 +645,53 @@ export default function PedidosRecebidos() {
               </div>
             )}
 
-            <Button
-              className="w-full"
-              disabled={!acao || salvando || (acao === 'estoque' && !recebedor.trim())}
-              onClick={confirmar}
-            >
-              {salvando ? <Loader2 className="size-4 animate-spin" /> : 'Confirmar'}
-            </Button>
+            {/* ===== TRÊS AÇÕES SEPARADAS ===== */}
+            {/* 1) salvar a conversão — não entrega, não mexe no estoque */}
+            {!modalItem?.produto_id && produtoVinculo && (
+              <Button
+                variant="outline"
+                className="w-full border-sky-500/50 text-sky-800 hover:bg-sky-500/10"
+                disabled={salvando}
+                onClick={salvarConversao}
+              >
+                {salvando ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <Check className="mr-2 size-4" />
+                )}
+                Salvar renomeação (não entrega)
+              </Button>
+            )}
+
+            {acao === 'compra' ? (
+              <Button className="w-full" disabled={salvando} onClick={direcionarCompra}>
+                {salvando ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <ShoppingCart className="mr-2 size-4" />
+                )}
+                Direcionar para compra
+              </Button>
+            ) : (
+              <Button
+                className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
+                disabled={salvando || (!modalItem?.produto_id && !produtoVinculo)}
+                onClick={entregar}
+              >
+                {salvando ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <PackageCheck className="mr-2 size-4" />
+                )}
+                Confirmar entrega (debita o estoque)
+              </Button>
+            )}
+
+            {acao === 'estoque' && !modalItem?.produto_id && !produtoVinculo && (
+              <p className="text-center text-[11px] font-medium text-amber-700">
+                Converta o item para um produto do estoque antes de entregar.
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>
