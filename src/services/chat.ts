@@ -20,6 +20,7 @@ export interface ConversaChat {
   ultimo_autor: string | null
   nao_lidas: number
   membros: number
+  arquivada: boolean
 }
 
 export interface MensagemChat {
@@ -55,4 +56,6 @@ export const chatService = {
     }),
   marcarLido: (conversaId: string) => rpc<void>('fn_chat_marcar_lido', { p_conversa: conversaId }),
   ping: () => rpc<void>('fn_chat_ping'),
+  arquivar: (conversaId: string, arquivar: boolean) =>
+    rpc<{ ok: boolean }>('fn_chat_arquivar', { p_conversa: conversaId, p_arquivar: arquivar }),
 }

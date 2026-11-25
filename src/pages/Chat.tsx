@@ -34,6 +34,8 @@ import {
   Circle,
   ChevronDown,
   Smile,
+  Archive,
+  ArchiveRestore,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -116,7 +118,8 @@ export default function Chat() {
   const [avisoDispensado, setAvisoDispensado] = useState(
     () => localStorage.getItem('chat_aviso_notif_dispensado') === '1',
   )
-  const [mostraPessoas, setMostraPessoas] = useState(true)
+  const [mostraContatos, setMostraContatos] = useState(false)
+  const [mostraArquivadas, setMostraArquivadas] = useState(false)
   const fimRef = useRef<HTMLDivElement>(null)
   const ativaRef = useRef<string | null>(null)
   const conversasRef = useRef<ConversaChat[]>([])
@@ -307,10 +310,30 @@ export default function Chat() {
     return contatos.filter((c) => !q || norm(c.nome).includes(q) || norm(c.setor ?? '').includes(q))
   }, [contatos, busca])
 
-  const conversasFiltradas = useMemo(() => {
+  // separa ativas de arquivadas (arquivar não apaga nada: só esconde da lista)
+  const { conversasAtivas, arquivadas } = useMemo(() => {
     const q = norm(busca)
-    return conversas.filter((c) => !q || norm(c.nome).includes(q))
+    const filtradas = conversas.filter((c) => !q || norm(c.nome).includes(q))
+    return {
+      conversasAtivas: filtradas.filter((c) => !c.arquivada),
+      arquivadas: filtradas.filter((c) => c.arquivada),
+    }
   }, [conversas, busca])
+
+  const arquivarConversa = async (id: string, arquivar: boolean) => {
+    try {
+      await chatService.arquivar(id, arquivar)
+      setConversas((prev) => prev.map((c) => (c.id === id ? { ...c, arquivada: arquivar } : c)))
+      toast({
+        title: arquivar ? 'Conversa arquivada' : 'Conversa restaurada',
+        description: arquivar
+          ? 'Ela sai da lista principal. O histórico continua guardado.'
+          : 'Ela voltou para a lista principal.',
+      })
+    } catch (e: any) {
+      toast({ title: 'Erro', description: e.message, variant: 'destructive' })
+    }
+  }
 
   const conversaAtiva = conversas.find((c) => c.id === ativa)
   const contatoAtivo = contatos.find((c) => norm(c.nome) === norm(conversaAtiva?.nome ?? ''))
@@ -435,24 +458,31 @@ export default function Chat() {
                 <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
                   Mensagens diretas e grupos
                 </p>
-                {conversasFiltradas.length === 0 && (
-                  <p className="px-3 py-1.5 text-[11.5px] text-white/40">Nenhuma conversa ainda.</p>
+                {conversasAtivas.length === 0 && (
+                  <p className="px-3 py-1.5 text-[11.5px] text-[#8496ad]">
+                    {busca ? 'Nada encontrado.' : 'Nenhuma conversa ainda.'}
+                  </p>
                 )}
-                {conversasFiltradas.map((c) => (
-                  <button
+                {conversasAtivas.map((c) => (
+                  <div
                     key={c.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => abrir(c.id)}
+                    onKeyDown={(e) => e.key === 'Enter' && abrir(c.id)}
                     className={cn(
-                      'group flex w-full items-center gap-2 px-3 py-[7px] text-left transition-colors',
-                      ativa === c.id ? 'bg-white/15' : 'hover:bg-white/8',
+                      'group flex w-full cursor-pointer items-center gap-2 px-3 py-[7px] text-left transition-colors',
+                      ativa === c.id
+                        ? 'bg-[#2b4166] shadow-[inset_3px_0_0_0_#d4af37]'
+                        : 'hover:bg-[#22354f]',
                     )}
                   >
                     {c.tipo === 'grupo' ? (
-                      <Hash className="size-4 shrink-0 text-white/50" />
+                      <Hash className="size-4 shrink-0 text-[#9fb0c7]" />
                     ) : (
                       <span
                         className={cn(
-                          'grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold text-white',
+                          'grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
                           corDe(c.nome),
                         )}
                       >
@@ -462,40 +492,118 @@ export default function Chat() {
                     <span
                       className={cn(
                         'min-w-0 flex-1 truncate text-[12.5px]',
-                        c.nao_lidas > 0 ? 'font-bold text-white' : 'text-white/80',
+                        c.nao_lidas > 0 ? 'font-bold text-[#ffffff]' : 'font-medium text-[#dbe4f0]',
                       )}
                     >
                       {c.nome}
                     </span>
-                    {c.nao_lidas > 0 && (
-                      <span className="grid min-w-[18px] shrink-0 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-white">
+                    {c.nao_lidas > 0 ? (
+                      <span className="grid min-w-[18px] shrink-0 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-extrabold text-[#ffffff]">
                         {c.nao_lidas > 99 ? '99+' : c.nao_lidas}
                       </span>
+                    ) : (
+                      c.ultima_em && (
+                        <span className="shrink-0 text-[9.5px] tabular-nums text-[#8496ad]">
+                          {dataHora(c.ultima_em)}
+                        </span>
+                      )
                     )}
-                  </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        arquivarConversa(c.id, true)
+                      }}
+                      title="Arquivar conversa"
+                      className="hidden shrink-0 rounded p-0.5 text-[#9fb0c7] hover:bg-[#2b4166] hover:text-[#ffffff] group-hover:block"
+                    >
+                      <Archive className="size-3.5" />
+                    </button>
+                  </div>
                 ))}
 
-                {/* PESSOAS */}
+                {/* ARQUIVADAS */}
+                {arquivadas.length > 0 && (
+                  <>
+                    <button
+                      onClick={() => setMostraArquivadas((v) => !v)}
+                      className="mt-2 flex w-full items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8496ad] hover:text-[#c9d6e6]"
+                    >
+                      <ChevronDown
+                        className={cn(
+                          'size-3 transition-transform',
+                          !mostraArquivadas && '-rotate-90',
+                        )}
+                      />
+                      Arquivadas ({arquivadas.length})
+                    </button>
+                    {mostraArquivadas &&
+                      arquivadas.map((c) => (
+                        <div
+                          key={c.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => abrir(c.id)}
+                          onKeyDown={(e) => e.key === 'Enter' && abrir(c.id)}
+                          className={cn(
+                            'group flex w-full cursor-pointer items-center gap-2 px-3 py-[6px] opacity-60 transition-opacity hover:opacity-100',
+                            ativa === c.id ? 'bg-[#2b4166]' : 'hover:bg-[#22354f]',
+                          )}
+                        >
+                          {c.tipo === 'grupo' ? (
+                            <Hash className="size-4 shrink-0 text-[#9fb0c7]" />
+                          ) : (
+                            <span
+                              className={cn(
+                                'grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
+                                corDe(c.nome),
+                              )}
+                            >
+                              {iniciais(c.nome)}
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#c9d6e6]">
+                            {c.nome}
+                          </span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              arquivarConversa(c.id, false)
+                            }}
+                            title="Desarquivar"
+                            className="hidden shrink-0 rounded p-0.5 text-[#9fb0c7] hover:bg-[#2b4166] hover:text-[#ffffff] group-hover:block"
+                          >
+                            <ArchiveRestore className="size-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                  </>
+                )}
+
+                {/* CONTATOS — ocultos, aparecem na busca */}
                 <button
-                  onClick={() => setMostraPessoas((v) => !v)}
-                  className="mt-2 flex w-full items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-white/60"
+                  onClick={() => setMostraContatos((v) => !v)}
+                  className="mt-2 flex w-full items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8496ad] hover:text-[#c9d6e6]"
                 >
                   <ChevronDown
-                    className={cn('size-3 transition-transform', !mostraPessoas && '-rotate-90')}
+                    className={cn('size-3 transition-transform', !mostraContatos && '-rotate-90')}
                   />
-                  Pessoas ({contatosFiltrados.length})
+                  Contatos ({contatosFiltrados.length})
                 </button>
-                {mostraPessoas &&
+                {/* na busca, os contatos aparecem sozinhos */}
+                {(mostraContatos || busca.trim() !== '') &&
                   contatosFiltrados.map((c) => (
-                    <button
+                    <div
                       key={c.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => abrirComContato(c.id)}
-                      className="flex w-full items-center gap-2 px-3 py-[6px] text-left transition-colors hover:bg-white/8"
+                      onKeyDown={(e) => e.key === 'Enter' && abrirComContato(c.id)}
+                      className="flex w-full cursor-pointer items-center gap-2 px-3 py-[6px] text-left transition-colors hover:bg-[#22354f]"
                     >
                       <span className="relative shrink-0">
                         <span
                           className={cn(
-                            'grid size-5 place-items-center rounded text-[8.5px] font-bold text-white',
+                            'grid size-5 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
                             corDe(c.nome),
                           )}
                         >
@@ -506,14 +614,19 @@ export default function Chat() {
                             'absolute -bottom-0.5 -right-0.5 size-2',
                             c.online
                               ? 'fill-emerald-400 text-emerald-400'
-                              : 'fill-slate-500 text-slate-500',
+                              : 'fill-[#6b7f99] text-[#6b7f99]',
                           )}
                         />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] text-white/75">
-                        {c.nome}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12.5px] font-medium text-[#dbe4f0]">
+                          {c.nome}
+                        </span>
+                        <span className="block truncate text-[10px] text-[#8496ad]">
+                          {c.cargo || c.setor || (c.online ? 'Online' : 'Offline')}
+                        </span>
                       </span>
-                    </button>
+                    </div>
                   ))}
               </>
             ) : (
