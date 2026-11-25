@@ -11,6 +11,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FileText, UserPlus, Settings } from 'lucide-react'
+import { supabase } from '@/lib/supabase/client'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useConfigData } from '@/hooks/use-config-data'
 import {
@@ -269,11 +270,53 @@ export function UsuariosTab() {
                 )}
               </div>
 
+              {/* disponibilidade no chat */}
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground border-b pb-2">
+                  Chat Interno
+                </h3>
+                <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-foreground">Aparecer no chat</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                      Desligado, a pessoa não aparece na lista de contatos e não troca mensagens.
+                    </p>
+                  </div>
+                  <button
+                    role="switch"
+                    aria-checked={selectedUser.acesso_chat !== false}
+                    onClick={async () => {
+                      const novo = selectedUser.acesso_chat === false
+                      const { error } = await supabase
+                        .from('usuarios')
+                        .update({ acesso_chat: novo })
+                        .eq('id', selectedUser.id)
+                      if (error) {
+                        alert('Não foi possível salvar: ' + error.message)
+                        return
+                      }
+                      setSelectedUser({ ...selectedUser, acesso_chat: novo })
+                      window.dispatchEvent(new CustomEvent('chat_updated'))
+                    }}
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                      selectedUser.acesso_chat !== false
+                        ? 'bg-emerald-600'
+                        : 'bg-muted-foreground/30'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+                        selectedUser.acesso_chat !== false ? 'left-[22px]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
               <div className="pt-4 flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setSelectedUser(null)}>
                   Fechar
                 </Button>
-                <Button>Editar Informações</Button>
               </div>
             </div>
           )}
