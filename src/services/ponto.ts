@@ -97,9 +97,12 @@ export const ROTULO_STATUS: Record<string, string> = {
   saida_antes: 'Saiu antes',
   atraso_e_saida: 'Atraso e saída antes',
   extra: 'Hora extra',
+  debito: 'Devendo horas',
   sem_marcacao: 'Não bateu',
   marcacao_impar: 'Marcação ímpar',
+  inconsistencia: 'Inconsistência',
   folga: 'Folga',
+  feriado: 'Feriado',
   fora_escala: 'Fora da escala',
 }
 
@@ -109,9 +112,12 @@ export const COR_STATUS: Record<string, string> = {
   saida_antes: 'bg-amber-100 text-amber-900 border-amber-200',
   atraso_e_saida: 'bg-orange-100 text-orange-900 border-orange-200',
   extra: 'bg-sky-100 text-sky-800 border-sky-200',
+  debito: 'bg-orange-100 text-orange-900 border-orange-200',
   sem_marcacao: 'bg-red-100 text-red-800 border-red-200',
   marcacao_impar: 'bg-red-100 text-red-800 border-red-200',
+  inconsistencia: 'bg-amber-100 text-amber-900 border-amber-200',
   folga: 'bg-muted text-muted-foreground border-border',
+  feriado: 'bg-violet-100 text-violet-800 border-violet-200',
   fora_escala: 'bg-violet-100 text-violet-800 border-violet-200',
 }
 
@@ -304,6 +310,7 @@ export type ResumoColaborador = {
   faltas: number
   minutos_trabalhados: number
   saldo_min: number
+  saldo_confiavel: boolean
   extra_min: number
   atraso_qtd: number
   atraso_medio: number
@@ -330,7 +337,11 @@ export function resumirPorColaborador(
     const comMarcacao = lista.filter((j) => j.tem_marcacao)
     const faltas = lista.filter((j) => j.status === 'sem_marcacao').length
     const trabalhado = lista.reduce((s, j) => s + j.minutos_trabalhados, 0)
-    const saldo = uteis.reduce((s, j) => s + j.saldo_min, 0)
+    // Só soma o saldo de dias completos: quando falta uma batida, a Genyo
+    // projeta o dia até a meia-noite e o número mentiria.
+    const saldo = uteis
+      .filter((j) => (j as any).saldo_confiavel !== false)
+      .reduce((s, j) => s + j.saldo_min, 0)
     const extra = lista.reduce((s, j) => s + j.extra_min, 0)
     const atrasos = lista.filter((j) => j.atraso_min > 0)
     const antecedencias = comMarcacao
@@ -347,6 +358,7 @@ export function resumirPorColaborador(
       faltas,
       minutos_trabalhados: trabalhado,
       saldo_min: saldo,
+      saldo_confiavel: uteis.some((j) => (j as any).saldo_confiavel !== false),
       extra_min: extra,
       atraso_qtd: atrasos.length,
       atraso_medio: atrasos.length
