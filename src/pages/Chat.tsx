@@ -7,6 +7,7 @@ import {
   type ContatoChat,
   type ConversaChat,
   type MensagemChat,
+  type UsuarioOnline,
 } from '@/services/chat'
 import {
   armarAudio,
@@ -185,6 +186,10 @@ export default function Chat() {
   )
   const [mostraContatos, setMostraContatos] = useState(false)
   const [mostraArquivadas, setMostraArquivadas] = useState(false)
+  /** coluna ONLINE: fica aberta por padrão — o Leandro quer ver de relance
+   *  quem está usando o sistema, para educar a equipe. */
+  const [mostraOnline, setMostraOnline] = useState(true)
+  const [usuariosOnline, setUsuariosOnline] = useState<UsuarioOnline[]>([])
   const fimRef = useRef<HTMLDivElement>(null)
   /** última mensagem já tratada por conversa: evita aviso duplicado
    *  quando o websocket e a rede de segurança veem a mesma mensagem */
@@ -229,15 +234,17 @@ export default function Chat() {
     let vivo = true
     const iniciar = async () => {
       try {
-        const [cs, cts, nl] = await Promise.all([
+        const [cs, cts, nl, on] = await Promise.all([
           chatService.minhasConversas(),
           chatService.contatos(),
           chatService.naoLidas(),
+          chatService.usuariosOnline().catch(() => [] as UsuarioOnline[]),
         ])
         if (!vivo) return
         setConversas(cs)
         setContatos(cts)
         setTotalNaoLidas(nl.total)
+        setUsuariosOnline(on)
       } finally {
         if (vivo) setCarregando(false)
       }
@@ -245,9 +252,18 @@ export default function Chat() {
     iniciar()
     chatService.ping().catch(() => {})
     const ping = setInterval(() => chatService.ping().catch(() => {}), 60000)
+    // presença da equipe: a lista de online é recarregada junto com o ping,
+    // senão a pessoa sai do sistema e continua verde na tela até dar F5.
+    const presenca = setInterval(() => {
+      chatService
+        .usuariosOnline()
+        .then((on) => vivo && setUsuariosOnline(on))
+        .catch(() => {})
+    }, 60000)
     return () => {
       vivo = false
       clearInterval(ping)
+      clearInterval(presenca)
       pararObservacao()
     }
   }, [])
@@ -587,7 +603,7 @@ export default function Chat() {
               <p className="truncate text-[13px] font-bold text-white">Nuvia Odontologia</p>
               <p className="flex items-center gap-1.5 text-[10.5px] text-white/50">
                 <Circle className="size-2 fill-emerald-400 text-emerald-400" />
-                {contatos.filter((c) => c.online).length} online
+                {usuariosOnline.filter((u) => u.online).length} de {usuariosOnline.length} online
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -650,6 +666,96 @@ export default function Chat() {
           <div className="flex-1 overflow-y-auto pb-2">
             {modo === 'minhas' ? (
               <>
+                {/* ====== ONLINE (primeira coluna, 26/11/2026) ======
+                    Pedido do Leandro: ver de relance QUEM está usando o chat,
+                    para educar a equipe. Fica no topo, sempre visível e nunca
+                    colapsada — se ficasse escondida não servia para cobrar uso.
+                    Quem está online vem por primeiro, com bolinha verde; os
+                    demais abaixo, apagados, com a hora do último acesso. */}
+                <button
+                  onClick={() => setMostraOnline((v) => !v)}
+                  className="mt-1 flex w-full items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 hover:text-emerald-200"
+                >
+                  <ChevronDown
+                    className={cn('size-3 transition-transform', !mostraOnline && '-rotate-90')}
+                  />
+                  Online ({usuariosOnline.filter((u) => u.online).length}/{usuariosOnline.length})
+                </button>
+                {mostraOnline && (
+                  <div className="mb-1">
+                    {usuariosOnline.length === 0 && (
+                      <p className="px-3 py-1 text-[11px] text-[#8496ad]">Carregando…</p>
+                    )}
+                    {usuariosOnline.map((u) => (
+                      <div
+                        key={u.id}
+                        role="button"
+                        tabIndex={u.eu ? -1 : 0}
+                        onClick={() => !u.eu && abrirComContato(u.id)}
+                        onKeyDown={(e) => e.key === 'Enter' && !u.eu && abrirComContato(u.id)}
+                        title={
+                          u.eu
+                            ? `${u.nome} — você`
+                            : u.online
+                              ? `${u.nome} — online agora`
+                              : u.online_em
+                                ? `${u.nome} — último acesso ${dataHora(u.online_em)}`
+                                : `${u.nome} — nunca acessou o chat`
+                        }
+                        className={cn(
+                          'flex w-full cursor-pointer items-center gap-2 px-3 py-[5px] text-left transition-colors hover:bg-[#22354f]',
+                          !u.online && 'opacity-55',
+                        )}
+                      >
+                        <span className="relative shrink-0">
+                          <span
+                            className={cn(
+                              'grid size-5 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
+                              corDe(u.nome),
+                            )}
+                          >
+                            {iniciais(u.nome)}
+                          </span>
+                          {/* bolinha de presença colada no avatar */}
+                          <span
+                            className={cn(
+                              'absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border border-[#16233a]',
+                              u.online ? 'bg-emerald-400' : 'bg-[#6b7f99]',
+                            )}
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={cn(
+                              'block truncate text-[12px]',
+                              u.online ? 'font-bold text-[#ffffff]' : 'font-medium text-[#c9d6e6]',
+                            )}
+                          >
+                            {u.nome}
+                            {u.eu && (
+                              <span className="ml-1 text-[9.5px] font-semibold text-[#8496ad]">
+                                (você)
+                              </span>
+                            )}
+                          </span>
+                          <span className="block truncate text-[9.5px] text-[#8496ad]">
+                            {u.online
+                              ? u.cargo || u.setor || 'online agora'
+                              : u.online_em
+                                ? 'offline'
+                                : 'nunca acessou o chat'}
+                          </span>
+                        </span>
+                        {!u.online && (
+                          <span className="shrink-0 text-[9px] text-[#6b7f99]">
+                            {u.online_em ? dataHora(u.online_em) : '—'}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {/* CANAIS / CONVERSAS */}
                 <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#8496ad]">
                   Conversas ({conversasAtivas.length})
@@ -976,9 +1082,7 @@ export default function Chat() {
                                 <span
                                   className={cn(
                                     'text-[12.5px] font-bold',
-                                    m.meu
-                                      ? 'text-amber-700 dark:text-amber-400'
-                                      : corTextoDeNome(m.remetente_nome),
+                                    corTextoDeNome(m.remetente_nome),
                                   )}
                                 >
                                   {m.remetente_nome}

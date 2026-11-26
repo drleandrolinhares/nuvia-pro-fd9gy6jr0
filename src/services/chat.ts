@@ -10,6 +10,24 @@ export interface ContatoChat {
   online: boolean
 }
 
+/**
+ * Usuário para o painel ONLINE (26/11/2026).
+ *
+ * `ContatoChat` sai de `fn_chat_contatos`, que EXCLUI o próprio usuário logado
+ * — bom para abrir conversa, ruim para mostrar "quem está online": o Leandro
+ * não aparecia na contagem. Esta lista inclui todos, com a marca `eu`.
+ */
+export interface UsuarioOnline {
+  id: string
+  nome: string
+  avatar_url: string | null
+  setor: string | null
+  cargo: string | null
+  online: boolean
+  online_em: string | null
+  eu: boolean
+}
+
 export interface ConversaChat {
   id: string
   tipo: 'individual' | 'grupo'
@@ -40,6 +58,7 @@ const rpc = async <T>(fn: string, args?: Record<string, unknown>): Promise<T> =>
 
 export const chatService = {
   contatos: () => rpc<ContatoChat[]>('fn_chat_contatos'),
+  usuariosOnline: () => rpc<UsuarioOnline[]>('fn_chat_usuarios_online'),
   minhasConversas: () => rpc<ConversaChat[]>('fn_chat_minhas_conversas'),
   auditoria: (apenasAtivos: boolean) =>
     rpc<any[]>('fn_chat_auditoria', { p_apenas_ativos: apenasAtivos }),
