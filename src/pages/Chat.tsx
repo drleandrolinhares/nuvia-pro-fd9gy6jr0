@@ -160,6 +160,28 @@ const corDoAutor = (cor: number | null | undefined, nome?: string): Cor => {
   return PALETA[hashNome(nome ?? '')]
 }
 
+/**
+ * ============ DUAS REGRAS, UMA POR TIPO DE CONVERSA (26/11/2026) ============
+ *
+ * Decisão do Leandro, depois de 4 tentativas minhas errando o alvo:
+ *
+ * - CONVERSA INDIVIDUAL: só duas cores. A dele (laranja) e UMA para todo o
+ *   resto. "O que me interessa é o contraste dentro de uma conversa e não a
+ *   comparação entre conversas" — com 7 cores diferentes na mesma conversa o
+ *   olho tinha de reaprender a paleta a cada linha; com 2, ele separa meu
+ *   envio do envio do outro de relance.
+ * - CONVERSA EM GRUPO: aí sim cor POR PESSOA, porque é o único jeito de saber
+ *   quem falou quando há 4, 5 pessoas na mesma conversa.
+ *
+ * Eu e "os outros" foram escolhidos em MATIZES OPOSTOS (17° x 263°), porque o
+ * que separa duas cores não é o brilho e sim a distância no círculo cromático:
+ * laranja×âmbar (o erro anterior) ficam a ΔE 30 e parecem a mesma cor;
+ * laranja×violeta ficam a ΔE 132. Os dois fundos também foram separados
+ * (ΔE 15,7) — antes eram indistinguíveis (ΔE 1,03).
+ */
+const MINHA_COR: Cor = PALETA[1] // laranja #c2410c
+const OUTROS_COR: Cor = PALETA[10] // violeta #6d28d9
+
 /** avatar: fundo na cor cheia, iniciais brancas */
 const estiloAvatar = (c: Cor) => ({ background: c.solid, color: '#ffffff' })
 /** nome: a cor em tom de texto, legível no branco */
@@ -531,12 +553,19 @@ export default function Chat() {
    * entrou). Separar aqui, no dado, evita a linha "online" aparecer no meio
    * dos ausentes por causa de um filtro de CSS.
    */
+  /**
+   * EU NÃO ENTRO NA LISTA (26/11/2026): "eu não converso comigo mesmo".
+   * A RPC devolve todos (inclusive eu) porque a contagem "X de N online" fica
+   * correta assim; é aqui, na renderização das pessoas, que eu saio.
+   */
+  const semEu = useMemo(() => usuariosOnline.filter((u) => !u.eu), [usuariosOnline])
+
   const { online, offline } = useMemo(
     () => ({
-      online: usuariosOnline.filter((u) => u.online),
-      offline: usuariosOnline.filter((u) => !u.online),
+      online: semEu.filter((u) => u.online),
+      offline: semEu.filter((u) => !u.online),
     }),
-    [usuariosOnline],
+    [semEu],
   )
 
   /**
@@ -727,7 +756,7 @@ export default function Chat() {
                   <ChevronDown
                     className={cn('size-3 transition-transform', !mostraOnline && '-rotate-90')}
                   />
-                  Online ({online.length})
+                  Online ({online.length}/{semEu.length})
                 </button>
                 {mostraOnline && (
                   <div className="mb-1">
@@ -1086,18 +1115,22 @@ export default function Chat() {
                 ) : (
                   <span
                     className="grid size-8 shrink-0 place-items-center rounded-md text-[11px] font-bold"
-                    style={estiloAvatar(corDoAutor(conversaAtiva?.cor, conversaAtiva?.nome))}
+                    style={estiloAvatar(OUTROS_COR)}
                   >
                     {iniciais(conversaAtiva?.nome ?? '')}
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  {/* Nome do cabeçalho na MESMA cor do avatar ao lado, ambos
-                      lidos do mesmo índice (`conversaAtiva.cor`, gravado em
-                      usuarios.cor_chat) — por construção não podem divergir. */}
+                  {/* Cabeçalho segue a MESMA regra da conversa: no individual o
+                      interlocutor é "os outros" (violeta), no grupo vale a cor
+                      da pessoa. Avatar e nome saem da mesma fonte. */}
                   <p
                     className="truncate text-[14px] font-bold"
-                    style={estiloTinta(corDoAutor(conversaAtiva?.cor, conversaAtiva?.nome))}
+                    style={estiloTinta(
+                      conversaAtiva?.tipo === 'grupo'
+                        ? corDoAutor(conversaAtiva?.cor, conversaAtiva?.nome)
+                        : OUTROS_COR,
+                    )}
                   >
                     {conversaAtiva?.nome}
                   </p>
@@ -1144,7 +1177,15 @@ export default function Chat() {
                        * Tudo vem do MESMO índice (`m.cor`, gravado em
                        * usuarios.cor_chat), então nunca divergem entre si.
                        */
-                      const cor = corDoAutor(m.cor, m.remetente_nome)
+                      /* em GRUPO cada pessoa tem a própria cor (senão não se
+                         sabe quem falou); em conversa individual só existem
+                         duas: a minha e a do outro. */
+                      const cor =
+                        conversaAtiva?.tipo === 'grupo'
+                          ? corDoAutor(m.cor, m.remetente_nome)
+                          : m.meu
+                            ? MINHA_COR
+                            : OUTROS_COR
                       return (
                         <div
                           key={m.id}
