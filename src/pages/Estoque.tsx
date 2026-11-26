@@ -14,6 +14,7 @@ import {
   Trash2,
   ChevronDown,
   ChevronRight,
+  Settings,
 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -395,6 +396,9 @@ export default function Estoque() {
               <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
               <TabsTrigger value="compras">Compras</TabsTrigger>
               <TabsTrigger value="fluxo-compras">Fluxo de compras</TabsTrigger>
+              <TabsTrigger value="configuracoes" className="gap-1.5">
+                <Settings className="size-3.5" /> Configurações
+              </TabsTrigger>
             </>
           )}
         </TabsList>
@@ -831,10 +835,15 @@ export default function Estoque() {
         {/* Destinatários dos e-mails do estoque — mesma mecânica de Pedidos */}
         {canManage && (
           <TabsContent value="fornecedores" className="mt-0 border-none p-0 outline-none">
-            <div className="mb-6">
+            <FornecedoresTab />
+          </TabsContent>
+        )}
+
+        {canManage && (
+          <TabsContent value="configuracoes" className="mt-0 border-none p-0 outline-none">
+            <div className="max-w-3xl">
               <EstoqueEmailsCard />
             </div>
-            <FornecedoresTab />
           </TabsContent>
         )}
 
