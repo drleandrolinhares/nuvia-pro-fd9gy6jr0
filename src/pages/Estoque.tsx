@@ -42,6 +42,7 @@ import { SaidaProdutoModal } from '@/components/estoque/SaidaProdutoModal'
 import { VisualizarProdutoModal } from '@/components/estoque/VisualizarProdutoModal'
 import { EditarProdutoModal } from '@/components/estoque/EditarProdutoModal'
 import { AjusteQuantidadeModal } from '@/components/estoque/AjusteQuantidadeModal'
+import { EstoqueEmailsCard } from '@/components/estoque/EstoqueEmailsCard'
 import { useAuth } from '@/hooks/use-auth'
 import { TopImpactoModal } from '@/components/estoque/TopImpactoModal'
 import { PackagePlus, PackageMinus, PackageCheck } from 'lucide-react'
@@ -827,8 +828,12 @@ export default function Estoque() {
           </AlertDialog>
         </TabsContent>
 
+        {/* Destinatários dos e-mails do estoque — mesma mecânica de Pedidos */}
         {canManage && (
           <TabsContent value="fornecedores" className="mt-0 border-none p-0 outline-none">
+            <div className="mb-6">
+              <EstoqueEmailsCard />
+            </div>
             <FornecedoresTab />
           </TabsContent>
         )}
