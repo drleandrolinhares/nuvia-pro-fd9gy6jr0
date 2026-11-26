@@ -355,6 +355,10 @@ export default function Chat() {
                   conteudo: m.conteudo,
                   remetente_id: m.remetente_id,
                   remetente_nome: m.remetente_nome,
+                  // O evento do Realtime traz a LINHA da tabela, sem a cor.
+                  // Buscar aqui evita a mensagem nascer com a cor errada e só
+                  // se corrigir quando a conversa fosse reaberta.
+                  cor: corDeRemetente(m.remetente_id, m.remetente_nome),
                   criado_em: m.criado_em,
                   meu: false,
                 },
@@ -529,6 +533,28 @@ export default function Chat() {
       offline: usuariosOnline.filter((u) => !u.online),
     }),
     [usuariosOnline],
+  )
+
+  /**
+   * índice de cor a partir do id/nome — para quando a mensagem chega por
+   * websocket, que entrega a linha da tabela sem o campo calculado `cor`.
+   *
+   * Vai num REF de propósito: o efeito do Realtime tem deps `[]` e, se lesse o
+   * estado direto, guardaria a lista VAZIA do primeiro render e toda mensagem
+   * ao vivo cairia no fallback por hash (voltando a colidir cores).
+   */
+  const mapaCorRef = useRef<Map<string, number>>(new Map())
+  mapaCorRef.current = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const u of usuariosOnline) if (u.cor != null) m.set(u.id, u.cor)
+    for (const c of contatos) if (c.cor != null && !m.has(c.id)) m.set(c.id, c.cor)
+    return m
+  }, [usuariosOnline, contatos])
+
+  const corDeRemetente = useCallback(
+    (id: string | null | undefined, nome: string | null | undefined) =>
+      (id ? mapaCorRef.current.get(id) : undefined) ?? hashNome(nome ?? ''),
+    [],
   )
 
   const contatosFiltrados = useMemo(() => {
@@ -1062,11 +1088,9 @@ export default function Chat() {
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  {/* Nome do cabeçalho na MESMA cor do avatar/ícone ao lado.
-                      Antes ficava em text-foreground (escuro) enquanto o avatar
-                      era colorido — duas cores para a mesma pessoa na mesma
-                      linha. Note que `corTextoDeNome` usa o array na mesma ordem
-                      do `corDe`, então os dois batem sempre. */}
+                  {/* Nome do cabeçalho na MESMA cor do avatar ao lado, ambos
+                      lidos do mesmo índice (`conversaAtiva.cor`, gravado em
+                      usuarios.cor_chat) — por construção não podem divergir. */}
                   <p
                     className="truncate text-[14px] font-bold"
                     style={estiloTinta(corDoAutor(conversaAtiva?.cor, conversaAtiva?.nome))}
