@@ -46,9 +46,15 @@ export const PAGINAS_INTERNAS: {
   },
   { titulo: 'Calculadora NUVIA', url: '/calculadora', grupo: 'Ferramentas' },
   {
+    titulo: 'Banco de pacientes',
+    url: '/comercial/pacientes',
+    grupo: 'Configurações',
+    permission: 'Acessar Pacientes',
+  },
+  {
     titulo: 'Novo paciente',
     url: '/comercial/pacientes?novo=1',
-    grupo: 'Clínica',
+    grupo: 'Configurações',
     permission: 'Acessar Pacientes',
   },
   {

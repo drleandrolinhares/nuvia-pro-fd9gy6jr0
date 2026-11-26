@@ -1,5 +1,3 @@
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
@@ -35,12 +33,28 @@ function gerarSlug(texto: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-export function exportarLaboratoriosPdf({
+export async function exportarLaboratoriosPdf({
   trabalhos,
   labFiltro,
   sortColumnTitle,
   sortDirectionText,
 }: ExportarPdfOpcoes) {
+  // PESO: jsPDF + autoTable somam ~480 KB. Eles NÃO entram mais no bundle da
+  // tela: são baixados aqui, no instante do clique em exportar (medido em
+  // 26/11/2026 — a tela de Laboratórios baixava 474 KB só para abrir).
+  // Sem internet no momento do clique, o erro é claro em vez de tela branca.
+  let jsPDF: any
+  let autoTable: any
+  try {
+    const [m1, m2] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
+    jsPDF = (m1 as any).default || m1
+    autoTable = (m2 as any).default || m2
+  } catch {
+    throw new Error(
+      'Não foi possível carregar o gerador de PDF. Verifique a conexão e tente de novo.',
+    )
+  }
+
   // Configuração documento A4 Paisagem (Landscape): 297mm largura x 210mm altura
   const doc = new jsPDF({
     orientation: 'landscape',

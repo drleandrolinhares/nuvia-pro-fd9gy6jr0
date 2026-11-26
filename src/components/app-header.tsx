@@ -58,7 +58,7 @@ const EXTRA_ROUTE_TITLES: Record<string, string> = {
   '/operacional/pedidos': 'Pedidos',
   '/operacional/sac': 'SAC',
   '/operacional/rotina': 'Rotina Diária',
-  '/operacional/fet': 'Ficha de Evolução (FET)',
+  '/operacional/fet': 'FET',
   '/operacional/comunicados': 'Comunicados',
   '/operacional/parceiros': 'Parceiros',
   '/operacional/laboratorios': 'Laboratórios',

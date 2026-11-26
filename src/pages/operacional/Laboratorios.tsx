@@ -702,7 +702,11 @@ export default function Laboratorios() {
   }
 
   // Handler de Exportação para PDF
-  const handleExportarPdf = () => {
+  //
+  // Assíncrono desde 26/11/2026: o gerador de PDF (jsPDF + autoTable, ~480 KB)
+  // é baixado AQUI, no clique, e não ao abrir a tela. Só quem exporta paga o
+  // download.
+  const handleExportarPdf = async () => {
     try {
       const sortColumnTitle =
         sortColumn === 'data_envio'
@@ -714,7 +718,7 @@ export default function Laboratorios() {
               : 'Dias de Atraso'
       const sortDirectionText = sortDirection === 'asc' ? 'Crescente' : 'Decrescente'
 
-      exportarLaboratoriosPdf({
+      await exportarLaboratoriosPdf({
         trabalhos: trabalhosFiltrados,
         labFiltro,
         sortColumnTitle,

@@ -88,19 +88,13 @@ export const navData = [
     icon: Activity,
     items: [
       {
-        title: 'PACIENTES',
-        url: '/comercial/pacientes',
-        icon: Users,
-        permission: ['Acessar Pacientes'],
-      },
-      {
         title: 'PRO AGENDA',
         url: '/diretrizes/pro-agenda',
         icon: FileText,
         permission: ['Acessar Pro Agenda'],
       },
       {
-        title: 'FICHA DE EVOLUÇÃO (FET)',
+        title: 'FET',
         url: '/operacional/fet',
         icon: FileText,
         permission: ['Acessar FET'],
@@ -334,6 +328,14 @@ export const navData = [
         url: '/admin/cadastros',
         icon: ClipboardList,
         permission: ['Acessar Cadastros Básicos'],
+      },
+      {
+        // Banco de pacientes: é cadastro, não rotina. Fica aqui por decisão do
+        // Leandro (26/11/2026): "apenas banco de dados, não fazemos ação".
+        title: 'PACIENTES',
+        url: '/comercial/pacientes',
+        icon: Users,
+        permission: ['Acessar Pacientes'],
       },
       {
         title: 'REGISTRO DE USUÁRIOS',
