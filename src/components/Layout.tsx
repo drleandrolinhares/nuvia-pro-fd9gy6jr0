@@ -1,6 +1,6 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react'
+import React, { Component, ErrorInfo, ReactNode, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarInset, useSidebar } from '@/components/ui/sidebar'
 import { AppSidebar } from './app-sidebar'
 import { AppHeader } from './app-header'
 import { cn } from '@/lib/utils'
@@ -65,6 +65,43 @@ class ErrorBoundary extends Component<
   }
 }
 
+/**
+ * RECOLHIMENTO DO MENU — padrão Clinicorp (Leandro, 26/11/2026).
+ *
+ * Regras:
+ *  1. ao ABRIR o sistema o menu já nasce recolhido (a página ocupa a tela);
+ *  2. escolheu uma página → recolhe na hora (quem faz isso é o AppSidebar,
+ *     ao clicar no link);
+ *  3. os 3 tracinhos do cabeçalho reabrem quando precisar.
+ *
+ * O `SidebarProvider` é CONTROLADO por este componente: guardamos o estado em
+ * `menuAberto` e sincronizamos com o hook `setOpen` que vive dentro do
+ * provider — assim o botão do cabeçalho continua funcionando e o recolher
+ * automático não briga com ele.
+ */
+function ControleDoMenu() {
+  const { setOpen, isMobile } = useSidebar()
+  const location = useLocation()
+  const [primeiraVez, setPrimeiraVez] = useState(true)
+
+  // 1) nasce recolhido (só no desktop; no celular a gaveta já é fechada)
+  useEffect(() => {
+    if (primeiraVez) {
+      if (!isMobile) setOpen(false)
+      setPrimeiraVez(false)
+    }
+  }, [primeiraVez, isMobile, setOpen])
+
+  // 2) rede de segurança: mudou de rota, garante recolhido. O clique no link
+  // já fecha; isto cobre navegação por URL, atalho, botão voltar do navegador.
+  useEffect(() => {
+    if (!isMobile) setOpen(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
+
+  return null
+}
+
 export default function Layout() {
   const location = useLocation()
   const { user, hasTenant, loading } = useAuth()
@@ -79,7 +116,8 @@ export default function Layout() {
   const isChat = location.pathname.startsWith('/chat')
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
+      <ControleDoMenu />
       <AppSidebar />
       <SidebarInset className="flex h-dvh w-full flex-col overflow-hidden bg-background">
         <AppHeader />

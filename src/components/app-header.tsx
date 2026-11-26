@@ -1,6 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Calculator, ChevronRight, Clock, CornerDownLeft, Search } from 'lucide-react'
+import {
+  Calculator,
+  ChevronRight,
+  Clock,
+  CornerDownLeft,
+  Loader2,
+  Package,
+  Search,
+  User,
+  LayoutGrid,
+  FileText,
+} from 'lucide-react'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { useClock } from '@/hooks/use-clock'
 import { Button } from '@/components/ui/button'
@@ -17,44 +28,55 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { navData } from './app-sidebar'
 import { cn } from '@/lib/utils'
+import {
+  buscarNoBanco,
+  buscarNoMenu,
+  ROTULO_TIPO,
+  type ResultadoBusca,
+  type TipoResultado,
+} from '@/lib/buscaGlobal'
 
 /** Títulos legíveis para rotas que não aparecem no menu principal */
 const EXTRA_ROUTE_TITLES: Record<string, string> = {
-  '/': 'Dashboard',
+  '/': 'Painel',
   '/perfil': 'Meu Perfil',
   '/chat': 'Chat',
-  '/usuarios': 'Usuários',
+  '/usuarios': 'Usuários e permissões',
   '/fornecedores': 'Fornecedores',
   '/estoque': 'Estoque',
   '/configuracoes': 'Parâmetros Gerais',
-  '/configuracoes/rotinas': 'Rotinas',
+  '/configuracoes/rotinas': 'Rotinas Automáticas',
   '/configuracoes/descontos': 'Descontos por Prazo',
   '/configuracoes/faixas': 'Entrada e Faixas',
   '/configuracoes/smart-lock': 'Smart Lock',
   '/configuracoes/acesso': 'Controle de Acesso',
   '/admin/cadastros': 'Cadastros Básicos',
   '/admin/registro': 'Registro de Usuários',
-  '/operacional/performance': 'Performance',
-  '/intranet/performance': 'Performance',
+  '/intranet/performance': 'Performance da Equipe',
   '/intranet/onboarding': 'Onboarding',
   '/intranet/treinamentos': 'Treinamentos',
   '/operacional/pedidos': 'Pedidos',
   '/operacional/sac': 'SAC',
   '/operacional/rotina': 'Rotina Diária',
-  '/operacional/fet': 'FET',
+  '/operacional/fet': 'Ficha de Evolução (FET)',
   '/operacional/comunicados': 'Comunicados',
   '/operacional/parceiros': 'Parceiros',
   '/operacional/laboratorios': 'Laboratórios',
   '/operacional/invisalign': 'Invisalign',
   '/administrativo/precificacao': 'Precificação',
+  '/administrativo/manutencoes': 'Manutenções',
+  '/administrativo/ponto': 'Controle de Ponto',
   '/diretrizes/pro-agenda': 'Pro Agenda',
   '/diretrizes/roteiros': 'Roteiros',
   '/comercial/funil': 'Funil de Vendas',
-  '/comercial/vendas': 'Gestão de Vendas',
+  '/comercial/vendas': 'Vendas',
+  '/comercial/crc': 'Performance CRC',
   '/comercial/negociacao': 'Negociação',
   '/comercial/comissoes': 'Comissões',
   '/comercial/pacientes': 'Pacientes',
   '/financeiro/fiscal': 'Gestão Fiscal',
+  '/financeiro/inadimplencia': 'Inadimplência',
+  '/financeiro/vendas-pj': 'Rateio entre Empresas',
 }
 
 const KEBAB_TO_TITLE: Record<string, string> = {
@@ -88,6 +110,13 @@ const findParentGroup = (pathname: string) => {
   return null
 }
 
+const ICONE_TIPO: Record<TipoResultado, any> = {
+  tela: LayoutGrid,
+  pagina: FileText,
+  paciente: User,
+  produto: Package,
+}
+
 export function AppHeader() {
   const timeString = useClock()
   const location = useLocation()
@@ -95,6 +124,12 @@ export function AppHeader() {
   const { hasPermission } = useAuth()
   const [calculadoraOpen, setCalculadoraOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+
+  // termo digitado + resultados do banco (menu é síncrono, banco é assíncrono)
+  const [termo, setTermo] = useState('')
+  const [doBanco, setDoBanco] = useState<ResultadoBusca[]>([])
+  const [buscandoBanco, setBuscandoBanco] = useState(false)
+  const pedidoRef = useRef(0)
 
   /** Itens navegáveis do menu, já filtrados por permissão */
   const searchableItems = useMemo(() => {
@@ -127,6 +162,33 @@ export function AppHeader() {
     return items
   }, [hasPermission])
 
+  // menu + páginas internas: instantâneo, a cada tecla
+  const doMenu = useMemo(
+    () => buscarNoMenu(termo, searchableItems, (p) => (p ? hasPermission(p) : true)),
+    [termo, searchableItems, hasPermission],
+  )
+
+  // pacientes e produtos: com atraso curto, para não consultar a cada tecla
+  useEffect(() => {
+    if (!paletteOpen) return
+    const limpo = normalizar(termo)
+    if (limpo.length < 2) {
+      setDoBanco([])
+      return
+    }
+    const meu = ++pedidoRef.current
+    setBuscandoBanco(true)
+    const t = setTimeout(async () => {
+      const r = await buscarNoBanco(termo, (p) => (p ? hasPermission(p) : true))
+      if (meu === pedidoRef.current) {
+        setDoBanco(r)
+        setBuscandoBanco(false)
+      }
+    }, 280)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termo, paletteOpen])
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key?.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
@@ -138,27 +200,53 @@ export function AppHeader() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
+  // ao fechar, limpa para a próxima busca começar do zero
+  useEffect(() => {
+    if (!paletteOpen) {
+      setTermo('')
+      setDoBanco([])
+      setBuscandoBanco(false)
+    }
+  }, [paletteOpen])
+
   const segments = location.pathname.split('/').filter(Boolean)
   const currentTitle =
     EXTRA_ROUTE_TITLES[location.pathname] ||
-    (segments.length ? prettifySegment(segments[segments.length - 1]) : 'Dashboard')
+    (segments.length ? prettifySegment(segments[segments.length - 1]) : 'Painel')
   const parentGroup = findParentGroup(location.pathname)
   const groupTitle = parentGroup || (segments.length ? prettifySegment(segments[0]) : null)
+
+  const abrir = (url: string) => {
+    navigate(url)
+    setPaletteOpen(false)
+  }
+
+  const grupos = useMemo(() => {
+    const todos = [...doMenu, ...doBanco]
+    const porGrupo: Record<string, ResultadoBusca[]> = {}
+    for (const r of todos) (porGrupo[r.grupo] = porGrupo[r.grupo] || []).push(r)
+    return porGrupo
+  }, [doMenu, doBanco])
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-card/85 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-card/70 md:h-16 md:px-5">
       <SidebarTrigger
         className="size-9 shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-        aria-label="Alternar menu lateral"
+        aria-label="Abrir menu lateral"
       />
 
       <div className="flex min-w-0 flex-1 items-center">
         <nav aria-label="Trilha de navegação" className="min-w-0">
           <ol className="flex min-w-0 items-center gap-1.5 text-[13px]">
-            <li className="hidden shrink-0 sm:block">
+            {/* INÍCIO sempre disponível: com o menu recolhido, é a saída para a
+                página mestre. */}
+            <li className="shrink-0">
               <Link
                 to="/"
-                className="font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className={cn(
+                  'font-medium transition-colors hover:text-foreground',
+                  location.pathname === '/' ? 'text-foreground' : 'text-muted-foreground',
+                )}
               >
                 Início
               </Link>
@@ -201,10 +289,10 @@ export function AppHeader() {
           variant="outline"
           onClick={() => setPaletteOpen(true)}
           className="hidden h-9 w-56 justify-start gap-2 px-3 text-[13px] font-normal text-muted-foreground lg:flex xl:w-64"
-          aria-label="Buscar módulos do sistema"
+          aria-label="Buscar no sistema"
         >
           <Search className="size-4 shrink-0 opacity-60" />
-          <span className="truncate">Buscar módulos…</span>
+          <span className="truncate">Buscar no sistema…</span>
           <kbd className="ml-auto hidden shrink-0 items-center gap-0.5 rounded border border-border/80 bg-muted px-1.5 py-0.5 font-sans text-[10px] font-semibold text-muted-foreground xl:inline-flex">
             Ctrl K
           </kbd>
@@ -216,7 +304,7 @@ export function AppHeader() {
           size="icon"
           onClick={() => setPaletteOpen(true)}
           className="size-9 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
-          aria-label="Buscar módulos do sistema"
+          aria-label="Buscar no sistema"
         >
           <Search className="size-4" />
         </Button>
@@ -241,51 +329,63 @@ export function AppHeader() {
       </div>
 
       <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen}>
-        <CommandInput placeholder="Buscar módulo, tela ou recurso…" />
-        <CommandList className="max-h-[min(60vh,420px)]">
-          <CommandEmpty>Nenhum módulo encontrado.</CommandEmpty>
-          {Object.entries(
-            searchableItems.reduce<Record<string, typeof searchableItems>>((acc, item) => {
-              acc[item.group] = acc[item.group] || []
-              acc[item.group].push(item)
-              return acc
-            }, {}),
-          ).map(([group, items]) => (
-            <CommandGroup key={group} heading={group}>
-              {items.map((item) => {
-                const Icon = item.icon
+        <CommandInput
+          placeholder="Buscar tela, página, paciente ou produto…"
+          value={termo}
+          onValueChange={setTermo}
+        />
+        <CommandList className="max-h-[min(60vh,440px)]">
+          <CommandEmpty>
+            {buscandoBanco ? 'Buscando…' : 'Nada encontrado com esse termo.'}
+          </CommandEmpty>
+
+          {Object.entries(grupos).map(([grupo, itens]) => (
+            <CommandGroup key={grupo} heading={grupo}>
+              {itens.map((item) => {
+                const Icone = ICONE_TIPO[item.tipo] || CornerDownLeft
                 const isActive = location.pathname === item.url
                 return (
                   <CommandItem
-                    key={`${group}-${item.url}`}
-                    value={`${item.title} ${group}`}
-                    onSelect={() => {
-                      navigate(item.url)
-                      setPaletteOpen(false)
-                    }}
+                    key={item.id}
+                    value={`${item.titulo} ${grupo} ${item.id}`}
+                    onSelect={() => abrir(item.url)}
                     className={cn(
                       'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2',
                       isActive && 'bg-accent/70',
                     )}
                   >
-                    {Icon ? (
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
-                    ) : (
-                      <CornerDownLeft className="size-4 shrink-0 text-muted-foreground" />
-                    )}
-                    <span className="text-[13px] font-medium">{item.title}</span>
-                    {isActive && (
-                      <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        atual
+                    <Icone className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate text-[13px] font-medium">{item.titulo}</span>
+                    {item.detalhe && (
+                      <span className="truncate text-[11px] text-muted-foreground">
+                        {item.detalhe}
                       </span>
                     )}
+                    <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {ROTULO_TIPO[item.tipo]}
+                    </span>
                   </CommandItem>
                 )
               })}
             </CommandGroup>
           ))}
+
+          {buscandoBanco && (
+            <div className="flex items-center gap-2 px-3 py-2 text-[11.5px] text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" /> procurando em pacientes e estoque…
+            </div>
+          )}
         </CommandList>
       </CommandDialog>
     </header>
   )
+}
+
+/** Mesma normalização da busca do banco (sem acento, minúsculo). */
+function normalizar(s: string): string {
+  return (s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
 }

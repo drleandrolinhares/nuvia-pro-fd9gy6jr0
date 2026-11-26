@@ -17,6 +17,15 @@ import {
   Clock,
   Users,
   ShieldCheck,
+  Activity,
+  Briefcase,
+  CalendarDays,
+  FileText,
+  Handshake,
+  Landmark,
+  Wrench,
+  GraduationCap,
+  CircleDollarSign,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -153,8 +162,94 @@ function EmptyState({ icon: Icon, label }: { icon: ElementType; label: string })
   )
 }
 
+/**
+ * ACESSOS RÁPIDOS da página inicial.
+ *
+ * Ordem = frequência de uso no dia a dia da clínica, não a ordem do menu.
+ * Cada card diz em uma linha o que a pessoa ganha clicando — é o que faz a
+ * página inicial funcionar como índice (padrão Clinicorp, pedido em 26/11).
+ */
+const ACESSOS_RAPIDOS: {
+  titulo: string
+  descricao: string
+  url: string
+  icon: any
+  permission?: string[]
+}[] = [
+  {
+    titulo: 'Agenda',
+    descricao: 'Pacientes, agenda do dia e confirmações',
+    url: '/comercial/pacientes',
+    icon: CalendarDays,
+    permission: ['Acessar Pacientes'],
+  },
+  {
+    titulo: 'Funil de vendas',
+    descricao: 'Leads, negociação e conversão',
+    url: '/comercial/funil',
+    icon: Handshake,
+    permission: ['Acessar Funil de Vendas'],
+  },
+  {
+    titulo: 'Vendas',
+    descricao: 'Resultado comercial e performance CRC',
+    url: '/comercial/vendas',
+    icon: Briefcase,
+    permission: ['Acessar Gestão de Vendas'],
+  },
+  {
+    titulo: 'Gestão fiscal',
+    descricao: 'Nota emitida x venda do Clinicorp',
+    url: '/financeiro/fiscal',
+    icon: Landmark,
+    permission: ['Acessar Gestão Fiscal'],
+  },
+  {
+    titulo: 'Inadimplência',
+    descricao: 'Quem deve, quanto e há quanto tempo',
+    url: '/financeiro/inadimplencia',
+    icon: CircleDollarSign,
+    permission: ['Ver Inadimplencia'],
+  },
+  {
+    titulo: 'Estoque',
+    descricao: 'Itens em falta, entradas e saídas',
+    url: '/estoque',
+    icon: Package,
+    permission: ['Acessar Estoque'],
+  },
+  {
+    titulo: 'Pedidos de material',
+    descricao: 'Solicitações da equipe e compras',
+    url: '/operacional/pedidos',
+    icon: CheckCircle2,
+    permission: ['Acessar Pedidos'],
+  },
+  {
+    titulo: 'Ficha de evolução',
+    descricao: 'Execução dos tratamentos (FET)',
+    url: '/operacional/fet',
+    icon: FileText,
+    permission: ['Acessar FET'],
+  },
+  {
+    titulo: 'Manutenções',
+    descricao: 'Equipamentos e preventivas',
+    url: '/administrativo/manutencoes',
+    icon: Wrench,
+    permission: ['Acessar Manutenções'],
+  },
+  {
+    titulo: 'Pessoas',
+    descricao: 'Ponto, treinamentos e comunicados',
+    url: '/intranet/performance',
+    icon: GraduationCap,
+    permission: ['Acessar Performance'],
+  },
+]
+
 const Index = () => {
-  const { user, profile, isAdmin } = useAuth()
+  const { user, profile, isAdmin, hasPermission } = useAuth()
   const { toast } = useToast()
   const [produtos, setProdutos] = useState<Produto[]>([])
   const [loadingMeta, setLoadingMeta] = useState(true)
@@ -394,6 +489,46 @@ const Index = () => {
           {format(new Date(), "EEEE, dd 'de' MMMM")}
         </Badge>
       </div>
+
+      {/* ACESSOS RÁPIDOS — página mestre (padrão Clinicorp).
+          O Leandro pediu (26/11/2026) uma página inicial que leve aos assuntos,
+          não só que mostre números: quem abre o sistema de manhã quer saber
+          PARA ONDE IR. Os KPIs continuam logo abaixo — nada foi removido. */}
+      <section aria-labelledby="acessos-rapidos">
+        <div className="mb-2 flex items-center gap-2">
+          <h2
+            id="acessos-rapidos"
+            className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground"
+          >
+            Acessos rápidos
+          </h2>
+          <div className="h-px flex-1 bg-border/70" />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {ACESSOS_RAPIDOS.filter((a) => !a.permission || hasPermission(a.permission)).map((a) => {
+            const Icone = a.icon
+            return (
+              <Link
+                key={a.url}
+                to={a.url}
+                className="group flex items-start gap-2.5 rounded-xl border border-border bg-card p-3 transition-colors hover:border-border-strong hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <Icone className="size-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[12.5px] font-semibold leading-tight text-foreground">
+                    {a.titulo}
+                  </span>
+                  <span className="mt-0.5 block text-[10.5px] leading-snug text-muted-foreground">
+                    {a.descricao}
+                  </span>
+                </span>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
 
       {/* Meta de faturamento */}
       <Card>

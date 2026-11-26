@@ -364,7 +364,7 @@ export function AppSidebar() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, profile, signOut, isAdmin, hasPermission } = useAuth()
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile, setOpen, open } = useSidebar()
 
   const [badges, setBadges] = useState({
     pedidos: 0,
@@ -601,8 +601,16 @@ export function AppSidebar() {
     navigate('/')
   }
 
-  const closeMobile = () => {
+  /**
+   * Fecha o menu depois de escolher uma página.
+   *
+   * Pedido do Leandro (26/11/2026), no padrão do Clinicorp: escolheu, o menu
+   * recolhe e a página ocupa a tela inteira. No celular fecha a gaveta; no
+   * desktop recolhe para a trilha de ícones (o botão dos 3 tracinhos reabre).
+   */
+  const fecharMenu = () => {
     if (isMobile) setOpenMobile(false)
+    else setOpen(false)
   }
 
   const displayName =
@@ -627,7 +635,7 @@ export function AppSidebar() {
       <SidebarHeader className="px-3 py-3">
         <Link
           to="/"
-          onClick={closeMobile}
+          onClick={fecharMenu}
           className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 outline-none transition-colors hover:bg-sidebar-accent/70 focus-visible:ring-2 focus-visible:ring-sidebar-ring/40"
         >
           <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary">
@@ -669,7 +677,7 @@ export function AppSidebar() {
                         'data-[active=true]:bg-secondary/15 data-[active=true]:font-semibold data-[active=true]:text-foreground',
                       )}
                     >
-                      <Link to={group.url} onClick={closeMobile}>
+                      <Link to={group.url} onClick={fecharMenu}>
                         {Icon && (
                           <Icon
                             className={cn(
@@ -776,7 +784,7 @@ export function AppSidebar() {
                                             isActive={location.pathname === sub.url}
                                             className="h-7 rounded-md text-[12px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground data-[active=true]:bg-secondary/15 data-[active=true]:font-semibold data-[active=true]:text-foreground"
                                           >
-                                            <Link to={sub.url} onClick={closeMobile}>
+                                            <Link to={sub.url} onClick={fecharMenu}>
                                               <span className="truncate">{sub.title}</span>
                                             </Link>
                                           </SidebarMenuSubButton>
@@ -802,7 +810,7 @@ export function AppSidebar() {
                                   'data-[active=true]:bg-secondary/15 data-[active=true]:font-semibold data-[active=true]:text-foreground',
                                 )}
                               >
-                                <Link to={item.url} onClick={closeMobile}>
+                                <Link to={item.url} onClick={fecharMenu}>
                                   {ItemIcon && (
                                     <ItemIcon
                                       className={cn(
