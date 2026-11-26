@@ -68,7 +68,7 @@ import { cn } from '@/lib/utils'
 
 export const navData = [
   {
-    title: 'DASHBOARD',
+    title: 'PAINEL',
     url: '/',
     icon: LayoutDashboard,
     isDirectLink: true,
@@ -82,50 +82,27 @@ export const navData = [
     permission: ['Acessar Chat'],
   },
   {
-    title: 'INTRANET',
-    icon: Users,
-    items: [
-      {
-        title: 'PERFORMANCE',
-        url: '/intranet/performance',
-        icon: BarChart3,
-        permission: ['Acessar Performance'],
-      },
-      {
-        title: 'ONBOARDING',
-        url: '/intranet/onboarding',
-        icon: UserPlus,
-        permission: ['Acessar Onboarding'],
-      },
-      {
-        title: 'TREINAMENTOS',
-        url: '/intranet/treinamentos',
-        icon: GraduationCap,
-        permission: ['Acessar Treinamentos'],
-      },
-    ],
-  },
-  {
-    title: 'OPERACIONAL',
+    // O paciente e o atendimento: quem entra aqui é para ver/tratar alguém.
+    title: 'CLÍNICA',
     icon: Activity,
     items: [
       {
-        title: 'COMUNICADOS',
-        url: '/operacional/comunicados',
-        icon: Bell,
-        permission: ['Acessar Comunicados'],
+        title: 'PACIENTES',
+        url: '/comercial/pacientes',
+        icon: Users,
+        permission: ['Acessar Pacientes'],
       },
       {
-        title: 'SAC',
-        url: '/operacional/sac',
-        icon: MessageSquare,
-        permission: ['Acessar SAC'],
+        title: 'PRO AGENDA',
+        url: '/diretrizes/pro-agenda',
+        icon: FileText,
+        permission: ['Acessar Pro Agenda'],
       },
       {
-        title: 'LABORATÓRIOS',
-        url: '/operacional/laboratorios',
-        icon: FlaskConical,
-        permission: ['Acessar Laboratórios', 'Acessar Gestão de Terceiros'],
+        title: 'FICHA DE EVOLUÇÃO (FET)',
+        url: '/operacional/fet',
+        icon: FileText,
+        permission: ['Acessar FET'],
       },
       {
         title: 'INVISALIGN',
@@ -134,22 +111,10 @@ export const navData = [
         permission: ['Acessar Gestão de Terceiros', 'Acessar Laboratórios'],
       },
       {
-        title: 'PARCEIROS',
-        url: '/operacional/parceiros',
-        icon: ClipboardList,
-        permission: ['Acessar Gestão de Terceiros'],
-      },
-      {
-        title: 'PEDIDOS',
-        url: '/operacional/pedidos',
-        icon: Package,
-        permission: ['Acessar Pedidos'],
-      },
-      {
-        title: 'FET',
-        url: '/operacional/fet',
-        icon: FileText,
-        permission: ['Acessar FET'],
+        title: 'SAC',
+        url: '/operacional/sac',
+        icon: MessageSquare,
+        permission: ['Acessar SAC'],
       },
       {
         title: 'ROTINA DIÁRIA',
@@ -157,9 +122,16 @@ export const navData = [
         icon: Clock,
         permission: ['Acessar Rotina Diária'],
       },
+      {
+        title: 'ROTEIROS',
+        url: '/diretrizes/roteiros',
+        icon: MapIcon,
+        permission: ['Acessar Roteiros'],
+      },
     ],
   },
   {
+    // Captar e vender: do primeiro contato ao preço.
     title: 'COMERCIAL',
     icon: Briefcase,
     items: [
@@ -170,7 +142,13 @@ export const navData = [
         permission: ['Acessar Funil de Vendas'],
       },
       {
-        title: 'GESTÃO DE VENDAS',
+        title: 'NEGOCIAÇÃO',
+        url: '/comercial/negociacao',
+        icon: Handshake,
+        permission: ['Acessar Negociações'],
+      },
+      {
+        title: 'VENDAS',
         url: '/comercial/vendas',
         icon: FileBarChart,
         permission: ['Acessar Gestão de Vendas'],
@@ -188,20 +166,15 @@ export const navData = [
         permission: ['Acessar Controle de Comissões'],
       },
       {
-        title: 'NEGOCIAÇÃO',
-        url: '/comercial/negociacao',
-        icon: Handshake,
-        permission: ['Acessar Negociações'],
-      },
-      {
-        title: 'PACIENTES',
-        url: '/comercial/pacientes',
-        icon: Users,
-        permission: ['Acessar Pacientes'],
+        title: 'PRECIFICAÇÃO',
+        url: '/administrativo/precificacao',
+        icon: Calculator,
+        permission: ['Acessar Precificação'],
       },
     ],
   },
   {
+    // O dinheiro: o que entrou, o que não entrou e o que foi emitido.
     title: 'FINANCEIRO',
     icon: ShieldCheck,
     items: [
@@ -214,38 +187,68 @@ export const navData = [
         permission: ['Acessar Gestão Fiscal'],
       },
       {
-        // A tela que ANTES se chamava GESTÃO FISCAL: é o rateio das vendas
-        // entre as empresas (Vitali PJ 01 x Souza Filho PJ 02).
-        title: 'GESTÃO DE VENDAS',
-        url: '/financeiro/vendas-pj',
-        icon: FileBarChart,
-        permission: ['Acessar Gestão de Vendas PJ'],
-      },
-      {
-        // Painel migrado do projeto 73551: mesmo login e mesmo endereço do
-        // NUVIA PRO. Quem entra decide a permissão "Ver Inadimplencia".
         title: 'INADIMPLÊNCIA',
         url: '/financeiro/inadimplencia',
         icon: CircleDollarSign,
         permission: ['Ver Inadimplencia'],
       },
       {
+        // Rateio das vendas entre Vitali (PJ 01) e Souza Filho (PJ 02).
+        // Antes se chamava "Gestão de Vendas" aqui e no Comercial — dois
+        // itens com o mesmo nome em grupos diferentes.
+        title: 'RATEIO ENTRE EMPRESAS',
+        url: '/financeiro/vendas-pj',
+        icon: FileBarChart,
+        permission: ['Acessar Gestão de Vendas PJ'],
+      },
+      {
+        title: 'DESCONTOS POR PRAZO',
+        url: '/configuracoes/descontos',
+        icon: Calculator,
+        permission: ['Acessar Descontos'],
+      },
+      {
+        title: 'ENTRADA E FAIXAS',
+        url: '/configuracoes/faixas',
+        icon: SlidersHorizontal,
+        permission: ['Acessar Faixas'],
+      },
+    ],
+  },
+  {
+    // Comprar, guardar, manter: a prateleira e o que a abastece.
+    title: 'OPERAÇÕES',
+    icon: Package,
+    items: [
+      {
         title: 'ESTOQUE',
         url: '/estoque',
         icon: Package,
         permission: ['Acessar Estoque'],
       },
-    ],
-  },
-  {
-    title: 'ADMINISTRATIVO',
-    icon: FileText,
-    items: [
       {
-        title: 'PRECIFICAÇÃO',
-        url: '/administrativo/precificacao',
-        icon: Calculator,
-        permission: ['Acessar Precificação'],
+        title: 'PEDIDOS',
+        url: '/operacional/pedidos',
+        icon: ClipboardList,
+        permission: ['Acessar Pedidos'],
+      },
+      {
+        title: 'FORNECEDORES',
+        url: '/fornecedores',
+        icon: Truck,
+        permission: ['Acessar Fornecedores'],
+      },
+      {
+        title: 'LABORATÓRIOS',
+        url: '/operacional/laboratorios',
+        icon: FlaskConical,
+        permission: ['Acessar Laboratórios', 'Acessar Gestão de Terceiros'],
+      },
+      {
+        title: 'PARCEIROS',
+        url: '/operacional/parceiros',
+        icon: Handshake,
+        permission: ['Acessar Gestão de Terceiros'],
       },
       {
         title: 'MANUTENÇÕES',
@@ -253,33 +256,47 @@ export const navData = [
         icon: Wrench,
         permission: ['Acessar Manutenções'],
       },
+    ],
+  },
+  {
+    // A equipe: ponto, desenvolvimento e comunicação interna.
+    title: 'PESSOAS',
+    icon: Users,
+    items: [
       {
         title: 'CONTROLE DE PONTO',
         url: '/administrativo/ponto',
         icon: Fingerprint,
         permission: ['Acessar Controle de Ponto'],
       },
+      {
+        title: 'PERFORMANCE DA EQUIPE',
+        url: '/intranet/performance',
+        icon: BarChart3,
+        permission: ['Acessar Performance'],
+      },
+      {
+        title: 'ONBOARDING',
+        url: '/intranet/onboarding',
+        icon: UserPlus,
+        permission: ['Acessar Onboarding'],
+      },
+      {
+        title: 'TREINAMENTOS',
+        url: '/intranet/treinamentos',
+        icon: GraduationCap,
+        permission: ['Acessar Treinamentos'],
+      },
+      {
+        title: 'COMUNICADOS',
+        url: '/operacional/comunicados',
+        icon: Bell,
+        permission: ['Acessar Comunicados'],
+      },
     ],
   },
   {
-    title: 'DIRETRIZES',
-    icon: BookOpen,
-    items: [
-      {
-        title: 'PRO AGENDA',
-        url: '/diretrizes/pro-agenda',
-        icon: FileText,
-        permission: ['Acessar Pro Agenda'],
-      },
-      {
-        title: 'ROTEIROS',
-        url: '/diretrizes/roteiros',
-        icon: MapIcon,
-        permission: ['Acessar Roteiros'],
-      },
-    ],
-  },
-  {
+    // O sistema em si: parágrafos, acessos e cadastros de apoio.
     title: 'CONFIGURAÇÕES',
     icon: Shield,
     items: [
@@ -290,28 +307,40 @@ export const navData = [
         permission: ['Acessar Parâmetros Gerais'],
       },
       {
-        title: 'USUÁRIOS',
+        title: 'USUÁRIOS E PERMISSÕES',
         url: '/usuarios',
         icon: Users,
         permission: ['Acessar Usuários'],
       },
       {
-        title: 'FORNECEDORES',
-        url: '/fornecedores',
-        icon: Truck,
-        permission: ['Acessar Fornecedores'],
+        title: 'CADASTROS BÁSICOS',
+        url: '/admin/cadastros',
+        icon: ClipboardList,
+        permission: ['Acessar Cadastros Básicos'],
       },
       {
-        title: 'ROTINA',
-        url: '/configuracoes/rotinas',
-        icon: ListTodo,
-        permission: ['Acessar Configurações de Rotinas'],
+        title: 'REGISTRO DE USUÁRIOS',
+        url: '/admin/registro',
+        icon: UserPlus,
+        permission: ['Acessar Registro de Usuários'],
+      },
+      {
+        title: 'CONTROLE DE ACESSO',
+        url: '/configuracoes/acesso',
+        icon: ShieldCheck,
+        permission: ['Acessar Controle de Acesso'],
       },
       {
         title: 'SMART LOCK',
         url: '/configuracoes/smart-lock',
         icon: Lock,
         permission: ['Acessar Smart Lock'],
+      },
+      {
+        title: 'ROTINAS AUTOMÁTICAS',
+        url: '/configuracoes/rotinas',
+        icon: ListTodo,
+        permission: ['Acessar Configurações de Rotinas'],
       },
     ],
   },
