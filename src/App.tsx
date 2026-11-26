@@ -23,6 +23,8 @@ const Index = carregar(() => import('./pages/Index'))
 const Estoque = carregar(() => import('./pages/Estoque'))
 const Configuracoes = carregar(() => import('./pages/Configuracoes'))
 const Usuarios = carregar(() => import('./pages/Usuarios'))
+const Inadimplencia = carregar(() => import('./pages/financeiro/Inadimplencia'))
+const InadimplenciaAgenda = carregar(() => import('./pages/financeiro/InadimplenciaAgenda'))
 const Fornecedores = carregar(() => import('./pages/Fornecedores'))
 const Perfil = carregar(() => import('./pages/Perfil'))
 const CadastrosBasicos = carregar(() => import('./pages/admin/CadastrosBasicos'))
@@ -46,11 +48,15 @@ const Onboarding = carregar(() => import('./pages/intranet/Onboarding'))
 const Treinamentos = carregar(() => import('./pages/intranet/Treinamentos'))
 const Negociacao = carregar(() => import('./pages/comercial/Negociacao'))
 const Vendas = carregar(() => import('./pages/comercial/Vendas'))
+const CrcPerformance = carregar(() => import('./pages/comercial/CrcPerformance'))
 const FunilVendas = carregar(() => import('./pages/comercial/FunilVendas'))
 const Pacientes = carregar(() => import('./pages/comercial/Pacientes'))
 const ControleComissoes = carregar(() => import('./pages/comercial/ControleComissoes'))
 const Precificacao = carregar(() => import('./pages/administrativo/Precificacao'))
+const Manutencoes = carregar(() => import('./pages/administrativo/Manutencoes'))
+const ControlePonto = carregar(() => import('./pages/administrativo/ControlePonto'))
 const GestaoFiscal = carregar(() => import('./pages/financeiro/GestaoFiscal'))
+const FiscalNfse = carregar(() => import('./pages/financeiro/FiscalNfse'))
 const NotFound = carregar(() => import('./pages/NotFound'))
 const Login = carregar(() => import('./pages/Login'))
 const RecuperarSenha = carregar(() => import('./pages/RecuperarSenha'))
@@ -59,6 +65,9 @@ const RecadastrarSenha = carregar(() => import('./pages/RecadastrarSenha'))
 const Chat = carregar(() => import('./pages/Chat'))
 const SmartLock = carregar(() => import('./pages/configuracoes/SmartLock'))
 const ControleAcesso = carregar(() => import('./pages/configuracoes/ControleAcesso'))
+const FluxoCaixa = carregar(() => import('./pages/financeiro/FluxoCaixa'))
+const FluxoCredores = carregar(() => import('./pages/financeiro/FluxoCredores'))
+const ExecucaoTratamentos = carregar(() => import('./pages/clinica/ExecucaoTratamentos'))
 
 const getFirstAvailableRoute = (hasPermission: (p: string | string[]) => boolean) => {
   for (const group of navData) {
@@ -443,6 +452,22 @@ const AppRoutes = () => {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/financeiro/inadimplencia"
+            element={
+              <ProtectedRoute allowedPermissions={['Ver Inadimplencia']}>
+                <Inadimplencia />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/financeiro/inadimplencia/agenda"
+            element={
+              <ProtectedRoute allowedPermissions={['Ver Inadimplencia']}>
+                <InadimplenciaAgenda />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/colaboradores" element={<Navigate to="/usuarios" replace />} />
           <Route
             path="/usuarios"
@@ -655,10 +680,34 @@ const AppRoutes = () => {
             }
           />
           <Route
+            path="/comercial/crc"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
+                <CrcPerformance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/comercial/negociacao"
             element={
               <ProtectedRoute allowedPermissions={['Acessar Negociações']}>
                 <Negociacao />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/administrativo/manutencoes"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Manutenções']}>
+                <Manutencoes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/administrativo/ponto"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Controle de Ponto']}>
+                <ControlePonto />
               </ProtectedRoute>
             }
           />
@@ -678,11 +727,49 @@ const AppRoutes = () => {
               </ProtectedRoute>
             }
           />
+          {/* GESTÃO FISCAL (novo): auditoria NFS-e prefeitura x Clinicorp na
+            integra, portada do sistema separado Skip 73899. */}
           <Route
             path="/financeiro/fiscal"
             element={
               <ProtectedRoute allowedPermissions={['Acessar Gestão Fiscal']}>
+                <FiscalNfse />
+              </ProtectedRoute>
+            }
+          />
+          {/* GESTÃO DE VENDAS: a tela que antes se chamava "Gestão fiscal" —
+            rateio das vendas entre Vitali (PJ 01) e Souza Filho (PJ 02). */}
+          <Route
+            path="/financeiro/vendas-pj"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas PJ']}>
                 <GestaoFiscal />
+              </ProtectedRoute>
+            }
+          />
+          {/* EXECUÇÃO DE TRATAMENTOS — era o projeto separado Skip 73808. */}
+          <Route
+            path="/clinica/execucao"
+            element={
+              <ProtectedRoute allowedPermissions={['Ver Execucao de Tratamentos']}>
+                <ExecucaoTratamentos />
+              </ProtectedRoute>
+            }
+          />
+          {/* FLUXO DE CAIXA — era o projeto separado Skip 74164. */}
+          <Route
+            path="/financeiro/fluxo-caixa"
+            element={
+              <ProtectedRoute allowedPermissions={['Ver Fluxo de Caixa']}>
+                <FluxoCaixa />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/financeiro/fluxo-caixa/credores"
+            element={
+              <ProtectedRoute allowedPermissions={['Ver Fluxo de Caixa']}>
+                <FluxoCredores />
               </ProtectedRoute>
             }
           />
