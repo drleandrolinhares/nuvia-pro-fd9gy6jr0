@@ -232,10 +232,10 @@ export async function estadoConexao(): Promise<{
   }
 }
 
-/** Grava a credencial do Genyo (vai para tabela sem política de leitura). */
+/** Grava a chave de API do Genyo (tabela sem política de leitura). */
 export async function salvarCredencial(usuario: string, senha: string): Promise<void> {
   const { data, error } = await supabase.functions.invoke('ponto-credencial', {
-    body: { usuario, senha },
+    body: { usuario: 'api-key', senha },
   })
   if (error) throw new Error((data as any)?.error || error.message)
   if ((data as any)?.error) throw new Error((data as any).error)

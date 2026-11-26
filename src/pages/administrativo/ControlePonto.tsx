@@ -283,14 +283,14 @@ export default function ControlePonto() {
 
   /* -------------------------------------------------------- salvar conexão */
   const gravarConexao = async () => {
-    if (!usuario.trim() || !senha) {
-      toast({ title: 'Informe usuário e senha do Genyo', variant: 'destructive' })
+    if (!senha.trim()) {
+      toast({ title: 'Cole a chave de API do Genyo', variant: 'destructive' })
       return
     }
     setSalvandoConexao(true)
     try {
-      await salvarCredencial(usuario.trim(), senha)
-      toast({ title: 'Conexão salva', description: 'Clique em Atualizar para buscar os dados.' })
+      await salvarCredencial('api-key', senha.trim())
+      toast({ title: 'Chave salva', description: 'Clique em Atualizar para buscar os dados.' })
       setModalConexao(false)
       setSenha('')
       await carregar()
@@ -407,21 +407,29 @@ export default function ControlePonto() {
             <Plug className="mt-0.5 size-5 shrink-0 text-amber-700" />
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold text-amber-900">
-                Para os dados aparecerem, importe o arquivo de ponto do Genyo
+                Falta a chave de API do Genyo para os dados aparecerem
               </p>
               <p className="mt-1 text-[12px] leading-relaxed text-amber-800">
-                No Genyo: <b>Histórico → Pontos → Exportar AFD, AFDT e ACJEF</b>. Escolha o mês e
-                clique em <b>Importar arquivo</b> aqui. O AFD é o formato mais direto.
+                Cole a chave em <b>Conexão</b> (31 caracteres, em Genyo → Configurações → Sistema →
+                API de integração). Depois disso o botão <b>Atualizar</b> busca tudo sozinho.
               </p>
-              <Button
-                size="sm"
-                className="mt-2"
-                disabled={!podeAtualizar || atualizando}
-                onClick={() => document.getElementById('ponto-arquivo')?.click()}
-              >
-                <Upload className="mr-2 size-3.5" />
-                Escolher arquivo
-              </Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {podeGerenciar && (
+                  <Button size="sm" onClick={() => setModalConexao(true)}>
+                    <Plug className="mr-2 size-3.5" />
+                    Conectar agora
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!podeAtualizar || atualizando}
+                  onClick={() => document.getElementById('ponto-arquivo')?.click()}
+                >
+                  <Upload className="mr-2 size-3.5" />
+                  Importar arquivo
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -974,36 +982,29 @@ export default function ControlePonto() {
       <Dialog open={modalConexao} onOpenChange={setModalConexao}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Conexão com o Genyo</DialogTitle>
+            <DialogTitle>Conexão com o Genyo (API oficial)</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-[12px] leading-relaxed text-muted-foreground">
-              A senha fica guardada no banco e nunca volta para a tela. É ela que permite o botão{' '}
-              <b>Atualizar</b> funcionar sem ninguém digitar nada.
+              A chave fica guardada no banco e nunca volta para a tela. É ela que permite o botão{' '}
+              <b>Atualizar</b> buscar tudo sozinho, sem ninguém digitar nada.
+            </p>
+            <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              No Genyo: <b>Configurações → Sistema</b>, ao final da página, em{' '}
+              <b>API de integração</b>. Copie a chave de 32 caracteres.
             </p>
             <div>
-              <Label className="text-[12px]">E-mail do gestor no Genyo</Label>
+              <Label className="text-[12px]">Chave de API do Genyo</Label>
               <Input
-                value={usuario}
-                onChange={(e) => setUsuario(e.target.value)}
-                placeholder="seu.email@clinica.com"
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <Label className="text-[12px]">Senha</Label>
-              <Input
-                type="password"
                 value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="new-password"
+                onChange={(e) => setSenha(e.target.value.trim())}
+                placeholder="cole a chave de 32 caracteres"
+                autoComplete="off"
               />
             </div>
             {conexao?.configurada && (
               <p className="text-[11px] text-muted-foreground">
-                Já existe uma conexão salva para {conexao.usuario}. Preencha de novo só se quiser
-                trocar.
+                Já existe uma chave salva. Preencha de novo só se quiser trocar.
               </p>
             )}
             {conexao?.ultimoErro && (
