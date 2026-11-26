@@ -683,7 +683,7 @@ export default function Chat() {
               <p className="truncate text-[13px] font-bold text-white">Nuvia Odontologia</p>
               <p className="flex items-center gap-1.5 text-[10.5px] text-white/50">
                 <Circle className="size-2 fill-emerald-400 text-emerald-400" />
-                {usuariosOnline.filter((u) => u.online).length} de {usuariosOnline.length} online
+                {semEu.filter((u) => u.online).length} de {semEu.length} online
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -782,7 +782,7 @@ export default function Chat() {
                         <span className="relative shrink-0">
                           <span
                             className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
-                            style={estiloAvatar(corDoAutor(u.cor, u.nome))}
+                            style={estiloAvatar(OUTROS_COR)}
                           >
                             {iniciais(u.nome)}
                           </span>
@@ -859,7 +859,7 @@ export default function Chat() {
                             <span className="relative shrink-0">
                               <span
                                 className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
-                                style={estiloAvatar(corDoAutor(u.cor, u.nome))}
+                                style={estiloAvatar(OUTROS_COR)}
                               >
                                 {iniciais(u.nome)}
                               </span>
@@ -913,7 +913,7 @@ export default function Chat() {
                     ) : (
                       <span
                         className="grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold"
-                        style={estiloAvatar(corDoAutor(c.cor, c.nome))}
+                        style={estiloAvatar(OUTROS_COR)}
                       >
                         {iniciais(c.nome)}
                       </span>
@@ -986,7 +986,7 @@ export default function Chat() {
                           ) : (
                             <span
                               className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
-                              style={estiloAvatar(corDoAutor(c.cor, c.nome))}
+                              style={estiloAvatar(OUTROS_COR)}
                             >
                               {iniciais(c.nome)}
                             </span>
@@ -1033,7 +1033,7 @@ export default function Chat() {
                       <span className="relative shrink-0">
                         <span
                           className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
-                          style={estiloAvatar(corDoAutor(c.cor, c.nome))}
+                          style={estiloAvatar(OUTROS_COR)}
                         >
                           {iniciais(c.nome)}
                         </span>
