@@ -179,8 +179,11 @@ const corDoAutor = (cor: number | null | undefined, nome?: string): Cor => {
  * laranja×violeta ficam a ΔE 132. Os dois fundos também foram separados
  * (ΔE 15,7) — antes eram indistinguíveis (ΔE 1,03).
  */
-const MINHA_COR: Cor = PALETA[1] // laranja #c2410c
-const OUTROS_COR: Cor = PALETA[10] // violeta #6d28d9
+/* `solid` = `ink` de propósito: no esboço aprovado o avatar e o nome ficam na
+   MESMA cor exata. Se o avatar usasse o tom de preenchimento da paleta, ele
+   sairia um degrau mais claro que o nome e voltaria a "parecer outra cor". */
+const MINHA_COR: Cor = { ink: '#c2410c', solid: '#c2410c', soft: '#fff5ee' }
+const OUTROS_COR: Cor = { ink: '#6d28d9', solid: '#6d28d9', soft: '#ece7fd' }
 
 /** avatar: fundo na cor cheia, iniciais brancas */
 const estiloAvatar = (c: Cor) => ({ background: c.solid, color: '#ffffff' })
