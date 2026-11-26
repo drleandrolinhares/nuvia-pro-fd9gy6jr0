@@ -291,7 +291,7 @@ export default function Inadimplencia() {
               carimbo de quem/quando. */}
           <div className="flex flex-col items-end gap-1">
             <Button
-              variant={carimbo?.atualizado ? 'outline' : 'outline'}
+              variant="outline"
               size="sm"
               onClick={atualizarAgora}
               disabled={atualizando || !!carimbo?.atualizado}
