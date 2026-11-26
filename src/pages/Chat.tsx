@@ -899,7 +899,17 @@ export default function Chat() {
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-bold text-foreground">
+                  {/* Nome do cabeçalho na MESMA cor do avatar/ícone ao lado.
+                      Antes ficava em text-foreground (escuro) enquanto o avatar
+                      era colorido — duas cores para a mesma pessoa na mesma
+                      linha. Note que `corTextoDeNome` usa o array na mesma ordem
+                      do `corDe`, então os dois batem sempre. */}
+                  <p
+                    className={cn(
+                      'truncate text-[14px] font-bold',
+                      corTextoDeNome(conversaAtiva?.nome ?? ''),
+                    )}
+                  >
                     {conversaAtiva?.nome}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
