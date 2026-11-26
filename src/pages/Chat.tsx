@@ -108,19 +108,19 @@ const PALETA: Cor[] = [
   // 0 rosa
   { ink: '#be123c', solid: '#e11d48', soft: '#fff1f4' },
   // 1 laranja (é a cor do Leandro — ninguém mais usa)
-  { ink: '#c2410c', solid: '#ea580c', soft: '#fff5ee' },
-  // 2 âmbar (de verdade, não o ouro do remap)
-  { ink: '#a16207', solid: '#d97706', soft: '#fffaeb' },
+  { ink: '#c2410c', solid: '#c2410c', soft: '#fff5ee' },
+  // 2 âmbar de verdade — NÃO é o `amber` do Tailwind, que aqui é ouro/marrom
+  { ink: '#a16207', solid: '#b45309', soft: '#fffaeb' },
   // 3 verde-lima
-  { ink: '#4d7c0f', solid: '#65a30d', soft: '#f7fee7' },
+  { ink: '#4d7c0f', solid: '#4d7c0f', soft: '#f7fee7' },
   // 4 esmeralda
-  { ink: '#047857', solid: '#059669', soft: '#ecfdf5' },
+  { ink: '#047857', solid: '#047857', soft: '#ecfdf5' },
   // 5 teal
-  { ink: '#0f766e', solid: '#0d9488', soft: '#f0fdfa' },
+  { ink: '#0f766e', solid: '#0f766e', soft: '#f0fdfa' },
   // 6 ciano
-  { ink: '#0e7490', solid: '#0891b2', soft: '#ecfeff' },
+  { ink: '#0e7490', solid: '#0e7490', soft: '#ecfeff' },
   // 7 azul-céu
-  { ink: '#0369a1', solid: '#0284c7', soft: '#f0f9ff' },
+  { ink: '#0369a1', solid: '#0369a1', soft: '#f0f9ff' },
   // 8 azul
   { ink: '#1d4ed8', solid: '#2563eb', soft: '#eff6ff' },
   // 9 índigo
@@ -134,6 +134,10 @@ const PALETA: Cor[] = [
   // 13 oliva
   { ink: '#3f6212', solid: '#4d7c0f', soft: '#fbfde8' },
 ]
+
+/* Os `solid` acima foram escurecidos até TODOS passarem 4.5:1 com as iniciais
+   brancas por cima. Antes, laranja (3.56:1) e âmbar (3.19:1) reprovavam — as
+   letras do avatar ficavam lavadas justamente nas duas cores mais usadas. */
 
 /** cor pelo índice atribuído no banco (0..13) */
 const corPorIndice = (i: number | null | undefined): Cor => {
