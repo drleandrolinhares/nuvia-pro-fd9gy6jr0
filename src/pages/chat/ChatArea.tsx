@@ -14,6 +14,77 @@ const formatName = (fullName: string) => {
   return `${parts[0]} ${parts[1]}`
 }
 
+/**
+ * COR POR AUTOR — pedido do Leandro (26/11/2026):
+ * "luta pra saber que linha é de qual usuário". Antes, TUDO que não era meu
+ * saía no mesmo cinza: numa conversa de grupo (ou no modo auditoria, que mostra
+ * os dois lados) não havia como saber quem escreveu sem ler o nome.
+ *
+ * Cada pessoa recebe SEMPRE a mesma cor, derivada do id (hash simples): a cor
+ * não muda entre sessões, nem entre conversas. A bolha fica com fundo tingido,
+ * borda e nome na cor — assim a linha é identificada de relance.
+ *
+ * Meu próprio texto continua no âmbar do sistema (bolha cheia), como já era e
+ * como o Leandro conhece.
+ */
+const CORES_AUTOR = [
+  {
+    bolha: 'bg-sky-500/15',
+    borda: 'border-sky-400/70',
+    nome: 'text-sky-300',
+    avatar: 'bg-sky-600',
+  },
+  {
+    bolha: 'bg-violet-500/15',
+    borda: 'border-violet-400/70',
+    nome: 'text-violet-300',
+    avatar: 'bg-violet-600',
+  },
+  {
+    bolha: 'bg-emerald-500/15',
+    borda: 'border-emerald-400/70',
+    nome: 'text-emerald-300',
+    avatar: 'bg-emerald-600',
+  },
+  {
+    bolha: 'bg-rose-500/15',
+    borda: 'border-rose-400/70',
+    nome: 'text-rose-300',
+    avatar: 'bg-rose-600',
+  },
+  {
+    bolha: 'bg-cyan-500/15',
+    borda: 'border-cyan-400/70',
+    nome: 'text-cyan-300',
+    avatar: 'bg-cyan-600',
+  },
+  {
+    bolha: 'bg-orange-500/15',
+    borda: 'border-orange-400/70',
+    nome: 'text-orange-300',
+    avatar: 'bg-orange-600',
+  },
+  {
+    bolha: 'bg-fuchsia-500/15',
+    borda: 'border-fuchsia-400/70',
+    nome: 'text-fuchsia-300',
+    avatar: 'bg-fuchsia-600',
+  },
+  {
+    bolha: 'bg-lime-500/15',
+    borda: 'border-lime-400/70',
+    nome: 'text-lime-300',
+    avatar: 'bg-lime-600',
+  },
+]
+
+function corDoAutor(id: string | undefined) {
+  if (!id) return CORES_AUTOR[0]
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 1000003
+  return CORES_AUTOR[h % CORES_AUTOR.length]
+}
+
 export function ChatArea({ chatId, isAudit }: { chatId: string; isAudit: boolean }) {
   const { user } = useAuth()
   const { toast } = useToast()
@@ -290,34 +361,53 @@ export function ChatArea({ chatId, isAudit }: { chatId: string; isAudit: boolean
             Nenhuma mensagem ainda. Envie a primeira mensagem!
           </div>
         )}
-        {messages.map((msg) => {
+        {messages.map((msg, idx) => {
           const isMe = msg.remetente_id === user?.id
           const sender = usuarios[msg.remetente_id]
+          const cor = corDoAutor(msg.remetente_id)
+          const minhaBolha = isMe && !isAudit
+
+          // Agrupa mensagens seguidas da MESMA pessoa: o nome e o avatar
+          // aparecem uma vez só, como no WhatsApp. Sem isso, cada linha repete
+          // o autor e a conversa fica mais difícil de ler, não mais fácil.
+          const anterior = messages[idx - 1]
+          const mesmaPessoa = anterior?.remetente_id === msg.remetente_id
+          const mostrarAutor = !mesmaPessoa
 
           return (
             <div
               key={msg.id}
-              className={`flex ${isMe && !isAudit ? 'justify-end' : 'justify-start'}`}
+              className={`flex ${minhaBolha ? 'justify-end' : 'justify-start'} ${mesmaPessoa ? '!mt-1' : ''}`}
             >
               <div
-                className={`flex gap-3 max-w-[70%] ${isMe && !isAudit ? 'flex-row-reverse' : 'flex-row'}`}
+                className={`flex gap-3 max-w-[74%] ${minhaBolha ? 'flex-row-reverse' : 'flex-row'}`}
               >
-                {(!isMe || isAudit) && (
-                  <Avatar className="w-8 h-8 mt-1 border border-slate-700 shrink-0">
-                    <AvatarImage src={sender?.avatar_url} />
-                    <AvatarFallback className="bg-slate-800 text-xs">
-                      {sender?.nome?.substring(0, 2) || '?'}
-                    </AvatarFallback>
-                  </Avatar>
-                )}
-                <div className={`flex flex-col ${isMe && !isAudit ? 'items-end' : 'items-start'}`}>
-                  {(!isMe || isAudit) && (
-                    <span className="text-xs text-slate-500 mb-1 ml-1">
+                {/* Espaço reservado quando o avatar está oculto, para as bolhas
+                    ficarem alinhadas na mesma coluna. */}
+                {!minhaBolha &&
+                  (mostrarAutor ? (
+                    <Avatar className={`w-8 h-8 mt-1 border shrink-0 ${cor.borda}`}>
+                      <AvatarImage src={sender?.avatar_url} />
+                      <AvatarFallback className={`${cor.avatar} text-xs text-white`}>
+                        {sender?.nome?.substring(0, 2) || '?'}
+                      </AvatarFallback>
+                    </Avatar>
+                  ) : (
+                    <span className="w-8 shrink-0" aria-hidden="true" />
+                  ))}
+
+                <div className={`flex flex-col ${minhaBolha ? 'items-end' : 'items-start'}`}>
+                  {!minhaBolha && mostrarAutor && (
+                    <span className={`text-[11px] font-semibold mb-1 ml-1 ${cor.nome}`}>
                       {sender?.nome ? formatName(sender.nome) : 'Usuário'}
                     </span>
                   )}
                   <div
-                    className={`px-4 py-2 rounded-2xl ${isMe && !isAudit ? 'bg-amber-500 text-slate-950 rounded-tr-none' : 'bg-slate-800 text-slate-200 rounded-tl-none'} ${msg.id.toString().startsWith('temp-') ? 'opacity-80 transition-opacity' : 'opacity-100 transition-opacity'}`}
+                    className={`px-4 py-2 rounded-2xl border ${
+                      minhaBolha
+                        ? 'bg-amber-500 border-amber-500 text-slate-950 rounded-tr-none'
+                        : `${cor.bolha} ${cor.borda} text-slate-100 rounded-tl-none`
+                    } ${msg.id.toString().startsWith('temp-') ? 'opacity-80 transition-opacity' : 'opacity-100 transition-opacity'}`}
                   >
                     <p className="text-sm whitespace-pre-wrap break-words">{msg.conteudo}</p>
                   </div>

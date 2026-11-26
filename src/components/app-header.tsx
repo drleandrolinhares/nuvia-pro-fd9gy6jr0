@@ -6,6 +6,7 @@ import {
   Clock,
   CornerDownLeft,
   Loader2,
+  MessageSquare,
   Package,
   Search,
   User,
@@ -26,6 +27,7 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import { useAuth } from '@/hooks/use-auth'
+import { supabase } from '@/lib/supabase/client'
 import { navData } from './app-sidebar'
 import { cn } from '@/lib/utils'
 import {
@@ -121,9 +123,69 @@ export function AppHeader() {
   const timeString = useClock()
   const location = useLocation()
   const navigate = useNavigate()
-  const { hasPermission } = useAuth()
+  const { hasPermission, user } = useAuth()
   const [calculadoraOpen, setCalculadoraOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [naoLidas, setNaoLidas] = useState(0)
+
+  const podeVerChat = hasPermission(['Acessar Chat'])
+  const noChat = location.pathname.startsWith('/chat')
+
+  /**
+   * Contador de não lidas do chat, para o botão do topo.
+   *
+   * Mesma RPC que o menu usava (`fn_chat_nao_lidas`). Roda uma vez e depois a
+   * cada 60 s, e também quando o chat avisa que leu (`chat_read`) — assim o
+   * número cai na hora em que a pessoa abre a conversa, sem esperar o timer.
+   * Só busca com a aba visível, para não gastar chamada à toa.
+   */
+  useEffect(() => {
+    if (!podeVerChat || !user?.id) return
+    let vivo = true
+
+    const buscar = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        // `fn_chat_nao_lidas()` devolve JSONB. O formato real (conferido em
+        // 26/11/2026) é um valor único ou uma lista de {nao_lidas}. Aceitar os
+        // três formatos evita o contador ficar em 0 sem avisar.
+        const { data, error } = await supabase.rpc('fn_chat_nao_lidas')
+        if (!vivo || error) return
+        let total = 0
+        if (typeof data === 'number') total = data
+        else if (typeof data === 'string') total = Number(data) || 0
+        else if (Array.isArray(data))
+          total = data.reduce((s: number, r: any) => s + (Number(r?.nao_lidas) || 0), 0)
+        else if (data && typeof data === 'object') {
+          // formato real conferido em 26/11/2026: { total, por_conversa: {id: n} }
+          const d: any = data
+          total = Number(d.total ?? d.nao_lidas ?? d.count ?? 0)
+          if (!total && d.por_conversa && typeof d.por_conversa === 'object') {
+            total = Object.values(d.por_conversa).reduce(
+              (s: number, v: any) => s + (Number(v) || 0),
+              0,
+            )
+          }
+        }
+        setNaoLidas(total)
+      } catch {
+        /* sem rede: mantém o último número */
+      }
+    }
+
+    buscar()
+    const t = setInterval(buscar, 60000)
+    const aoLer = () => buscar()
+    window.addEventListener('chat_read', aoLer)
+    window.addEventListener('focus', aoLer)
+
+    return () => {
+      vivo = false
+      clearInterval(t)
+      window.removeEventListener('chat_read', aoLer)
+      window.removeEventListener('focus', aoLer)
+    }
+  }, [podeVerChat, user?.id])
 
   // termo digitado + resultados do banco (menu é síncrono, banco é assíncrono)
   const [termo, setTermo] = useState('')
@@ -283,6 +345,43 @@ export function AppHeader() {
           <Clock className="size-3.5" aria-hidden="true" />
           <span className="tabular text-[11px] font-semibold tracking-[0.04em]">{timeString}</span>
         </div>
+
+        {/* CHAT fixo no topo (pedido de 26/11/2026): saiu do menu lateral porque
+            é usado o tempo todo — precisa estar sempre à mão e com destaque
+            próprio, não escondido atrás dos 3 tracinhos. Cor própria (violeta)
+            para não se confundir com os botões neutros ao lado. */}
+        {podeVerChat && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/chat"
+                className={cn(
+                  'relative flex h-9 items-center gap-2 rounded-lg border px-3 text-[12.5px] font-semibold transition-colors',
+                  noChat
+                    ? 'border-violet-500 bg-violet-600 text-white hover:bg-violet-700'
+                    : 'border-violet-500/40 bg-violet-500/10 text-violet-700 hover:bg-violet-500/20 dark:text-violet-300',
+                )}
+                aria-label={`Chat${naoLidas > 0 ? ` — ${naoLidas} não lidas` : ''}`}
+              >
+                <MessageSquare className="size-4 shrink-0" />
+                <span className="hidden sm:inline">Chat</span>
+                {naoLidas > 0 && (
+                  <span
+                    className={cn(
+                      'grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold leading-[18px]',
+                      noChat ? 'bg-white text-violet-700' : 'bg-violet-600 text-white',
+                    )}
+                  >
+                    {naoLidas > 99 ? '99+' : naoLidas}
+                  </span>
+                )}
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {naoLidas > 0 ? `${naoLidas} conversa(s) com mensagem nova` : 'Abrir o chat'}
+            </TooltipContent>
+          </Tooltip>
+        )}
 
         <Button
           type="button"

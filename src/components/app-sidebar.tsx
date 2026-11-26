@@ -76,13 +76,6 @@ export const navData = [
     permission: ['Acessar Dashboard'],
   },
   {
-    title: 'CHAT',
-    url: '/chat',
-    icon: MessageSquare,
-    isDirectLink: true,
-    permission: ['Acessar Chat'],
-  },
-  {
     // O paciente e o atendimento: quem entra aqui é para ver/tratar alguém.
     title: 'CLÍNICA',
     icon: Activity,
