@@ -10,7 +10,7 @@ import {
   BASE_INADIMPLENCIA,
   tokenInadimplencia,
 } from '@/lib/inadimplencia-api'
-import { CobrancaInadimplencia } from './CobrancaInadimplencia'
+import { CobrancaInadimplencia } from '@/components/inadimplencia/CobrancaInadimplencia'
 
 /**
  * Painel de INADIMPLÊNCIA dentro do NUVIA PRO.
