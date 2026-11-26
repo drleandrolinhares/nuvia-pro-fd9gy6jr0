@@ -192,6 +192,223 @@ const estiloTinta = (c: Cor) => ({ color: c.ink })
 /** a linha inteira: faixa à esquerda + fundo claríssimo do mesmo matiz */
 const estiloLinha = (c: Cor) => ({ borderLeftColor: c.ink, background: c.soft })
 
+/**
+ * ============ EMOJIS (26/11/2026) ============
+ *
+ * O ícone de carinha já existia no compositor, mas era DECORAÇÃO: não era
+ * botão e não abria nada — o pessoal digitava emoji pelo teclado do celular e
+ * no desktop ficava sem opção.
+ *
+ * A lista é CURADA (não são as 1.800 do Unicode): o que a recepção usa no dia
+ * a dia — confirmação, agradecimento, urgência, clínica, agenda. Uma lista
+ * curta se acha em segundos; a completa exige rolar e procurar.
+ *
+ * Emoji NÃO precisa de tratamento especial no banco: a coluna é `text` sem
+ * limite de bytes, o `btrim` do `fn_chat_enviar` não toca em multibyte e o
+ * Postgres devolve o par surrogate intacto. Testado com 😀🙏✅👍🏽 e com
+ * família (👨‍👩‍👧, que é uma sequência com ZWJ).
+ */
+const EMOJI_CATS: { nome: string; icone: string; lista: string[] }[] = [
+  {
+    nome: 'Reações',
+    icone: '😀',
+    lista: [
+      '😀',
+      '😃',
+      '😄',
+      '😁',
+      '😊',
+      '🙂',
+      '😉',
+      '😍',
+      '🤩',
+      '😎',
+      '🤔',
+      '😕',
+      '😮',
+      '😲',
+      '😴',
+      '😅',
+      '😂',
+      '🤣',
+      '😢',
+      '😭',
+      '😡',
+      '😤',
+      '🙄',
+      '😬',
+      '🤗',
+      '🤭',
+      '🤫',
+      '🥳',
+      '🥺',
+      '😷',
+    ],
+  },
+  {
+    nome: 'Gestos',
+    icone: '👍',
+    lista: [
+      '👍',
+      '👎',
+      '👏',
+      '🙌',
+      '🙏',
+      '🤝',
+      '✌️',
+      '👌',
+      '🤙',
+      '👋',
+      '💪',
+      '🫶',
+      '☝️',
+      '✋',
+      '🖖',
+      '🤞',
+      '🫡',
+      '👀',
+      '🧠',
+      '💅',
+    ],
+  },
+  {
+    nome: 'Status',
+    icone: '✅',
+    lista: [
+      '✅',
+      '✔️',
+      '❌',
+      '⚠️',
+      '❗',
+      '❓',
+      '💯',
+      '🔴',
+      '🟡',
+      '🟢',
+      '🔵',
+      '⏰',
+      '⏳',
+      '📌',
+      '📍',
+      '🔔',
+      '🔕',
+      '⭐',
+      '✨',
+      '🔥',
+      '❤️',
+      '💙',
+      '💚',
+      '💛',
+      '🧡',
+      '🖤',
+      '💜',
+      '🤍',
+      '💔',
+      '💫',
+    ],
+  },
+  {
+    nome: 'Trabalho',
+    icone: '📅',
+    lista: [
+      '📅',
+      '📆',
+      '🗓️',
+      '📋',
+      '📝',
+      '✏️',
+      '📎',
+      '📁',
+      '📂',
+      '💼',
+      '🖥️',
+      '💻',
+      '⌨️',
+      '🖨️',
+      '📞',
+      '☎️',
+      '📱',
+      '📧',
+      '✉️',
+      '🔗',
+      '📊',
+      '📈',
+      '📉',
+      '🧾',
+      '💰',
+      '💳',
+      '🏦',
+      '📢',
+      '📣',
+      '⚙️',
+    ],
+  },
+  {
+    nome: 'Clínica',
+    icone: '🦷',
+    lista: [
+      '🦷',
+      '🩺',
+      '💊',
+      '💉',
+      '🏥',
+      '🩹',
+      '🧑‍⚕️',
+      '👨‍⚕️',
+      '👩‍⚕️',
+      '🪥',
+      '🧼',
+      '🧴',
+      '🩻',
+      '🫀',
+      '🧬',
+      '🔬',
+      '🧪',
+      '🌡️',
+      '💤',
+      '🛏️',
+      '🚑',
+      '♿',
+      '🧊',
+      '🫁',
+    ],
+  },
+  {
+    nome: 'Dia a dia',
+    icone: '☕',
+    lista: [
+      '☕',
+      '🍵',
+      '🥤',
+      '💧',
+      '🍰',
+      '🍕',
+      '🍎',
+      '🥗',
+      '🍪',
+      '🍫',
+      '☀️',
+      '🌤️',
+      '🌧️',
+      '🌙',
+      '🎉',
+      '🎊',
+      '🎁',
+      '💡',
+      '🚀',
+      '⏱️',
+      '🔒',
+      '🔓',
+      '🛠️',
+      '🏠',
+      '🚗',
+      '🌟',
+      '🫂',
+      '💐',
+    ],
+  },
+]
+
 export default function Chat() {
   const { user, profile } = useAuth()
   const { toast } = useToast()
@@ -223,7 +440,14 @@ export default function Chat() {
   const [mostraOnline, setMostraOnline] = useState(true)
   const [mostraOffline, setMostraOffline] = useState(true)
   const [usuariosOnline, setUsuariosOnline] = useState<UsuarioOnline[]>([])
+  /** seletor de emojis: aberto/fechado e qual aba está ativa */
+  const [emojiAberto, setEmojiAberto] = useState(false)
+  const [emojiAba, setEmojiAba] = useState(0)
   const fimRef = useRef<HTMLDivElement>(null)
+  /** precisamos do textarea para inserir o emoji ONDE ESTÁ O CURSOR,
+   *  e não sempre no fim — senão quem volta no meio do texto perde o lugar. */
+  const textoRef = useRef<HTMLTextAreaElement>(null)
+  const emojiBoxRef = useRef<HTMLDivElement>(null)
   /** última mensagem já tratada por conversa: evita aviso duplicado
    *  quando o websocket e a rede de segurança veem a mesma mensagem */
   const ultimoVistoRef = useRef<Record<string, string>>({})
@@ -507,6 +731,61 @@ export default function Chat() {
   useEffect(() => {
     fimRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [mensagens])
+
+  /**
+   * Insere o emoji NA POSIÇÃO DO CURSOR e devolve o foco ao campo.
+   *
+   * Detalhes que parecem pequenos mas decidem se a pessoa usa ou não:
+   * - usar `selectionStart/selectionEnd` (e não concatenar no fim) para quem
+   *   voltou no meio da frase não ter o texto embaralhado;
+   * - reposicionar o cursor DEPOIS do emoji, senão o próximo caractere digitado
+   *   entra antes dele;
+   * - devolver o foco ao textarea, senão o teclado fecha no celular e a pessoa
+   *   precisa tocar de novo a cada emoji.
+   */
+  /* fecha o seletor ao clicar fora dele ou ao apertar Escape — sem isso o
+     painel fica aberto por cima do chat e não há como fechá-lo a não ser
+     clicando na carinha de novo. */
+  useEffect(() => {
+    if (!emojiAberto) return
+    const foraDoPainel = (alvo: EventTarget | null) => {
+      const el = emojiBoxRef.current
+      return !!el && !!alvo && !el.contains(alvo as Node)
+    }
+    const aoClicar = (ev: MouseEvent) => {
+      // o próprio botão da carinha controla a abertura: não fechamos por ele,
+      // senão ele fecharia e reabriria no mesmo clique.
+      if ((ev.target as HTMLElement)?.closest?.('[data-emoji-toggle]')) return
+      if (foraDoPainel(ev.target)) setEmojiAberto(false)
+    }
+    const aoTeclar = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setEmojiAberto(false)
+    }
+    document.addEventListener('mousedown', aoClicar)
+    document.addEventListener('keydown', aoTeclar)
+    return () => {
+      document.removeEventListener('mousedown', aoClicar)
+      document.removeEventListener('keydown', aoTeclar)
+    }
+  }, [emojiAberto])
+
+  const inserirEmoji = (emoji: string) => {
+    const el = textoRef.current
+    if (!el) {
+      setTexto((t) => t + emoji)
+      return
+    }
+    const ini = el.selectionStart ?? texto.length
+    const fim = el.selectionEnd ?? ini
+    const novo = texto.slice(0, ini) + emoji + texto.slice(fim)
+    setTexto(novo)
+    // o valor só existe no DOM depois do render; por isso o requestAnimationFrame
+    requestAnimationFrame(() => {
+      const pos = ini + emoji.length
+      el.focus()
+      el.setSelectionRange(pos, pos)
+    })
+  }
 
   const enviar = async () => {
     const t = texto.trim()
@@ -1260,9 +1539,57 @@ export default function Chat() {
                   Modo auditoria — as mensagens são registro permanente e não podem ser apagadas.
                 </div>
               ) : (
-                <div className="shrink-0 border-t border-border bg-card p-3">
+                <div className="relative shrink-0 border-t border-border bg-card p-3">
+                  {/* ===== SELETOR DE EMOJIS =====
+                      Abre ACIMA do campo (para não empurrar as mensagens) e
+                      fecha ao clicar fora. A grade é de 10 por linha porque o
+                      painel fica estreito e 10 cabe sem quebrar no mobile. */}
+                  {emojiAberto && (
+                    <div
+                      ref={emojiBoxRef}
+                      className="absolute bottom-full right-3 z-30 mb-2 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card shadow-xl"
+                    >
+                      {/* abas por categoria */}
+                      <div className="flex items-center gap-0.5 border-b border-border px-1.5 py-1.5">
+                        {EMOJI_CATS.map((cat, i) => (
+                          <button
+                            key={cat.nome}
+                            type="button"
+                            title={cat.nome}
+                            onClick={() => setEmojiAba(i)}
+                            className={cn(
+                              'grid size-7 shrink-0 place-items-center rounded text-[14px] leading-none transition-colors',
+                              emojiAba === i
+                                ? 'bg-secondary/25 ring-1 ring-border'
+                                : 'hover:bg-muted',
+                            )}
+                          >
+                            {cat.icone}
+                          </button>
+                        ))}
+                        <span className="ml-auto truncate pl-1 pr-1.5 text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {EMOJI_CATS[emojiAba]?.nome}
+                        </span>
+                      </div>
+                      {/* grade de emojis */}
+                      <div className="grid max-h-56 grid-cols-10 gap-0.5 overflow-y-auto p-1.5">
+                        {EMOJI_CATS[emojiAba]?.lista.map((e) => (
+                          <button
+                            key={e}
+                            type="button"
+                            title={e}
+                            onClick={() => inserirEmoji(e)}
+                            className="grid size-7 place-items-center rounded text-[17px] leading-none transition-colors hover:bg-secondary/25 active:scale-95"
+                          >
+                            {e}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div className="flex items-end gap-2 rounded-lg border border-border bg-background px-3 py-2 focus-within:border-foreground/30">
                     <textarea
+                      ref={textoRef}
                       value={texto}
                       onChange={(e) => setTexto(e.target.value)}
                       onKeyDown={(e) => {
@@ -1275,7 +1602,21 @@ export default function Chat() {
                       placeholder={`Mensagem para ${conversaAtiva?.nome ?? ''}…`}
                       className="max-h-32 min-h-[26px] flex-1 resize-none bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
                     />
-                    <Smile className="mb-0.5 size-4 shrink-0 text-muted-foreground/50" />
+                    <button
+                      type="button"
+                      title="Emojis"
+                      aria-label="Inserir emoji"
+                      data-emoji-toggle
+                      onClick={() => setEmojiAberto((v) => !v)}
+                      className={cn(
+                        'mb-0.5 grid size-6 shrink-0 place-items-center rounded transition-colors',
+                        emojiAberto
+                          ? 'bg-secondary/20 text-foreground'
+                          : 'text-muted-foreground/60 hover:bg-secondary/10 hover:text-foreground',
+                      )}
+                    >
+                      <Smile className="size-4" />
+                    </button>
                     <Button
                       onClick={enviar}
                       disabled={!texto.trim() || enviando}
