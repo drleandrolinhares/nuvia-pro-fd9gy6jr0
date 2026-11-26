@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FORMAS_PAGAMENTO, contasFallback, type ContaFinanceira } from '@/lib/pagamento'
+import { FORMAS_PAGAMENTO, contasFallback, type ContaFinanceira } from '@/fluxo/lib/pagamento'
 
 export type TituloPagavel = {
   venc: string

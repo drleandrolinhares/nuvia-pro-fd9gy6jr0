@@ -1,6 +1,6 @@
 // Painel do fluxo de caixa: recebe o snapshot protegido por prop.
 // Nenhum dado fica embutido no bundle.
-import type { Snapshot, Usuario } from '@/lib/tiposFluxo'
+import type { Snapshot, Usuario } from '@/fluxo/lib/tiposFluxo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 

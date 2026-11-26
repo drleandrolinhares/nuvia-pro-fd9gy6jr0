@@ -3,8 +3,8 @@
 // no Conta Azul por um efetivador externo — assim nada se perde se a sessão
 // do Conta Azul estiver expirada.
 
-import pb from '@/lib/pocketbase/client'
-import type { Baixa } from '@/lib/pagamento'
+import pb from '@/fluxo/lib/pocketbase/client'
+import type { Baixa } from '@/fluxo/lib/pagamento'
 
 export type StatusBaixa = 'pendente' | 'processando' | 'efetivada' | 'erro' | 'cancelada'
 

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { auth, buscarDados, ErroSessao, type Usuario } from '@/lib/authFluxo'
-import type { Snapshot } from '@/lib/tiposFluxo'
+import { auth, buscarDados, ErroSessao, type Usuario } from '@/fluxo/lib/authFluxo'
+import type { Snapshot } from '@/fluxo/lib/tiposFluxo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { LogOut, Loader2, Lock, ShieldAlert, Eye, EyeOff } from 'lucide-react'
-import PainelCredores from '@/components/PainelCredores'
+import PainelCredores from '@/fluxo/components/PainelCredores'
 
 type Estado = 'verificando' | 'anonimo' | 'carregando' | 'pronto' | 'erro'
 

@@ -1,14 +1,17 @@
 {
   "_versions": {
-    "ativar_cascata_dentista_avaliador": 32,
-    "update-user-password": 4,
-    "calcular_criticidade": 6,
-    "proxy-document": 4,
-    "validar_conclusao_tarefa": 8,
-    "create-user": 32,
-    "calcular-opcoes-pagamento": 8,
-    "clinicorp-sync": 4,
-    "calcular-entrada-venda": 5,
-    "update-user-email": 31
+    "calcular-entrada-venda": 6,
+    "update-user-email": 32,
+    "create-user": 33,
+    "validar_conclusao_tarefa": 9,
+    "proxy-document": 5,
+    "calcular_criticidade": 7,
+    "calcular-opcoes-pagamento": 9,
+    "clinicorp-sync": 5,
+    "ponto-credencial": 1,
+    "ponto-sync": 3,
+    "ponto-importar": 1,
+    "ativar_cascata_dentista_avaliador": 33,
+    "update-user-password": 5
   }
 }

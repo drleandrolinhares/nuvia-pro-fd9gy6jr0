@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { auth, buscarDados, ErroSessao, type Usuario } from '@/lib/authExecucao'
-import { carregarDados } from '@/lib/dados'
+import { auth, buscarDados, ErroSessao, type Usuario } from '@/execucao/lib/authExecucao'
+import { carregarDados } from '@/execucao/lib/dados'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,8 +10,8 @@ type Estado = 'verificando' | 'anonimo' | 'carregando' | 'pronto' | 'erro'
 
 // O painel e importado estaticamente de proposito: ele nao contem dado nenhum
 // (tudo vem de carregarDados), entao nao ha nada a esconder no bundle dele.
-import Painel from '@/components/Painel'
-import { BotaoAtualizar } from '@/components/BotaoAtualizar'
+import Painel from '@/execucao/components/Painel'
+import { BotaoAtualizar } from '@/execucao/components/BotaoAtualizar'
 
 export default function Index() {
   const [estado, setEstado] = useState<Estado>('verificando')

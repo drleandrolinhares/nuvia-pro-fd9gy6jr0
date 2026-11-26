@@ -12,7 +12,7 @@ import {
   faixaInfo,
   type Registro,
   type Finalizado,
-} from '@/lib/dados'
+} from '@/execucao/lib/dados'
 
 const C = {
   azul: '#1e6fd9',

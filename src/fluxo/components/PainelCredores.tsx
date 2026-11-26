@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import type { Credor, Snapshot, Titulo, Usuario } from '@/lib/tiposFluxo'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import PagamentoModal from '@/components/PagamentoModal'
-import { labelForma } from '@/lib/pagamento'
-import { efetivarBaixa, ErroSessao } from '@/lib/authFluxo'
+import PagamentoModal from '@/fluxo/components/PagamentoModal'
+import { labelForma } from '@/fluxo/lib/pagamento'
+import { efetivarBaixa, ErroSessao } from '@/fluxo/lib/authFluxo'
 
 const brl = (v: number) =>
   v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 })

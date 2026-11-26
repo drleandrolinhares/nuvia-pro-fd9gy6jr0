@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
-import { supa, buscarDados } from '@/lib/authExecucao'
-import pb from '@/lib/pocketbase/client'
+import { supa, buscarDados } from '@/execucao/lib/authExecucao'
+import pb from '@/execucao/lib/pocketbase/client'
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
