@@ -15,6 +15,7 @@ import Estoque from './pages/Estoque'
 
 import Configuracoes from './pages/Configuracoes'
 import Usuarios from './pages/Usuarios'
+import Inadimplencia from './pages/financeiro/Inadimplencia'
 import Fornecedores from './pages/Fornecedores'
 import Perfil from './pages/Perfil'
 import CadastrosBasicos from './pages/admin/CadastrosBasicos'
@@ -426,6 +427,14 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute allowedPermissions={['Acessar Parâmetros Gerais']}>
               <Configuracoes />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/financeiro/inadimplencia"
+          element={
+            <ProtectedRoute allowedPermissions={['Ver Inadimplencia']}>
+              <Inadimplencia />
             </ProtectedRoute>
           }
         />

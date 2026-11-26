@@ -13,6 +13,7 @@ import {
   Fingerprint,
   Handshake,
   Landmark,
+  CircleDollarSign,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -209,6 +210,14 @@ export const navData = [
         url: '/financeiro/fiscal',
         icon: Landmark,
         permission: ['Acessar Gestão Fiscal'],
+      },
+      {
+        // Painel migrado do projeto 73551: mesmo login e mesmo endereço do
+        // NUVIA PRO. Quem entra decide a permissão "Ver Inadimplencia".
+        title: 'INADIMPLÊNCIA',
+        url: '/financeiro/inadimplencia',
+        icon: CircleDollarSign,
+        permission: ['Ver Inadimplencia'],
       },
       {
         title: 'ESTOQUE',
