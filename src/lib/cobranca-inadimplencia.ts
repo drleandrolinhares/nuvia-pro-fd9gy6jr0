@@ -35,6 +35,9 @@ async function chamar(caminho: string, init?: RequestInit) {
 
 export type Canal = 'LIGACAO' | 'WHATSAPP' | 'EMAIL' | 'PRESENCIAL' | 'SMS' | 'OUTRO'
 
+/** Nome usado pelo código portado do projeto 73551. */
+export type Resultado = ResultadoInad
+
 export type ResultadoInad =
   | 'SEM_CONTATO'
   | 'CONTATO_FEITO'
