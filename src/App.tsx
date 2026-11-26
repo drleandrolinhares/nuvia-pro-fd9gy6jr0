@@ -49,6 +49,9 @@ import Manutencoes from './pages/administrativo/Manutencoes'
 import ControlePonto from './pages/administrativo/ControlePonto'
 import GestaoFiscal from './pages/financeiro/GestaoFiscal'
 import FiscalNfse from './pages/financeiro/FiscalNfse'
+import FluxoCaixa from './pages/financeiro/FluxoCaixa'
+import FluxoCredores from './pages/financeiro/FluxoCredores'
+import ExecucaoTratamentos from './pages/clinica/ExecucaoTratamentos'
 import NotFound from './pages/NotFound'
 import Login from './pages/Login'
 import RecuperarSenha from './pages/RecuperarSenha'
@@ -445,6 +448,32 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute allowedPermissions={['Ver Inadimplencia']}>
               <InadimplenciaAgenda />
+            </ProtectedRoute>
+          }
+        />
+        {/* EXECUÇÃO DE TRATAMENTOS — era o projeto separado Skip 73808. */}
+        <Route
+          path="/clinica/execucao"
+          element={
+            <ProtectedRoute allowedPermissions={['Ver Execucao de Tratamentos']}>
+              <ExecucaoTratamentos />
+            </ProtectedRoute>
+          }
+        />
+        {/* FLUXO DE CAIXA — era o projeto separado Skip 74164. */}
+        <Route
+          path="/financeiro/fluxo-caixa"
+          element={
+            <ProtectedRoute allowedPermissions={['Ver Fluxo de Caixa']}>
+              <FluxoCaixa />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/financeiro/fluxo-caixa/credores"
+          element={
+            <ProtectedRoute allowedPermissions={['Ver Fluxo de Caixa']}>
+              <FluxoCredores />
             </ProtectedRoute>
           }
         />

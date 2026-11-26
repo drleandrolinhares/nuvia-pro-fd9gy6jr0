@@ -36,6 +36,7 @@ import {
   Sparkles,
   TrendingUp,
   Wrench,
+  Wallet,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -128,6 +129,15 @@ export const navData = [
         icon: MapIcon,
         permission: ['Acessar Roteiros'],
       },
+      {
+        // Era o projeto separado Skip 73808. Mesma lógica da Auditoria
+        // Fiscal: um login, um endereço, e a coleta das 07:00 continua
+        // publicando no backend dele.
+        title: 'EXECUÇÃO DE TRATAMENTOS',
+        url: '/clinica/execucao',
+        icon: Activity,
+        permission: ['Ver Execucao de Tratamentos'],
+      },
     ],
   },
   {
@@ -148,10 +158,17 @@ export const navData = [
         permission: ['Acessar Negociações'],
       },
       {
-        title: 'VENDAS',
-        url: '/comercial/vendas',
+        title: 'RATEIO ENTRE EMPRESAS',
+        url: '/financeiro/vendas-pj',
         icon: FileBarChart,
-        permission: ['Acessar Gestão de Vendas'],
+        permission: ['Acessar Gestão de Vendas PJ'],
+      },
+      {
+        // Era o projeto separado Skip 74164.
+        title: 'FLUXO DE CAIXA',
+        url: '/financeiro/fluxo-caixa',
+        icon: Wallet,
+        permission: ['Ver Fluxo de Caixa'],
       },
       {
         title: 'PERFORMANCE CRC',
@@ -181,7 +198,7 @@ export const navData = [
       {
         // Auditoria NFS-e prefeitura x Clinicorp — o sistema que era separado
         // (Skip 73899) agora vive aqui, na íntegra.
-        title: 'GESTÃO FISCAL',
+        title: 'AUDITORIA FISCAL',
         url: '/financeiro/fiscal',
         icon: Landmark,
         permission: ['Acessar Gestão Fiscal'],
