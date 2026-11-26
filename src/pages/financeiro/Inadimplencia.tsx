@@ -93,19 +93,63 @@ export default function Inadimplencia() {
 
   useEffect(() => {
     carregar()
+    lerCarimbo()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /** Reprocessa o painel no backend (mesma rota que o botão do painel antigo). */
+  /**
+   * Carimbo do dia: a coleta roda sozinha de segunda a sexta às 7h e marca
+   * o dia no backend. Quando o dia já está marcado — pela rotina ou por
+   * alguém que clicou antes — o botão nasce bloqueado.
+   *
+   * Por que na tela e não só no clique: o Leandro precisa VER que já foi
+   * atualizado, com quem e quando, antes de tentar. Cada coleta lê todos os
+   * sistemas conectados e consome créditos.
+   */
+  const [carimbo, setCarimbo] = useState<{
+    atualizado: boolean
+    por?: string
+    quando?: string
+    status?: string
+  } | null>(null)
+
+  const lerCarimbo = async () => {
+    try {
+      const r = await fetch(BASE_INADIMPLENCIA + '/backend/v1/inadimplencia/atualizacao-do-dia')
+      if (r.ok) setCarimbo(await r.json())
+    } catch {
+      /* sem rede: segue sem carimbo */
+    }
+  }
+
+  /** Reprocessa o painel no backend, respeitando a trava de uma por dia. */
   const atualizarAgora = async () => {
+    if (carimbo?.atualizado) return
     setAtualizando(true)
+    setErro('')
     try {
       const tk = await tokenInadimplencia()
       const r = await fetch(BASE_INADIMPLENCIA + '/backend/v1/inadimplencia/atualizar', {
         method: 'POST',
         headers: { 'X-Fiscal-Token': tk, 'Content-Type': 'application/json' },
       })
+
+      // 409 = o dia já foi usado (pela rotina automática ou por outra pessoa)
+      if (r.status === 409) {
+        let msg = 'A atualização de hoje já foi feita.'
+        try {
+          const j = await r.json()
+          if (j.mensagem) msg = j.mensagem
+        } catch {
+          /* corpo não-JSON */
+        }
+        setErro(msg)
+        await lerCarimbo()
+        return
+      }
+
       if (!r.ok) throw new Error('O servidor não conseguiu atualizar agora.')
+      await lerCarimbo()
       await carregar()
     } catch (e: any) {
       setErro(e?.message || 'Falha ao atualizar.')
@@ -242,10 +286,41 @@ export default function Inadimplencia() {
               {num(k.pacientes)} pacientes · {num(k.boletos)} boletos · {num(k.aVencerN)} a vencer
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={atualizarAgora} disabled={atualizando}>
-            <RefreshCw className={`mr-1.5 size-3.5 ${atualizando ? 'animate-spin' : ''}`} />
-            {atualizando ? 'Atualizando…' : 'Atualizar'}
-          </Button>
+          {/* Botão com a trava de uma atualização por dia. Quando a coleta
+              automática das 7h já rodou, ele nasce bloqueado e mostra o
+              carimbo de quem/quando. */}
+          <div className="flex flex-col items-end gap-1">
+            <Button
+              variant={carimbo?.atualizado ? 'outline' : 'outline'}
+              size="sm"
+              onClick={atualizarAgora}
+              disabled={atualizando || !!carimbo?.atualizado}
+              title={
+                carimbo?.atualizado
+                  ? 'A atualização de hoje já foi feita — cada coleta consome créditos'
+                  : 'Busca os dados agora nas fontes conectadas'
+              }
+            >
+              {carimbo?.atualizado ? (
+                <ShieldAlert className="mr-1.5 size-3.5" />
+              ) : (
+                <RefreshCw className={`mr-1.5 size-3.5 ${atualizando ? 'animate-spin' : ''}`} />
+              )}
+              {atualizando ? 'Atualizando…' : carimbo?.atualizado ? 'Atualizado hoje' : 'Atualizar'}
+            </Button>
+            {carimbo?.atualizado && (
+              <p className="text-[11px] leading-tight text-muted-foreground">
+                {carimbo.por || 'automático'}
+                {carimbo.quando
+                  ? ' · ' +
+                    carimbo.quando.slice(0, 10).split('-').reverse().join('/') +
+                    ' às ' +
+                    carimbo.quando.slice(11, 16)
+                  : ''}
+                <span className="ml-1 opacity-70">· uma atualização por dia</span>
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
