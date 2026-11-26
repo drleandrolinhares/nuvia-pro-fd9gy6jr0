@@ -352,25 +352,7 @@ export default function ControlePonto() {
                 ))}
               </SelectContent>
             </Select>
-            <Button
-              variant="outline"
-              onClick={() => document.getElementById('ponto-arquivo')?.click()}
-              disabled={!podeAtualizar || atualizando}
-            >
-              <Upload className="mr-2 size-4" />
-              Importar arquivo
-            </Button>
-            <input
-              id="ponto-arquivo"
-              type="file"
-              accept=".txt,.csv,.afd,.afdt,.acjef,.dat"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) void enviarArquivo(f)
-                e.target.value = ''
-              }}
-            />
+
             <Button onClick={atualizar} disabled={!podeAtualizar || atualizando}>
               <RefreshCw className={`mr-2 size-4 ${atualizando ? 'animate-spin' : ''}`} />
               {atualizando ? 'Atualizando…' : 'Atualizar'}
@@ -407,11 +389,11 @@ export default function ControlePonto() {
             <Plug className="mt-0.5 size-5 shrink-0 text-amber-700" />
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold text-amber-900">
-                Falta a chave de API do Genyo para os dados aparecerem
+                O Genyo ainda não está conectado
               </p>
               <p className="mt-1 text-[12px] leading-relaxed text-amber-800">
-                Cole a chave em <b>Conexão</b> (31 caracteres, em Genyo → Configurações → Sistema →
-                API de integração). Depois disso o botão <b>Atualizar</b> busca tudo sozinho.
+                A leitura é automática: a chave de API fica guardada e o botão <b>Atualizar</b>{' '}
+                busca tudo sozinho, sem você enviar nada.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {podeGerenciar && (
@@ -420,15 +402,6 @@ export default function ControlePonto() {
                     Conectar agora
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!podeAtualizar || atualizando}
-                  onClick={() => document.getElementById('ponto-arquivo')?.click()}
-                >
-                  <Upload className="mr-2 size-3.5" />
-                  Importar arquivo
-                </Button>
               </div>
             </div>
           </div>

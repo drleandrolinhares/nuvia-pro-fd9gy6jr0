@@ -24,6 +24,8 @@ export type Colaborador = {
   nome: string
   cpf: string | null
   setor: string | null
+  cargo?: string | null
+  admissao?: string | null
   escala_id: string | null
   ativo: boolean
 }
@@ -333,9 +335,14 @@ export function resumirPorColaborador(
 
   return colaboradores.map((c) => {
     const lista = porColab.get(c.id) || []
-    const uteis = lista.filter((j) => j.minutos_esperados > 0)
+    const comAdmissao = (j: Jornada) => !c.admissao || j.data >= c.admissao.slice(0, 10)
+    // "Falta" só pode contar dia que a pessoa já estava na empresa. Antes da
+    // admissão o Genyo devolve isAbsent e o número vira mentira (Eduarda: 33).
+    const faltas = lista.filter((j) => j.status === 'sem_marcacao' && comAdmissao(j)).length
+    // Cobertura: dias úteis em que a pessoa já estava admitida. É o denominador
+    // honesto — não adianta dividir por dias de quem não trabalhava ainda.
+    const uteis = lista.filter((j) => j.minutos_esperados > 0 && comAdmissao(j))
     const comMarcacao = lista.filter((j) => j.tem_marcacao)
-    const faltas = lista.filter((j) => j.status === 'sem_marcacao').length
     const trabalhado = lista.reduce((s, j) => s + j.minutos_trabalhados, 0)
     // Só soma o saldo de dias completos: quando falta uma batida, a Genyo
     // projeta o dia até a meia-noite e o número mentiria.
