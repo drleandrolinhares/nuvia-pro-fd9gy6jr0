@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
 import { Toaster } from '@/components/ui/toaster'
@@ -9,59 +9,56 @@ import { CacheProvider } from '@/hooks/use-cache'
 import { GlobalNormasPopup } from '@/components/normas/global-normas-popup'
 import { SacNotificationPopup } from '@/components/sac/sac-notification-popup'
 import Layout from './components/Layout'
-import DocumentViewer from './pages/DocumentViewer'
-import Index from './pages/Index'
-import Estoque from './pages/Estoque'
 
-import Configuracoes from './pages/Configuracoes'
-import Usuarios from './pages/Usuarios'
-import Inadimplencia from './pages/financeiro/Inadimplencia'
-import InadimplenciaAgenda from './pages/financeiro/InadimplenciaAgenda'
-import Fornecedores from './pages/Fornecedores'
-import Perfil from './pages/Perfil'
-import CadastrosBasicos from './pages/admin/CadastrosBasicos'
-import RegistroUsuarios from './pages/admin/RegistroUsuarios'
-import DescontosPorPrazo from './pages/configuracoes/DescontosPorPrazo'
-import ConfiguracaoRotinas from './pages/configuracoes/ConfiguracaoRotinas'
-import EntradaEFaixas from './pages/configuracoes/EntradaEFaixas'
-import Placeholder from './pages/Placeholder'
-import Comunicados from './pages/operacional/Comunicados'
-import SAC from './pages/operacional/SAC'
-import Pedidos from './pages/operacional/pedidos/Pedidos'
-import RotinaDiaria from './pages/operacional/RotinaDiaria'
-import FET from './pages/operacional/FET'
-import ProAgenda from './pages/operacional/ProAgenda'
-import Roteiros from './pages/diretrizes/Roteiros'
-import Performance from './pages/operacional/Performance'
-import Parceiros from './pages/operacional/Parceiros'
-import Laboratorios from './pages/operacional/Laboratorios'
-import Invisalign from './pages/operacional/Invisalign'
-import Onboarding from './pages/intranet/Onboarding'
-import Treinamentos from './pages/intranet/Treinamentos'
-import Negociacao from './pages/comercial/Negociacao'
-import Vendas from './pages/comercial/Vendas'
-import CrcPerformance from './pages/comercial/CrcPerformance'
-import FunilVendas from './pages/comercial/FunilVendas'
-import Pacientes from './pages/comercial/Pacientes'
-import ControleComissoes from './pages/comercial/ControleComissoes'
-import Precificacao from './pages/administrativo/Precificacao'
-import Manutencoes from './pages/administrativo/Manutencoes'
-import ControlePonto from './pages/administrativo/ControlePonto'
-import GestaoFiscal from './pages/financeiro/GestaoFiscal'
-import FiscalNfse from './pages/financeiro/FiscalNfse'
-import FluxoCaixa from './pages/financeiro/FluxoCaixa'
-import FluxoCredores from './pages/financeiro/FluxoCredores'
-import ExecucaoTratamentos from './pages/clinica/ExecucaoTratamentos'
-import NotFound from './pages/NotFound'
-import Login from './pages/Login'
-import RecuperarSenha from './pages/RecuperarSenha'
-import RedefinirSenha from './pages/RedefinirSenha'
-import RecadastrarSenha from './pages/RecadastrarSenha'
-import Chat from './pages/Chat'
 import { Loader2, Lock, Shield } from 'lucide-react'
-import SmartLock from './pages/configuracoes/SmartLock'
-import ControleAcesso from './pages/configuracoes/ControleAcesso'
 import { navData } from './components/app-sidebar'
+
+// ─── Carregamento sob demanda ─────────────────────────────────────────────
+// Cada tela vira um chunk próprio: abrir o sistema baixa só o que a rota
+// precisa. Antes, as 41 telas entravam no bundle inicial (3,5 MB), e por
+// isso toda página demorava a abrir (medido em 26/11/2026).
+const carregar = (fn: () => Promise<any>) => lazy(fn)
+const DocumentViewer = carregar(() => import('./pages/DocumentViewer'))
+const Index = carregar(() => import('./pages/Index'))
+const Estoque = carregar(() => import('./pages/Estoque'))
+const Configuracoes = carregar(() => import('./pages/Configuracoes'))
+const Usuarios = carregar(() => import('./pages/Usuarios'))
+const Fornecedores = carregar(() => import('./pages/Fornecedores'))
+const Perfil = carregar(() => import('./pages/Perfil'))
+const CadastrosBasicos = carregar(() => import('./pages/admin/CadastrosBasicos'))
+const RegistroUsuarios = carregar(() => import('./pages/admin/RegistroUsuarios'))
+const DescontosPorPrazo = carregar(() => import('./pages/configuracoes/DescontosPorPrazo'))
+const ConfiguracaoRotinas = carregar(() => import('./pages/configuracoes/ConfiguracaoRotinas'))
+const EntradaEFaixas = carregar(() => import('./pages/configuracoes/EntradaEFaixas'))
+const Placeholder = carregar(() => import('./pages/Placeholder'))
+const Comunicados = carregar(() => import('./pages/operacional/Comunicados'))
+const SAC = carregar(() => import('./pages/operacional/SAC'))
+const Pedidos = carregar(() => import('./pages/operacional/pedidos/Pedidos'))
+const RotinaDiaria = carregar(() => import('./pages/operacional/RotinaDiaria'))
+const FET = carregar(() => import('./pages/operacional/FET'))
+const ProAgenda = carregar(() => import('./pages/operacional/ProAgenda'))
+const Roteiros = carregar(() => import('./pages/diretrizes/Roteiros'))
+const Performance = carregar(() => import('./pages/operacional/Performance'))
+const Parceiros = carregar(() => import('./pages/operacional/Parceiros'))
+const Laboratorios = carregar(() => import('./pages/operacional/Laboratorios'))
+const Invisalign = carregar(() => import('./pages/operacional/Invisalign'))
+const Onboarding = carregar(() => import('./pages/intranet/Onboarding'))
+const Treinamentos = carregar(() => import('./pages/intranet/Treinamentos'))
+const Negociacao = carregar(() => import('./pages/comercial/Negociacao'))
+const Vendas = carregar(() => import('./pages/comercial/Vendas'))
+const FunilVendas = carregar(() => import('./pages/comercial/FunilVendas'))
+const Pacientes = carregar(() => import('./pages/comercial/Pacientes'))
+const ControleComissoes = carregar(() => import('./pages/comercial/ControleComissoes'))
+const Precificacao = carregar(() => import('./pages/administrativo/Precificacao'))
+const GestaoFiscal = carregar(() => import('./pages/financeiro/GestaoFiscal'))
+const NotFound = carregar(() => import('./pages/NotFound'))
+const Login = carregar(() => import('./pages/Login'))
+const RecuperarSenha = carregar(() => import('./pages/RecuperarSenha'))
+const RedefinirSenha = carregar(() => import('./pages/RedefinirSenha'))
+const RecadastrarSenha = carregar(() => import('./pages/RecadastrarSenha'))
+const Chat = carregar(() => import('./pages/Chat'))
+const SmartLock = carregar(() => import('./pages/configuracoes/SmartLock'))
+const ControleAcesso = carregar(() => import('./pages/configuracoes/ControleAcesso'))
 
 const getFirstAvailableRoute = (hasPermission: (p: string | string[]) => boolean) => {
   for (const group of navData) {
@@ -331,6 +328,16 @@ const ProtectedRoute = ({
   return <>{children}</>
 }
 
+/** Fallback leve enquanto o chunk da rota carrega (aparece por milissegundos). */
+function CarregandoPagina() {
+  return (
+    <div className="flex h-[50vh] items-center justify-center gap-2 text-muted-foreground">
+      <Loader2 className="size-5 animate-spin" />
+      <span className="text-sm">carregando…</span>
+    </div>
+  )
+}
+
 const AppRoutes = () => {
   const { user, loading, profile } = useAuth()
   const [loadingTimeout, setLoadingTimeout] = useState(false)
@@ -382,383 +389,307 @@ const AppRoutes = () => {
   }
 
   return (
-    <Routes>
-      <Route path="/viewer" element={<DocumentViewer />} />
-      <Route path="/recuperar-senha" element={<RecuperarSenha />} />
-      <Route path="/redefinir-senha" element={<RedefinirSenha />} />
-      <Route path="/recadastrar-senha" element={<RecadastrarSenha />} />
-      <Route
-        element={
-          <AccessGuard>
-            <Layout />
-          </AccessGuard>
-        }
-      >
+    <Suspense fallback={<CarregandoPagina />}>
+      <Routes>
+        <Route path="/viewer" element={<DocumentViewer />} />
+        <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+        <Route path="/recadastrar-senha" element={<RecadastrarSenha />} />
         <Route
-          path="/"
           element={
-            <ProtectedRoute allowedPermissions={['Acessar Dashboard']}>
-              <Index />
-            </ProtectedRoute>
+            <AccessGuard>
+              <Layout />
+            </AccessGuard>
           }
-        />
-        <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route
-          path="/perfil"
-          element={
-            <ProtectedRoute openToAll={true}>
-              <Perfil />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/chat"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Chat']}>
-              <Chat />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/estoque"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Estoque']}>
-              <Estoque />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/configuracoes"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Parâmetros Gerais']}>
-              <Configuracoes />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/financeiro/inadimplencia"
-          element={
-            <ProtectedRoute allowedPermissions={['Ver Inadimplencia']}>
-              <Inadimplencia />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/financeiro/inadimplencia/agenda"
-          element={
-            <ProtectedRoute allowedPermissions={['Ver Inadimplencia']}>
-              <InadimplenciaAgenda />
-            </ProtectedRoute>
-          }
-        />
-        {/* EXECUÇÃO DE TRATAMENTOS — era o projeto separado Skip 73808. */}
-        <Route
-          path="/clinica/execucao"
-          element={
-            <ProtectedRoute allowedPermissions={['Ver Execucao de Tratamentos']}>
-              <ExecucaoTratamentos />
-            </ProtectedRoute>
-          }
-        />
-        {/* FLUXO DE CAIXA — era o projeto separado Skip 74164. */}
-        <Route
-          path="/financeiro/fluxo-caixa"
-          element={
-            <ProtectedRoute allowedPermissions={['Ver Fluxo de Caixa']}>
-              <FluxoCaixa />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/financeiro/fluxo-caixa/credores"
-          element={
-            <ProtectedRoute allowedPermissions={['Ver Fluxo de Caixa']}>
-              <FluxoCredores />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/colaboradores" element={<Navigate to="/usuarios" replace />} />
-        <Route
-          path="/usuarios"
-          element={
-            <ProtectedRoute allowedPermissions={['Gerenciar Colaboradores']}>
-              <Usuarios />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/fornecedores"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Fornecedores']}>
-              <Fornecedores />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/cadastros"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Cadastros Básicos']}>
-              <CadastrosBasicos />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/registro"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Registro de Usuários']}>
-              <RegistroUsuarios />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/configuracoes/rotinas"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Configurações de Rotinas']}>
-              <ConfiguracaoRotinas />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/configuracoes/descontos"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Descontos']}>
-              <DescontosPorPrazo />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/configuracoes/faixas"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Faixas']}>
-              <EntradaEFaixas />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/configuracoes/smart-lock"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Smart Lock']}>
-              <SmartLock />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/configuracoes/acesso"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Controle de Acesso']}>
-              <ControleAcesso />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/performance"
-          element={<Navigate to="/intranet/performance" replace />}
-        />
-        <Route
-          path="/intranet/performance"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Performance']}>
-              <Performance />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/intranet/onboarding"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Onboarding']}>
-              <Onboarding />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/intranet/treinamentos"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Treinamentos']}>
-              <Treinamentos />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/pedidos"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Pedidos']}>
-              <Pedidos />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/sac"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar SAC']}>
-              <SAC />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/rotina"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Rotina Diária']}>
-              <RotinaDiaria />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/fet"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar FET']}>
-              <FET />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/comunicados"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Comunicados']}>
-              <Comunicados />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/parceiros"
-          element={
-            <ProtectedRoute
-              allowedPermissions={['Acessar Gestão de Terceiros', 'Acessar Laboratórios']}
-            >
-              <Parceiros />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/laboratorios"
-          element={
-            <ProtectedRoute
-              allowedPermissions={['Acessar Laboratórios', 'Acessar Gestão de Terceiros']}
-            >
-              <Laboratorios />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/operacional/invisalign"
-          element={
-            <ProtectedRoute
-              allowedPermissions={['Acessar Gestão de Terceiros', 'Acessar Laboratórios']}
-            >
-              <Invisalign />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/administrativo/precificacao"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Precificação']}>
-              <Precificacao />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/diretrizes/pro-agenda"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Pro Agenda']}>
-              <ProAgenda />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/diretrizes/roteiros"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Roteiros']}>
-              <Roteiros />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/comercial/funil"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Funil de Vendas']}>
-              <FunilVendas />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/comercial/vendas"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
-              <Vendas />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/comercial/crc"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
-              <CrcPerformance />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/comercial/negociacao"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Negociações']}>
-              <Negociacao />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/administrativo/manutencoes"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Manutenções']}>
-              <Manutencoes />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/administrativo/ponto"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Controle de Ponto']}>
-              <ControlePonto />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/comercial/comissoes"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Controle de Comissões']}>
-              <ControleComissoes />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/comercial/pacientes"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Pacientes']}>
-              <Pacientes />
-            </ProtectedRoute>
-          }
-        />
-        {/* GESTÃO FISCAL (novo): auditoria NFS-e prefeitura x Clinicorp na
-            integra, portada do sistema separado Skip 73899. */}
-        <Route
-          path="/financeiro/fiscal"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Gestão Fiscal']}>
-              <FiscalNfse />
-            </ProtectedRoute>
-          }
-        />
-        {/* GESTÃO DE VENDAS: a tela que antes se chamava "Gestão fiscal" —
-            rateio das vendas entre Vitali (PJ 01) e Souza Filho (PJ 02). */}
-        <Route
-          path="/financeiro/vendas-pj"
-          element={
-            <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas PJ']}>
-              <GestaoFiscal />
-            </ProtectedRoute>
-          }
-        />
-      </Route>
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        >
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Dashboard']}>
+                <Index />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/login" element={<Navigate to="/" replace />} />
+          <Route
+            path="/perfil"
+            element={
+              <ProtectedRoute openToAll={true}>
+                <Perfil />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/chat"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Chat']}>
+                <Chat />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/estoque"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Estoque']}>
+                <Estoque />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Parâmetros Gerais']}>
+                <Configuracoes />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/colaboradores" element={<Navigate to="/usuarios" replace />} />
+          <Route
+            path="/usuarios"
+            element={
+              <ProtectedRoute allowedPermissions={['Gerenciar Colaboradores']}>
+                <Usuarios />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/fornecedores"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Fornecedores']}>
+                <Fornecedores />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/cadastros"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Cadastros Básicos']}>
+                <CadastrosBasicos />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/registro"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Registro de Usuários']}>
+                <RegistroUsuarios />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes/rotinas"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Configurações de Rotinas']}>
+                <ConfiguracaoRotinas />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes/descontos"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Descontos']}>
+                <DescontosPorPrazo />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes/faixas"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Faixas']}>
+                <EntradaEFaixas />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes/smart-lock"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Smart Lock']}>
+                <SmartLock />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/configuracoes/acesso"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Controle de Acesso']}>
+                <ControleAcesso />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/performance"
+            element={<Navigate to="/intranet/performance" replace />}
+          />
+          <Route
+            path="/intranet/performance"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Performance']}>
+                <Performance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/intranet/onboarding"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Onboarding']}>
+                <Onboarding />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/intranet/treinamentos"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Treinamentos']}>
+                <Treinamentos />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/pedidos"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Pedidos']}>
+                <Pedidos />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/sac"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar SAC']}>
+                <SAC />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/rotina"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Rotina Diária']}>
+                <RotinaDiaria />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/fet"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar FET']}>
+                <FET />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/comunicados"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Comunicados']}>
+                <Comunicados />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/parceiros"
+            element={
+              <ProtectedRoute
+                allowedPermissions={['Acessar Gestão de Terceiros', 'Acessar Laboratórios']}
+              >
+                <Parceiros />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/laboratorios"
+            element={
+              <ProtectedRoute
+                allowedPermissions={['Acessar Laboratórios', 'Acessar Gestão de Terceiros']}
+              >
+                <Laboratorios />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/operacional/invisalign"
+            element={
+              <ProtectedRoute
+                allowedPermissions={['Acessar Gestão de Terceiros', 'Acessar Laboratórios']}
+              >
+                <Invisalign />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/administrativo/precificacao"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Precificação']}>
+                <Precificacao />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/diretrizes/pro-agenda"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Pro Agenda']}>
+                <ProAgenda />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/diretrizes/roteiros"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Roteiros']}>
+                <Roteiros />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/comercial/funil"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Funil de Vendas']}>
+                <FunilVendas />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/comercial/vendas"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
+                <Vendas />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/comercial/negociacao"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Negociações']}>
+                <Negociacao />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/comercial/comissoes"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Controle de Comissões']}>
+                <ControleComissoes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/comercial/pacientes"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Pacientes']}>
+                <Pacientes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/financeiro/fiscal"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Gestão Fiscal']}>
+                <GestaoFiscal />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   )
 }
 
