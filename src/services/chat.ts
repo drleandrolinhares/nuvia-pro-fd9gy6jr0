@@ -8,6 +8,8 @@ export interface ContatoChat {
   setor: string | null
   cargo: string | null
   online: boolean
+  /** índice da cor do autor (0..13) — vem de usuarios.cor_chat */
+  cor?: number
 }
 
 /**
@@ -26,6 +28,7 @@ export interface UsuarioOnline {
   online: boolean
   online_em: string | null
   eu: boolean
+  cor?: number
 }
 
 export interface ConversaChat {
@@ -39,6 +42,7 @@ export interface ConversaChat {
   nao_lidas: number
   membros: number
   arquivada: boolean
+  cor?: number | null
 }
 
 export interface MensagemChat {
@@ -48,6 +52,8 @@ export interface MensagemChat {
   remetente_nome: string
   criado_em: string
   meu: boolean
+  /** índice da cor do autor (0..13) — vem de usuarios.cor_chat */
+  cor?: number
 }
 
 const rpc = async <T>(fn: string, args?: Record<string, unknown>): Promise<T> => {

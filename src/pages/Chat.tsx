@@ -79,86 +79,89 @@ const norm = (t: unknown) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-/** cor estável por nome (padrão Slack: cada pessoa tem sua cor de avatar) */
-const CORES = [
-  'bg-rose-500',
-  'bg-amber-600',
-  'bg-emerald-600',
-  'bg-sky-600',
-  'bg-violet-600',
-  'bg-fuchsia-600',
-  'bg-teal-600',
-  'bg-orange-600',
+/**
+ * ============ COR POR PESSOA (reescrito em 26/11/2026) ============
+ *
+ * HISTÓRICO DO ERRO — leia antes de mexer:
+ *
+ * 1) A versão anterior derivava a cor do nome por HASH (`h % 8`). Com os 11
+ *    nomes da equipe isso gerava só 5 cores: Dr. Leandro, Eduarda, Grasiella e
+ *    Ana Clara caíam TODAS em teal, e Samara/Joice/Stephani em rose. Na tela
+ *    parecia "tudo da mesma cor" — e era.
+ * 2) Pior: esta base tem `amber` REMAPEADO para ouro (`tailwind.config.ts`
+ *    sobrepõe âmbar com goldScale). Então `text-amber-700` não é âmbar, é
+ *    `hsl(28 76% 29%)`, um MARROM. Era esse o "meio marrom" que o nome do
+ *    Leandro exibia enquanto o avatar saía teal.
+ *
+ * SOLUÇÃO: a cor é ATRIBUÍDA (coluna `usuarios.cor_chat`, índice 0..13), não
+ * sorteada por hash — 14 cores para 11 pessoas, sem colisão, estável entre
+ * recarregamentos. E as cores são escritas em HSL LITERAL (style inline), fora
+ * da escala do Tailwind: assim nenhum remapeamento futuro muda a cor de
+ * ninguém, e avatar, nome, faixa e fundo saem sempre iguais.
+ *
+ * O tom `ink` é o texto (contraste ≥ 4.5:1 no branco); `solid` é o
+ * preenchimento do avatar; `soft` é o fundo claríssimo da linha.
+ */
+type Cor = { ink: string; solid: string; soft: string }
+
+const PALETA: Cor[] = [
+  // 0 rosa
+  { ink: '#be123c', solid: '#e11d48', soft: '#fff1f4' },
+  // 1 laranja (é a cor do Leandro — ninguém mais usa)
+  { ink: '#c2410c', solid: '#ea580c', soft: '#fff5ee' },
+  // 2 âmbar (de verdade, não o ouro do remap)
+  { ink: '#a16207', solid: '#d97706', soft: '#fffaeb' },
+  // 3 verde-lima
+  { ink: '#4d7c0f', solid: '#65a30d', soft: '#f7fee7' },
+  // 4 esmeralda
+  { ink: '#047857', solid: '#059669', soft: '#ecfdf5' },
+  // 5 teal
+  { ink: '#0f766e', solid: '#0d9488', soft: '#f0fdfa' },
+  // 6 ciano
+  { ink: '#0e7490', solid: '#0891b2', soft: '#ecfeff' },
+  // 7 azul-céu
+  { ink: '#0369a1', solid: '#0284c7', soft: '#f0f9ff' },
+  // 8 azul
+  { ink: '#1d4ed8', solid: '#2563eb', soft: '#eff6ff' },
+  // 9 índigo
+  { ink: '#4338ca', solid: '#4f46e5', soft: '#eef2ff' },
+  // 10 violeta
+  { ink: '#6d28d9', solid: '#7c3aed', soft: '#f5f3ff' },
+  // 11 roxo
+  { ink: '#a21caf', solid: '#c026d3', soft: '#fdf4ff' },
+  // 12 rosa-escuro
+  { ink: '#9d174d', solid: '#db2777', soft: '#fdf2f8' },
+  // 13 oliva
+  { ink: '#3f6212', solid: '#4d7c0f', soft: '#fbfde8' },
 ]
-const corDe = (nome: string) => {
+
+/** cor pelo índice atribuído no banco (0..13) */
+const corPorIndice = (i: number | null | undefined): Cor => {
+  const n = Number.isFinite(Number(i)) ? Math.abs(Number(i)) : 0
+  return PALETA[n % PALETA.length]
+}
+
+/** fallback só para registro antigo que não traga `cor` */
+const hashNome = (nome: string) => {
   let h = 0
   for (let i = 0; i < nome.length; i++) h = (h * 31 + nome.charCodeAt(i)) % 997
-  return CORES[h % CORES.length]
+  return h % PALETA.length
 }
 
-/**
- * COR DO AUTOR — texto e borda (26/11/2026).
- *
- * O `corDe` acima pinta o AVATAR com a cor de fundo. Para o NOME e a faixa da
- * mensagem precisamos da mesma família em tom de TEXTO (legível no fundo
- * claro) e em tom de BORDA. Derivar do mesmo hash garante que avatar, nome e
- * faixa de um autor sejam sempre a mesma cor — trocar de conversa não muda.
- *
- * As 8 cores foram escolhidas com contraste ≥ 4.5:1 sobre fundo branco (o
- * `-700` do Tailwind), para não repetir o problema de legibilidade que já
- * apareceu no sistema.
- */
-// A ORDEM aqui é a MESMA do array CORES (avatar): rose, amber, emerald, sky,
-// violet, fuchsia, teal, orange. Assim o nome, a faixa e o avatar do mesmo
-// autor saem sempre na mesma família de cor.
-const CORES_TEXTO = [
-  'text-rose-700',
-  'text-amber-700',
-  'text-emerald-700',
-  'text-sky-700',
-  'text-violet-700',
-  'text-fuchsia-700',
-  'text-teal-700',
-  'text-orange-700',
-]
-const CORES_BORDA = [
-  'border-rose-500',
-  'border-amber-600',
-  'border-emerald-500',
-  'border-sky-500',
-  'border-violet-500',
-  'border-fuchsia-500',
-  'border-teal-500',
-  'border-orange-500',
-]
-
-function hashDoAutor(idOuNome: string | undefined): number {
-  const s = idOuNome || ''
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003
-  return h
+/** cor de um autor: usa o índice do banco; sem ele, cai no hash do nome */
+const corDoAutor = (cor: number | null | undefined, nome?: string): Cor => {
+  if (cor !== null && cor !== undefined && Number.isFinite(Number(cor))) {
+    return corPorIndice(cor)
+  }
+  return PALETA[hashNome(nome ?? '')]
 }
 
-const corTexto = (idOuNome: string | undefined) =>
-  CORES_TEXTO[hashDoAutor(idOuNome) % CORES_TEXTO.length]
-
-const corBorda = (idOuNome: string | undefined) =>
-  CORES_BORDA[hashDoAutor(idOuNome) % CORES_BORDA.length]
-
-/**
- * Índice da cor do autor a partir do NOME — mesma base que `corDe` usa para o
- * avatar. Usar o nome (e não o id) garante que avatar, nome e faixa fiquem na
- * MESMA cor: a mensagem traz `remetente_nome` sempre, e o id nem sempre.
- */
-function indicePorNome(nome: string | undefined): number {
-  let h = 0
-  const s = nome || ''
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997
-  return h % CORES_TEXTO.length
-}
-
-const corTextoDeNome = (nome: string | undefined) => CORES_TEXTO[indicePorNome(nome)]
-const corBordaDeNome = (nome: string | undefined) => CORES_BORDA[indicePorNome(nome)]
+/** avatar: fundo na cor cheia, iniciais brancas */
+const estiloAvatar = (c: Cor) => ({ background: c.solid, color: '#ffffff' })
+/** nome: a cor em tom de texto, legível no branco */
+const estiloTinta = (c: Cor) => ({ color: c.ink })
+/** a linha inteira: faixa à esquerda + fundo claríssimo do mesmo matiz */
+const estiloLinha = (c: Cor) => ({ borderLeftColor: c.ink, background: c.soft })
 
 export default function Chat() {
   const { user, profile } = useAuth()
@@ -189,6 +192,7 @@ export default function Chat() {
   /** coluna ONLINE: fica aberta por padrão — o Leandro quer ver de relance
    *  quem está usando o sistema, para educar a equipe. */
   const [mostraOnline, setMostraOnline] = useState(true)
+  const [mostraOffline, setMostraOffline] = useState(true)
   const [usuariosOnline, setUsuariosOnline] = useState<UsuarioOnline[]>([])
   const fimRef = useRef<HTMLDivElement>(null)
   /** última mensagem já tratada por conversa: evita aviso duplicado
@@ -513,6 +517,20 @@ export default function Chat() {
     }
   }
 
+  /**
+   * DOIS GRUPOS, NUNCA MISTURADOS (26/11/2026).
+   * `online` = presentes agora. `offline` = todo o resto (inclui quem nunca
+   * entrou). Separar aqui, no dado, evita a linha "online" aparecer no meio
+   * dos ausentes por causa de um filtro de CSS.
+   */
+  const { online, offline } = useMemo(
+    () => ({
+      online: usuariosOnline.filter((u) => u.online),
+      offline: usuariosOnline.filter((u) => !u.online),
+    }),
+    [usuariosOnline],
+  )
+
   const contatosFiltrados = useMemo(() => {
     const q = norm(busca)
     return contatos.filter((c) => !q || norm(c.nome).includes(q) || norm(c.setor ?? '').includes(q))
@@ -679,40 +697,30 @@ export default function Chat() {
                   <ChevronDown
                     className={cn('size-3 transition-transform', !mostraOnline && '-rotate-90')}
                   />
-                  Online ({usuariosOnline.filter((u) => u.online).length}/{usuariosOnline.length})
+                  Online ({online.length})
                 </button>
                 {mostraOnline && (
                   <div className="mb-1">
                     {usuariosOnline.length === 0 && (
                       <p className="px-3 py-1 text-[11px] text-[#8496ad]">Carregando…</p>
                     )}
-                    {usuariosOnline.map((u) => (
+                    {online.length === 0 && usuariosOnline.length > 0 && (
+                      <p className="px-3 py-1 text-[11px] text-[#8496ad]">Ninguém online agora.</p>
+                    )}
+                    {online.map((u) => (
                       <div
                         key={u.id}
                         role="button"
                         tabIndex={u.eu ? -1 : 0}
                         onClick={() => !u.eu && abrirComContato(u.id)}
                         onKeyDown={(e) => e.key === 'Enter' && !u.eu && abrirComContato(u.id)}
-                        title={
-                          u.eu
-                            ? `${u.nome} — você`
-                            : u.online
-                              ? `${u.nome} — online agora`
-                              : u.online_em
-                                ? `${u.nome} — último acesso ${dataHora(u.online_em)}`
-                                : `${u.nome} — nunca acessou o chat`
-                        }
-                        className={cn(
-                          'flex w-full cursor-pointer items-center gap-2 px-3 py-[5px] text-left transition-colors hover:bg-[#22354f]',
-                          !u.online && 'opacity-55',
-                        )}
+                        title={u.eu ? `${u.nome} — você` : `${u.nome} — online agora`}
+                        className="flex w-full cursor-pointer items-center gap-2 px-3 py-[5px] text-left transition-colors hover:bg-[#22354f]"
                       >
                         <span className="relative shrink-0">
                           <span
-                            className={cn(
-                              'grid size-5 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
-                              corDe(u.nome),
-                            )}
+                            className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
+                            style={estiloAvatar(corDoAutor(u.cor, u.nome))}
                           >
                             {iniciais(u.nome)}
                           </span>
@@ -739,21 +747,78 @@ export default function Chat() {
                             )}
                           </span>
                           <span className="block truncate text-[9.5px] text-[#8496ad]">
-                            {u.online
-                              ? u.cargo || u.setor || 'online agora'
-                              : u.online_em
-                                ? 'offline'
-                                : 'nunca acessou o chat'}
+                            {u.cargo || u.setor || 'online agora'}
                           </span>
                         </span>
-                        {!u.online && (
-                          <span className="shrink-0 text-[9px] text-[#6b7f99]">
-                            {u.online_em ? dataHora(u.online_em) : '—'}
-                          </span>
-                        )}
                       </div>
                     ))}
                   </div>
+                )}
+
+                {/* ====== OFFLINE — grupo separado (26/11/2026) ======
+                    Pedido do Leandro: online num grupo e quem NÃO está online
+                    em outro. Aqui só entram os ausentes, apagados, com a hora
+                    do último acesso — é a lista de quem precisa ser cobrado. */}
+                {usuariosOnline.length > 0 && (
+                  <>
+                    <button
+                      onClick={() => setMostraOffline((v) => !v)}
+                      className="mt-1 flex w-full items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8496ad] hover:text-[#c9d6e6]"
+                    >
+                      <ChevronDown
+                        className={cn(
+                          'size-3 transition-transform',
+                          !mostraOffline && '-rotate-90',
+                        )}
+                      />
+                      Offline ({offline.length})
+                    </button>
+                    {mostraOffline && (
+                      <div className="mb-1">
+                        {offline.length === 0 && (
+                          <p className="px-3 py-1 text-[11px] text-[#8496ad]">
+                            Todos da equipe estão online.
+                          </p>
+                        )}
+                        {offline.map((u) => (
+                          <div
+                            key={u.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => abrirComContato(u.id)}
+                            onKeyDown={(e) => e.key === 'Enter' && abrirComContato(u.id)}
+                            title={
+                              u.online_em
+                                ? `${u.nome} — último acesso ${dataHora(u.online_em)}`
+                                : `${u.nome} — nunca acessou o chat`
+                            }
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-[5px] text-left opacity-60 transition-all hover:bg-[#22354f] hover:opacity-100"
+                          >
+                            <span className="relative shrink-0">
+                              <span
+                                className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
+                                style={estiloAvatar(corDoAutor(u.cor, u.nome))}
+                              >
+                                {iniciais(u.nome)}
+                              </span>
+                              <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border border-[#16233a] bg-[#6b7f99]" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[12px] font-medium text-[#c9d6e6]">
+                                {u.nome}
+                              </span>
+                              <span className="block truncate text-[9.5px] text-[#8496ad]">
+                                {u.online_em ? 'offline' : 'nunca acessou o chat'}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-[9px] text-[#6b7f99]">
+                              {u.online_em ? dataHora(u.online_em) : '—'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* CANAIS / CONVERSAS */}
@@ -785,10 +850,8 @@ export default function Chat() {
                       <Hash className="size-4 shrink-0 text-[#9fb0c7]" />
                     ) : (
                       <span
-                        className={cn(
-                          'grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
-                          corDe(c.nome),
-                        )}
+                        className="grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold"
+                        style={estiloAvatar(corDoAutor(c.cor, c.nome))}
                       >
                         {iniciais(c.nome)}
                       </span>
@@ -860,14 +923,12 @@ export default function Chat() {
                             <Hash className="size-4 shrink-0 text-[#9fb0c7]" />
                           ) : (
                             <span
-                              className={cn(
-                                'grid size-5 shrink-0 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
-                                corDe(c.nome),
-                              )}
+                              className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
+                              style={estiloAvatar(corDoAutor(c.cor, c.nome))}
                             >
                               {iniciais(c.nome)}
                             </span>
-                          )}
+                          )}{' '}
                           <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#c9d6e6]">
                             {c.nome}
                           </span>
@@ -909,10 +970,8 @@ export default function Chat() {
                     >
                       <span className="relative shrink-0">
                         <span
-                          className={cn(
-                            'grid size-5 place-items-center rounded text-[8.5px] font-bold text-[#ffffff]',
-                            corDe(c.nome),
-                          )}
+                          className="grid size-5 place-items-center rounded text-[8.5px] font-bold"
+                          style={estiloAvatar(corDoAutor(c.cor, c.nome))}
                         >
                           {iniciais(c.nome)}
                         </span>
@@ -996,10 +1055,8 @@ export default function Chat() {
                   <Hash className="size-5 shrink-0 text-muted-foreground" />
                 ) : (
                   <span
-                    className={cn(
-                      'grid size-8 shrink-0 place-items-center rounded-md text-[11px] font-bold text-white',
-                      corDe(conversaAtiva?.nome ?? ''),
-                    )}
+                    className="grid size-8 shrink-0 place-items-center rounded-md text-[11px] font-bold"
+                    style={estiloAvatar(corDoAutor(conversaAtiva?.cor, conversaAtiva?.nome))}
                   >
                     {iniciais(conversaAtiva?.nome ?? '')}
                   </span>
@@ -1011,10 +1068,8 @@ export default function Chat() {
                       linha. Note que `corTextoDeNome` usa o array na mesma ordem
                       do `corDe`, então os dois batem sempre. */}
                   <p
-                    className={cn(
-                      'truncate text-[14px] font-bold',
-                      corTextoDeNome(conversaAtiva?.nome ?? ''),
-                    )}
+                    className="truncate text-[14px] font-bold"
+                    style={estiloTinta(corDoAutor(conversaAtiva?.cor, conversaAtiva?.nome))}
                   >
                     {conversaAtiva?.nome}
                   </p>
@@ -1050,22 +1105,32 @@ export default function Chat() {
                         new Date(m.criado_em).getTime() - new Date(anterior.criado_em).getTime() <
                           300000
 
-                      // Slack: mensagens seguidas do mesmo autor ficam compactas
+                      /**
+                       * A LINHA INTEIRA NA COR DO AUTOR (26/11/2026).
+                       *
+                       * Antes só o nome recebia cor e, por colisão de hash, metade
+                       * da equipe caía no mesmo teal — na tela "tudo parecia da
+                       * mesma cor" e não dava para separar um envio do outro.
+                       * Agora a linha carrega a cor em quatro lugares ao mesmo
+                       * tempo: faixa à esquerda, fundo claríssimo, avatar e nome.
+                       * Tudo vem do MESMO índice (`m.cor`, gravado em
+                       * usuarios.cor_chat), então nunca divergem entre si.
+                       */
+                      const cor = corDoAutor(m.cor, m.remetente_nome)
                       return (
                         <div
                           key={m.id}
                           className={cn(
-                            'group flex gap-2.5 rounded px-2 hover:bg-muted/40',
+                            'group flex gap-2.5 border-l-[3px] pl-2.5 pr-2',
                             mesmoAutor ? 'py-0.5' : 'pt-2 pb-0.5',
                           )}
+                          style={estiloLinha(cor)}
                         >
                           <div className="w-8 shrink-0">
                             {!mesmoAutor && (
                               <span
-                                className={cn(
-                                  'grid size-8 place-items-center rounded-md text-[10px] font-bold text-white',
-                                  corDe(m.remetente_nome),
-                                )}
+                                className="grid size-8 place-items-center rounded-md text-[10px] font-bold"
+                                style={estiloAvatar(cor)}
                               >
                                 {iniciais(m.remetente_nome)}
                               </span>
@@ -1074,17 +1139,7 @@ export default function Chat() {
                           <div className="min-w-0 flex-1">
                             {!mesmoAutor && (
                               <p className="mb-0.5 flex flex-wrap items-baseline gap-1.5">
-                                {/* NOME NA COR DO AUTOR (26/11/2026): antes todo
-                                    nome saía em preto e a pessoa só descobria de
-                                    quem era a linha lendo o texto. Agora a cor
-                                    identifica o autor de relance, e é a MESMA
-                                    cor do avatar dele. */}
-                                <span
-                                  className={cn(
-                                    'text-[12.5px] font-bold',
-                                    corTextoDeNome(m.remetente_nome),
-                                  )}
-                                >
+                                <span className="text-[12.5px] font-bold" style={estiloTinta(cor)}>
                                   {m.remetente_nome}
                                   {m.meu && (
                                     <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
@@ -1097,17 +1152,9 @@ export default function Chat() {
                                 </span>
                               </p>
                             )}
-                            {/* Texto da mensagem: numa conversa com muita gente,
-                                a faixa colorida à esquerda separa o bloco de cada
-                                autor sem poluir a leitura (o texto continua
-                                escuro, que é o mais legível). */}
-                            <p
-                              className={cn(
-                                'whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/90',
-                                !m.meu && 'border-l-2 pl-2.5',
-                                !m.meu && corBordaDeNome(m.remetente_nome),
-                              )}
-                            >
+                            {/* o texto segue escuro — é o mais legível; a cor
+                                fica na faixa, no fundo, no avatar e no nome */}
+                            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/90">
                               {m.conteudo}
                             </p>
                           </div>
