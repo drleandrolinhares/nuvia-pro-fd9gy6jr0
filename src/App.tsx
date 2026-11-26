@@ -48,6 +48,7 @@ import Precificacao from './pages/administrativo/Precificacao'
 import Manutencoes from './pages/administrativo/Manutencoes'
 import ControlePonto from './pages/administrativo/ControlePonto'
 import GestaoFiscal from './pages/financeiro/GestaoFiscal'
+import FiscalNfse from './pages/financeiro/FiscalNfse'
 import NotFound from './pages/NotFound'
 import Login from './pages/Login'
 import RecuperarSenha from './pages/RecuperarSenha'
@@ -706,10 +707,22 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
+        {/* GESTÃO FISCAL (novo): auditoria NFS-e prefeitura x Clinicorp na
+            integra, portada do sistema separado Skip 73899. */}
         <Route
           path="/financeiro/fiscal"
           element={
             <ProtectedRoute allowedPermissions={['Acessar Gestão Fiscal']}>
+              <FiscalNfse />
+            </ProtectedRoute>
+          }
+        />
+        {/* GESTÃO DE VENDAS: a tela que antes se chamava "Gestão fiscal" —
+            rateio das vendas entre Vitali (PJ 01) e Souza Filho (PJ 02). */}
+        <Route
+          path="/financeiro/vendas-pj"
+          element={
+            <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas PJ']}>
               <GestaoFiscal />
             </ProtectedRoute>
           }

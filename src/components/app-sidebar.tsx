@@ -206,10 +206,20 @@ export const navData = [
     icon: ShieldCheck,
     items: [
       {
+        // Auditoria NFS-e prefeitura x Clinicorp — o sistema que era separado
+        // (Skip 73899) agora vive aqui, na íntegra.
         title: 'GESTÃO FISCAL',
         url: '/financeiro/fiscal',
         icon: Landmark,
         permission: ['Acessar Gestão Fiscal'],
+      },
+      {
+        // A tela que ANTES se chamava GESTÃO FISCAL: é o rateio das vendas
+        // entre as empresas (Vitali PJ 01 x Souza Filho PJ 02).
+        title: 'GESTÃO DE VENDAS',
+        url: '/financeiro/vendas-pj',
+        icon: FileBarChart,
+        permission: ['Acessar Gestão de Vendas PJ'],
       },
       {
         // Painel migrado do projeto 73551: mesmo login e mesmo endereço do
