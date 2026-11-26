@@ -24,7 +24,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { supabase } from '@/lib/supabase/client'
 import {
   Table,
   TableBody,
@@ -79,6 +87,8 @@ export function ComprasFluxoTab() {
   const [filtro, setFiltro] = useState('todos')
   const [carregando, setCarregando] = useState(true)
   const [modalCotar, setModalCotar] = useState<Direcionamento | null>(null)
+  const [excluir, setExcluir] = useState<Direcionamento | null>(null)
+  const [motivoExcluir, setMotivoExcluir] = useState('')
   const [cotacoes, setCotacoes] = useState<Cotacao[]>([])
   const [ultima, setUltima] = useState<Ultima | null>(null)
   const [novoForn, setNovoForn] = useState('')
@@ -184,11 +194,14 @@ export function ComprasFluxoTab() {
   }
 
   const prioridadeOrdem: Record<string, number> = { urgente: 0, alta: 1, normal: 2, baixa: 3 }
-  const ordenados = [...itens].sort(
-    (a, b) =>
-      (prioridadeOrdem[a.prioridade] ?? 2) - (prioridadeOrdem[b.prioridade] ?? 2) ||
-      b.criado_em.localeCompare(a.criado_em),
-  )
+  const ordenados = [...itens]
+    // cancelados saem da lista principal (ficam só no banco, para conferência)
+    .filter((d) => d.status !== 'cancelado')
+    .sort(
+      (a, b) =>
+        (prioridadeOrdem[a.prioridade] ?? 2) - (prioridadeOrdem[b.prioridade] ?? 2) ||
+        b.criado_em.localeCompare(a.criado_em),
+    )
 
   return (
     <div className="space-y-4">
@@ -278,14 +291,27 @@ export function ComprasFluxoTab() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-[11px]"
-                        onClick={() => abrirCotacao(d)}
-                      >
-                        Cotar / ver
-                      </Button>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[11px]"
+                          onClick={() => abrirCotacao(d)}
+                        >
+                          Cotar / ver
+                        </Button>
+                        {d.status !== 'comprado' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-[11px] text-red-600 hover:bg-red-50 hover:text-red-700"
+                            title="Excluir da lista (com motivo)"
+                            onClick={() => setExcluir(d)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -478,6 +504,86 @@ export function ComprasFluxoTab() {
               Adicionar
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------- modal de exclusão com motivo ---------- */}
+      <Dialog open={!!excluir} onOpenChange={(o) => !o && setExcluir(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Trash2 className="size-4 text-red-600" /> Excluir da lista de compras
+            </DialogTitle>
+            <DialogDescription>
+              <span className="font-semibold text-foreground">{excluir?.descricao}</span> ·{' '}
+              {excluir?.quantidade} un. O item sai da lista e o motivo fica registrado com o seu
+              nome — para conferência futura.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Lançamento errado',
+                'Desistimos da compra',
+                'Mudou a técnica — item não será mais usado',
+                'Duplicado',
+              ].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMotivoExcluir(m)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                    motivoExcluir === m
+                      ? 'border-red-500/60 bg-red-500/10 text-red-700'
+                      : 'border-border text-muted-foreground hover:bg-muted/50'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <Input
+              value={motivoExcluir}
+              onChange={(e) => setMotivoExcluir(e.target.value)}
+              placeholder="Motivo (pode detalhar)"
+            />
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setExcluir(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={salvando || !motivoExcluir.trim()}
+              onClick={async () => {
+                if (!excluir) return
+                setSalvando(true)
+                try {
+                  await supabase.rpc('fn_fluxo_cancelar', {
+                    p_id: excluir.id,
+                    p_motivo: motivoExcluir.trim(),
+                  })
+                  setExcluir(null)
+                  setMotivoExcluir('')
+                  await load()
+                  toast({ title: 'Item excluído da lista', description: 'Motivo registrado.' })
+                } catch (e: any) {
+                  toast({
+                    title: 'Não foi possível excluir',
+                    description: e.message,
+                    variant: 'destructive',
+                  })
+                } finally {
+                  setSalvando(false)
+                }
+              }}
+            >
+              {salvando && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
+              Excluir
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
