@@ -95,6 +95,70 @@ const corDe = (nome: string) => {
   return CORES[h % CORES.length]
 }
 
+/**
+ * COR DO AUTOR — texto e borda (26/11/2026).
+ *
+ * O `corDe` acima pinta o AVATAR com a cor de fundo. Para o NOME e a faixa da
+ * mensagem precisamos da mesma família em tom de TEXTO (legível no fundo
+ * claro) e em tom de BORDA. Derivar do mesmo hash garante que avatar, nome e
+ * faixa de um autor sejam sempre a mesma cor — trocar de conversa não muda.
+ *
+ * As 8 cores foram escolhidas com contraste ≥ 4.5:1 sobre fundo branco (o
+ * `-700` do Tailwind), para não repetir o problema de legibilidade que já
+ * apareceu no sistema.
+ */
+// A ORDEM aqui é a MESMA do array CORES (avatar): rose, amber, emerald, sky,
+// violet, fuchsia, teal, orange. Assim o nome, a faixa e o avatar do mesmo
+// autor saem sempre na mesma família de cor.
+const CORES_TEXTO = [
+  'text-rose-700',
+  'text-amber-700',
+  'text-emerald-700',
+  'text-sky-700',
+  'text-violet-700',
+  'text-fuchsia-700',
+  'text-teal-700',
+  'text-orange-700',
+]
+const CORES_BORDA = [
+  'border-rose-500',
+  'border-amber-600',
+  'border-emerald-500',
+  'border-sky-500',
+  'border-violet-500',
+  'border-fuchsia-500',
+  'border-teal-500',
+  'border-orange-500',
+]
+
+function hashDoAutor(idOuNome: string | undefined): number {
+  const s = idOuNome || ''
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003
+  return h
+}
+
+const corTexto = (idOuNome: string | undefined) =>
+  CORES_TEXTO[hashDoAutor(idOuNome) % CORES_TEXTO.length]
+
+const corBorda = (idOuNome: string | undefined) =>
+  CORES_BORDA[hashDoAutor(idOuNome) % CORES_BORDA.length]
+
+/**
+ * Índice da cor do autor a partir do NOME — mesma base que `corDe` usa para o
+ * avatar. Usar o nome (e não o id) garante que avatar, nome e faixa fiquem na
+ * MESMA cor: a mensagem traz `remetente_nome` sempre, e o id nem sempre.
+ */
+function indicePorNome(nome: string | undefined): number {
+  let h = 0
+  const s = nome || ''
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997
+  return h % CORES_TEXTO.length
+}
+
+const corTextoDeNome = (nome: string | undefined) => CORES_TEXTO[indicePorNome(nome)]
+const corBordaDeNome = (nome: string | undefined) => CORES_BORDA[indicePorNome(nome)]
+
 export default function Chat() {
   const { user, profile } = useAuth()
   const { toast } = useToast()
@@ -894,7 +958,19 @@ export default function Chat() {
                           <div className="min-w-0 flex-1">
                             {!mesmoAutor && (
                               <p className="mb-0.5 flex flex-wrap items-baseline gap-1.5">
-                                <span className="text-[12.5px] font-bold text-foreground">
+                                {/* NOME NA COR DO AUTOR (26/11/2026): antes todo
+                                    nome saía em preto e a pessoa só descobria de
+                                    quem era a linha lendo o texto. Agora a cor
+                                    identifica o autor de relance, e é a MESMA
+                                    cor do avatar dele. */}
+                                <span
+                                  className={cn(
+                                    'text-[12.5px] font-bold',
+                                    m.meu
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : corTextoDeNome(m.remetente_nome),
+                                  )}
+                                >
                                   {m.remetente_nome}
                                   {m.meu && (
                                     <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
@@ -907,7 +983,17 @@ export default function Chat() {
                                 </span>
                               </p>
                             )}
-                            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/90">
+                            {/* Texto da mensagem: numa conversa com muita gente,
+                                a faixa colorida à esquerda separa o bloco de cada
+                                autor sem poluir a leitura (o texto continua
+                                escuro, que é o mais legível). */}
+                            <p
+                              className={cn(
+                                'whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/90',
+                                !m.meu && 'border-l-2 pl-2.5',
+                                !m.meu && corBordaDeNome(m.remetente_nome),
+                              )}
+                            >
                               {m.conteudo}
                             </p>
                           </div>
