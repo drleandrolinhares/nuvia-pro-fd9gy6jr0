@@ -580,24 +580,56 @@ export default function ControlePonto() {
                           onChange={(e) => setDataDia(e.target.value)}
                         />
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const d = new Date()
-                          d.setDate(d.getDate() - 1)
-                          setDataDia(format(d, 'yyyy-MM-dd'))
-                        }}
-                      >
-                        Ontem
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setDataDia(format(new Date(), 'yyyy-MM-dd'))}
-                      >
-                        Hoje
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(
+                          [
+                            ['Ontem', 1],
+                            ['Seg', null],
+                            ['Ter', null],
+                            ['Qua', null],
+                            ['Qui', null],
+                            ['Sex', null],
+                          ] as [string, number | null][]
+                        ).map(([rotulo, atras], i) => {
+                          if (i === 0) {
+                            return (
+                              <Button
+                                key="ontem"
+                                size="sm"
+                                variant="outline"
+                                className="h-8 px-2 text-[11px]"
+                                onClick={() => {
+                                  const d = new Date()
+                                  d.setDate(d.getDate() - 1)
+                                  setDataDia(format(d, 'yyyy-MM-dd'))
+                                }}
+                              >
+                                Ontem
+                              </Button>
+                            )
+                          }
+                          // Seg..Sex: a data mais recente (nao futura) daquele dia da semana.
+                          const alvo = 1 + (i - 1) // seg=1 ... sex=5
+                          return (
+                            <Button
+                              key={rotulo}
+                              size="sm"
+                              variant="outline"
+                              className="h-8 px-2 text-[11px]"
+                              onClick={() => {
+                                const d = new Date()
+                                const volta = (d.getDay() - alvo + 7) % 7
+                                // volta = 0 significa hoje; o dia ainda corre, entao
+                                // a referencia util e a semana passada.
+                                d.setDate(d.getDate() - (volta === 0 ? 7 : volta))
+                                setDataDia(format(d, 'yyyy-MM-dd'))
+                              }}
+                            >
+                              {rotulo}
+                            </Button>
+                          )
+                        })}
+                      </div>
                       <Button
                         size="sm"
                         onClick={() => void carregarDia(dataDia)}
