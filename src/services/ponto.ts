@@ -225,18 +225,27 @@ export async function estadoConexao(): Promise<{
   ultimoTesteOk: boolean | null
   ultimoErro: string | null
 }> {
-  const { data } = await supabase
-    .from('ponto_integracoes')
-    .select('usuario, ativo, ultimo_teste, ultimo_teste_ok, ultimo_erro')
-    .eq('provedor', 'genyo')
-    .maybeSingle()
+  // A tabela guarda a chave de API e por isso o cliente NAO pode ler dela:
+  // a RPC responde so o estado, nunca o segredo.
+  const { data, error } = await supabase.rpc('ponto_estado_conexao')
+  if (error || !data) {
+    return {
+      configurada: false,
+      usuario: null,
+      ativo: false,
+      ultimoTeste: null,
+      ultimoTesteOk: null,
+      ultimoErro: error?.message || null,
+    }
+  }
+  const d = data as any
   return {
-    configurada: !!data?.usuario,
-    usuario: data?.usuario || null,
-    ativo: !!data?.ativo,
-    ultimoTeste: data?.ultimo_teste || null,
-    ultimoTesteOk: data?.ultimo_teste_ok ?? null,
-    ultimoErro: data?.ultimo_erro || null,
+    configurada: !!d.configurada,
+    usuario: d.usuario || null,
+    ativo: !!d.ativo,
+    ultimoTeste: d.ultimoTeste || null,
+    ultimoTesteOk: d.ultimoTesteOk ?? null,
+    ultimoErro: d.ultimoErro || null,
   }
 }
 
@@ -301,6 +310,60 @@ export async function importarArquivo(arquivo: File): Promise<any> {
   if (error) throw new Error((data as any)?.error || error.message)
   if ((data as any)?.error) throw new Error((data as any).error)
   return data
+}
+
+/* -------------------------------------------------- relatório de um dia */
+
+export type LinhaDia = {
+  colaborador: string
+  setor: string | null
+  bateu: boolean
+  status: string
+  marcacoes: string[]
+  entrada: string | null
+  saida: string | null
+  entrada_prevista: string | null
+  saida_prevista: string | null
+  dif_entrada_min: number | null
+  minutos_trabalhados: number
+  saldo_min: number
+  saldo_confiavel: boolean
+  marcacoes_impares: boolean
+}
+
+export type RelatorioDia = {
+  data: string
+  resumo: {
+    esperados: number
+    bateram: number
+    nao_bateram: number
+    atrasados: number
+    no_horario: number
+    antes_5min: number
+    impares: number
+    folga: number
+    feriado: number
+  }
+  linhas: LinhaDia[]
+}
+
+/** Como foi UM dia: quem bateu, quem faltou, quem atrasou, quem chegou cedo. */
+export async function relatorioDoDia(data: string): Promise<RelatorioDia | null> {
+  const { data: r, error } = await supabase.rpc('ponto_relatorio_dia', { p_data: data })
+  if (error) throw error
+  return (r as unknown as RelatorioDia) || null
+}
+
+/** Dias com algum registro, para o seletor de data. */
+export async function diasComMovimento(limite = 90): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('ponto_jornadas')
+    .select('data')
+    .order('data', { ascending: false })
+    .limit(limite * 8)
+  if (error) return []
+  const unicos = Array.from(new Set((data || []).map((d: any) => d.data as string)))
+  return unicos.slice(0, limite)
 }
 
 /* ---------------------------------------------------------- agregações */

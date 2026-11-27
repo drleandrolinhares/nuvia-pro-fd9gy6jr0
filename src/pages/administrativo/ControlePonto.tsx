@@ -72,7 +72,9 @@ import {
   type Colaborador,
   type Escala,
   type Jornada,
+  type RelatorioDia,
   type Sincronizacao,
+  relatorioDoDia,
 } from '@/services/ponto'
 
 /* ========================================================================== */
@@ -84,6 +86,8 @@ function KpiCard({
   icon: Icon,
   alerta,
   cor,
+  onClick,
+  dica,
 }: {
   titulo: string
   valor: string
@@ -91,9 +95,28 @@ function KpiCard({
   icon: any
   alerta?: boolean
   cor?: string
+  onClick?: () => void
+  dica?: string
 }) {
+  const clicavel = typeof onClick === 'function'
   return (
-    <Card className={`border ${alerta ? 'border-red-500/40' : 'border-border'}`}>
+    <Card
+      role={clicavel ? 'button' : undefined}
+      tabIndex={clicavel ? 0 : undefined}
+      title={dica}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (clicavel && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onClick?.()
+        }
+      }}
+      className={`border transition ${alerta ? 'border-red-500/40' : 'border-border'} ${
+        clicavel
+          ? 'cursor-pointer hover:-translate-y-0.5 hover:border-foreground/30 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/40'
+          : ''
+      }`}
+    >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1">
         <CardTitle className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           {titulo}
@@ -103,6 +126,11 @@ function KpiCard({
       <CardContent className="pb-3">
         <div className={`text-xl font-bold leading-tight ${cor || 'text-foreground'}`}>{valor}</div>
         {sub && <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{sub}</p>}
+        {clicavel && (
+          <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
+            Ver lista →
+          </p>
+        )}
       </CardContent>
     </Card>
   )
@@ -121,6 +149,14 @@ export default function ControlePonto() {
   const [aba, setAba] = useState('painel')
   const [mes, setMes] = useState(() => format(new Date(), 'yyyy-MM'))
   const [busca, setBusca] = useState('')
+  // recorte dos cards: qual lista a aba "Fora do horário" deve mostrar
+  const [filtroIrregular, setFiltroIrregular] = useState<'todos' | 'impar' | 'antecedencia'>(
+    'todos',
+  )
+  // relatório de um dia específico
+  const [dataDia, setDataDia] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  const [dia, setDia] = useState<RelatorioDia | null>(null)
+  const [carregandoDia, setCarregandoDia] = useState(false)
 
   const [carregando, setCarregando] = useState(true)
   const [atualizando, setAtualizando] = useState(false)
@@ -217,6 +253,30 @@ export default function ControlePonto() {
     }
   }
 
+  /* ------------------------------------------------------- relatório do dia */
+  const carregarDia = useCallback(
+    async (d: string) => {
+      setCarregandoDia(true)
+      try {
+        const r = await relatorioDoDia(d)
+        setDia(r)
+      } catch (e: any) {
+        toast({
+          title: 'Não consegui montar o dia',
+          description: e?.message,
+          variant: 'destructive',
+        })
+      } finally {
+        setCarregandoDia(false)
+      }
+    },
+    [toast],
+  )
+
+  useEffect(() => {
+    if (aba === 'dia') void carregarDia(dataDia)
+  }, [aba, dataDia, carregarDia])
+
   /* ----------------------------------------------------------- agregados */
   const resumos = useMemo(
     () => resumirPorColaborador(colaboradores, jornadas),
@@ -263,14 +323,25 @@ export default function ControlePonto() {
   const diasIrregulares = useMemo(
     () =>
       jornadas
-        .filter((j) => j.atraso_min > 0 || j.saida_antes_min > 0 || j.marcacoes_impares)
+        .filter((j) => {
+          // "Fora do horário" = atrasou, saiu antes ou esqueceu uma batida.
+          const foraDoHorario =
+            j.atraso_min > 0 ||
+            j.saida_antes_min > 0 ||
+            j.marcacoes_impares ||
+            (j.antecedencia_min !== null && (j.antecedencia_min as number) < 5)
+          if (filtroIrregular === 'impar') return j.marcacoes_impares
+          if (filtroIrregular === 'antecedencia')
+            return j.tem_marcacao && j.antecedencia_min !== null && j.antecedencia_min < 5
+          return foraDoHorario
+        })
         .map((j) => ({
           jornada: j,
           colaborador: colaboradores.find((c) => c.id === j.colaborador_id),
         }))
         .filter((x) => x.colaborador && (!busca.trim() || contemBusca(x.colaborador.nome, busca)))
         .sort((a, b) => b.jornada.data.localeCompare(a.jornada.data)),
-    [jornadas, colaboradores, busca],
+    [jornadas, colaboradores, busca, filtroIrregular],
   )
 
   const antecedencias = useMemo(
@@ -421,6 +492,8 @@ export default function ControlePonto() {
               sub="dias úteis sem marcação"
               icon={UserX}
               alerta={totais.faltas > 0}
+              onClick={() => setAba('faltas')}
+              dica="Abrir a lista de dias sem marcação"
             />
             <KpiCard
               titulo="Marcação ímpar"
@@ -428,6 +501,11 @@ export default function ControlePonto() {
               sub="esqueceu entrada ou saída"
               icon={AlertTriangle}
               alerta={totais.impares > 0}
+              onClick={() => {
+                setFiltroIrregular('impar')
+                setAba('irregular')
+              }}
+              dica="Abrir a lista de marcações ímpares"
             />
             <KpiCard
               titulo="Devendo horas"
@@ -435,6 +513,8 @@ export default function ControlePonto() {
               sub={`${totais.devedores} colaborador(es)`}
               icon={TrendingDown}
               alerta={totais.devedores > 0}
+              onClick={() => setAba('saldo')}
+              dica="Abrir o saldo de horas por colaborador"
             />
             <KpiCard
               titulo="A receber"
@@ -442,12 +522,19 @@ export default function ControlePonto() {
               sub={`${totais.credores} colaborador(es)`}
               icon={TrendingUp}
               cor="text-emerald-700"
+              onClick={() => setAba('saldo')}
+              dica="Abrir o saldo de horas por colaborador"
             />
             <KpiCard
               titulo="Antes das 5 min"
               valor={`${totais.antecedenciaOk}`}
               sub={`de ${totais.antecedenciaOk + totais.antecedenciaFora} dias · ${totais.antecedenciaFora} fora`}
               icon={Timer}
+              onClick={() => {
+                setFiltroIrregular('antecedencia')
+                setAba('irregular')
+              }}
+              dica="Abrir a lista de quem chegou fora da antecedência de 5 min"
             />
           </div>
 
@@ -462,13 +549,214 @@ export default function ControlePonto() {
           </div>
 
           <Tabs value={aba} onValueChange={setAba}>
-            <TabsList className="grid h-auto w-full max-w-4xl grid-cols-5">
+            <TabsList className="grid h-auto w-full max-w-5xl grid-cols-6">
               <TabsTrigger value="painel">Painel</TabsTrigger>
+              <TabsTrigger value="dia">Como foi o dia</TabsTrigger>
               <TabsTrigger value="faltas">Sem marcação</TabsTrigger>
               <TabsTrigger value="irregular">Fora do horário</TabsTrigger>
               <TabsTrigger value="saldo">Saldo de horas</TabsTrigger>
               <TabsTrigger value="escalas">Escalas</TabsTrigger>
             </TabsList>
+
+            {/* ---------------------------------------------- como foi o dia */}
+            <TabsContent value="dia" className="mt-4 space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <CardTitle className="text-sm">Como foi o dia</CardTitle>
+                      <p className="mt-0.5 text-[12px] text-muted-foreground">
+                        Quem bateu, quem não bateu, quem atrasou e quem chegou antes do horário.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div>
+                        <Label className="text-[11px] text-muted-foreground">Escolher o dia</Label>
+                        <Input
+                          type="date"
+                          className="h-9 w-[160px]"
+                          value={dataDia}
+                          max={format(new Date(), 'yyyy-MM-dd')}
+                          onChange={(e) => setDataDia(e.target.value)}
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const d = new Date()
+                          d.setDate(d.getDate() - 1)
+                          setDataDia(format(d, 'yyyy-MM-dd'))
+                        }}
+                      >
+                        Ontem
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDataDia(format(new Date(), 'yyyy-MM-dd'))}
+                      >
+                        Hoje
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => void carregarDia(dataDia)}
+                        disabled={carregandoDia}
+                      >
+                        {carregandoDia ? (
+                          <Loader2 className="mr-2 size-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="mr-2 size-3.5" />
+                        )}
+                        Carregar
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {carregandoDia ? (
+                    <div className="flex items-center gap-2 py-10 text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin" /> Montando o dia…
+                    </div>
+                  ) : !dia ? (
+                    <p className="py-8 text-center text-[13px] text-muted-foreground">
+                      Escolha uma data e clique em Carregar.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <div className="rounded-lg border border-border p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Bateram ponto
+                          </p>
+                          <p className="text-xl font-bold text-emerald-700">{dia.resumo.bateram}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            de {dia.resumo.esperados} esperados
+                          </p>
+                        </div>
+                        <div className="rounded-lg border border-border p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Não bateram
+                          </p>
+                          <p
+                            className={`text-xl font-bold ${dia.resumo.nao_bateram > 0 ? 'text-red-600' : 'text-foreground'}`}
+                          >
+                            {dia.resumo.nao_bateram}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">dias úteis</p>
+                        </div>
+                        <div className="rounded-lg border border-border p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Atrasados
+                          </p>
+                          <p
+                            className={`text-xl font-bold ${dia.resumo.atrasados > 0 ? 'text-amber-700' : 'text-foreground'}`}
+                          >
+                            {dia.resumo.atrasados}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">mais de 10 min</p>
+                        </div>
+                        <div className="rounded-lg border border-border p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Antes das 5 min
+                          </p>
+                          <p className="text-xl font-bold">{dia.resumo.antes_5min}</p>
+                          <p className="text-[11px] text-muted-foreground">chegaram cedo</p>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Colaborador</TableHead>
+                              <TableHead>Situação</TableHead>
+                              <TableHead>Entrada</TableHead>
+                              <TableHead>Previsto</TableHead>
+                              <TableHead>Diferença</TableHead>
+                              <TableHead>Saída</TableHead>
+                              <TableHead>Marcações</TableHead>
+                              <TableHead className="text-right">Trabalhado</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {dia.linhas.map((l) => {
+                              const dif = l.dif_entrada_min
+                              const atrasado = dif !== null && dif > 10
+                              const cedo = dif !== null && dif < -5
+                              return (
+                                <TableRow key={l.colaborador}>
+                                  <TableCell>
+                                    <div className="font-medium">{l.colaborador}</div>
+                                    {l.setor && (
+                                      <div className="text-[11px] text-muted-foreground">
+                                        {l.setor}
+                                      </div>
+                                    )}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge
+                                      variant="outline"
+                                      className={l.bateu ? COR_STATUS.ok : COR_STATUS.sem_marcacao}
+                                    >
+                                      {l.bateu
+                                        ? atrasado
+                                          ? 'Atrasado'
+                                          : cedo
+                                            ? 'Adiantado'
+                                            : 'No horário'
+                                        : 'Não bateu'}
+                                    </Badge>
+                                    {l.marcacoes_impares && (
+                                      <Badge
+                                        variant="outline"
+                                        className={`ml-1 ${COR_STATUS.marcacao_impar}`}
+                                      >
+                                        Ímpar
+                                      </Badge>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="tabular-nums">
+                                    {l.entrada?.slice(0, 5) || '—'}
+                                  </TableCell>
+                                  <TableCell className="tabular-nums text-muted-foreground">
+                                    {l.entrada_prevista?.slice(0, 5) || '—'}
+                                  </TableCell>
+                                  <TableCell
+                                    className={`tabular-nums font-medium ${
+                                      atrasado
+                                        ? 'text-red-600'
+                                        : cedo
+                                          ? 'text-sky-700'
+                                          : 'text-muted-foreground'
+                                    }`}
+                                  >
+                                    {dif === null ? '—' : `${dif > 0 ? '+' : ''}${dif} min`}
+                                  </TableCell>
+                                  <TableCell className="tabular-nums">
+                                    {l.saida?.slice(0, 5) || '—'}
+                                  </TableCell>
+                                  <TableCell className="tabular-nums text-muted-foreground">
+                                    {l.marcacoes.length ? l.marcacoes.join(' · ') : '—'}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums">
+                                    {fmtHoras(l.minutos_trabalhados)}
+                                  </TableCell>
+                                </TableRow>
+                              )
+                            })}
+                          </TableBody>
+                        </Table>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        Referência: {fmtData(dia.data)} · atraso conta a partir de 10 min; "antes
+                        das 5 min" é quem chegou mais de 5 min adiantado.
+                      </p>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
             {/* ---------------------------------------------------- painel */}
             <TabsContent value="painel" className="mt-4">
@@ -606,9 +894,20 @@ export default function ControlePonto() {
             <TabsContent value="irregular" className="mt-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">
-                    Atrasos, saídas antes e marcações ímpares ({diasIrregulares.length})
-                  </CardTitle>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-sm">
+                      {filtroIrregular === 'impar'
+                        ? `Marcações ímpares (${diasIrregulares.length})`
+                        : filtroIrregular === 'antecedencia'
+                          ? `Chegaram fora da antecedência de 5 min (${diasIrregulares.length})`
+                          : `Atrasos, saídas antes e marcações ímpares (${diasIrregulares.length})`}
+                    </CardTitle>
+                    {filtroIrregular !== 'todos' && (
+                      <Button size="sm" variant="ghost" onClick={() => setFiltroIrregular('todos')}>
+                        Ver todos os desvios
+                      </Button>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent className="max-h-[520px] overflow-auto">
                   <Table>
