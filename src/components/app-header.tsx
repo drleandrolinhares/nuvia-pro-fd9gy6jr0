@@ -31,6 +31,13 @@ import { supabase } from '@/lib/supabase/client'
 import { navData } from './app-sidebar'
 import { cn } from '@/lib/utils'
 import {
+  armarAudio,
+  tocarAlerta,
+  atualizarAlertaAba,
+  pararAlertaAba,
+  notificarNavegador,
+} from '@/lib/chat-alerta'
+import {
   buscarNoBanco,
   buscarNoMenu,
   ROTULO_TIPO,
@@ -132,23 +139,72 @@ export function AppHeader() {
   const noChat = location.pathname.startsWith('/chat')
 
   /**
-   * Contador de não lidas do chat, para o botão do topo.
+   * "Esta conversa é minha?" — checagem explícita de participação.
    *
-   * Mesma RPC que o menu usava (`fn_chat_nao_lidas`). Roda uma vez e depois a
-   * cada 60 s, e também quando o chat avisa que leu (`chat_read`) — assim o
-   * número cai na hora em que a pessoa abre a conversa, sem esperar o timer.
-   * Só busca com a aba visível, para não gastar chamada à toa.
+   * O Realtime entrega o INSERT da tabela; não podemos confiar que o RLS
+   * filtre o evento com a mesma garantia de um SELECT (e um alerta de
+   * conversa alheia seria vazamento: som + prévia do texto na tela de quem
+   * não é participante). `fn_chat_minhas_conversas` já é filtrada por
+   * participação, então ela é a fonte da verdade.
+   *
+   * Guardamos a lista por 20 s para não consultar a cada mensagem — o chat
+   * usa o mesmo intervalo de segurança.
+   */
+  const minhasConversasRef = useRef<{ ids: Set<string>; em: number }>({
+    ids: new Set(),
+    em: 0,
+  })
+  const conversaEhMinha = async (conversaId?: string): Promise<boolean> => {
+    if (!conversaId) return false
+    const cache = minhasConversasRef.current
+    if (Date.now() - cache.em > 20000) {
+      try {
+        const { data } = await supabase.rpc('fn_chat_minhas_conversas')
+        const lista = Array.isArray(data) ? data : []
+        minhasConversasRef.current = {
+          ids: new Set(lista.map((c: any) => String(c?.id ?? ''))),
+          em: Date.now(),
+        }
+      } catch {
+        return false // sem confirmação, não alerta (privacidade primeiro)
+      }
+    }
+    return minhasConversasRef.current.ids.has(String(conversaId))
+  }
+
+  /**
+   * ============ ALERTA GLOBAL DE MENSAGEM (27/11/2026) ============
+   *
+   * Pedido do Leandro: "quando alguém mandar msg no chat, além de sinal sonoro
+   * e o número de msg na página do chat, deve piscar e ter número de msg no
+   * botão do chat na barra principal que fica no topo de todas as telas".
+   *
+   * O QUE ESTAVA ERRADO: todo o alerta (som, título piscando, notificação do
+   * navegador) vivia DENTRO da página do chat, no efeito que escutava o
+   * Realtime. Consequência: quem estava em ESTOQUE, FINANCEIRO ou qualquer
+   * outra tela não recebia NADA — nem som, nem aviso. O botão do topo só
+   * consultava o número a cada 60 s, então era o último a saber.
+   *
+   * COMO FUNCIONA AGORA (aqui, no cabeçalho, que existe em TODAS as telas):
+   *  1. `armarAudio()` no primeiro clique/tecla libera o áudio do navegador;
+   *  2. um canal Realtime escuta `chat_mensagens`; ao chegar mensagem de outra
+   *     pessoa, toca o bipe, pisca o título da aba e dispara a notificação;
+   *  3. o contador é recarregado na hora (não espera o timer de 60 s);
+   *  4. um relógio de 30 s e o evento `chat_read` mantêm o número honesto
+   *     quando o websocket cair (rede de segurança, não a via principal).
+   *
+   * IMPORTANTE: o som só toca para mensagem de OUTRA pessoa e que eu ainda não
+   * li. Sem esses dois filtros, cada mensagem que eu mesmo enviasse (ou que já
+   * estivesse lida) apitava.
    */
   useEffect(() => {
     if (!podeVerChat || !user?.id) return
     let vivo = true
 
     const buscar = async () => {
-      if (document.visibilityState !== 'visible') return
       try {
-        // `fn_chat_nao_lidas()` devolve JSONB. O formato real (conferido em
-        // 26/11/2026) é um valor único ou uma lista de {nao_lidas}. Aceitar os
-        // três formatos evita o contador ficar em 0 sem avisar.
+        // `fn_chat_nao_lidas()` devolve JSONB { total, por_conversa }. Aceitar
+        // os formatos antigos evita o contador ficar em 0 sem avisar.
         const { data, error } = await supabase.rpc('fn_chat_nao_lidas')
         if (!vivo || error) return
         let total = 0
@@ -157,7 +213,6 @@ export function AppHeader() {
         else if (Array.isArray(data))
           total = data.reduce((s: number, r: any) => s + (Number(r?.nao_lidas) || 0), 0)
         else if (data && typeof data === 'object') {
-          // formato real conferido em 26/11/2026: { total, por_conversa: {id: n} }
           const d: any = data
           total = Number(d.total ?? d.nao_lidas ?? d.count ?? 0)
           if (!total && d.por_conversa && typeof d.por_conversa === 'object') {
@@ -167,25 +222,84 @@ export function AppHeader() {
             )
           }
         }
+        if (!vivo) return
         setNaoLidas(total)
+        atualizarAlertaAba(total)
       } catch {
         /* sem rede: mantém o último número */
       }
     }
 
+    // libera o áudio na primeira interação (o navegador exige isso)
+    armarAudio()
     buscar()
-    const t = setInterval(buscar, 60000)
+
+    // --- Realtime: a via principal do alerta ---
+    // Nome de canal ÚNICO por montagem: nome fixo faz o supabase devolver o
+    // mesmo canal e estourar "tried to subscribe multiple times".
+    const canal = supabase
+      .channel(`chat-topo-${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'chat_mensagens' },
+        async (payload: any) => {
+          const m = payload?.new
+          if (!m) return
+          // minha própria mensagem não alerta
+          if (m.remetente_id === user.id) {
+            buscar()
+            return
+          }
+          /**
+           * PRIVACIDADE: o evento do Realtime NÃO passa pelo RLS do mesmo
+           * jeito que um SELECT passa — se a política deixar escapar, o som
+           * toca por mensagem de conversa da qual eu não participo. Por isso
+           * a confirmação é explícita: só alerto se a conversa estiver na
+           * minha lista (a mesma RPC que alimenta o chat, que já é filtrada
+           * por participação).
+           */
+          if (!(await conversaEhMinha(m.conversa_id))) {
+            buscar()
+            return
+          }
+          const conteudo = String(m.conteudo ?? '')
+          tocarAlerta()
+          notificarNavegador(
+            `Nova mensagem — ${m.remetente_nome ?? 'Chat'}`,
+            conteudo.length > 90 ? `${conteudo.slice(0, 90)}…` : conteudo,
+            m.conversa_id,
+          )
+          buscar()
+        },
+      )
+      .subscribe()
+
+    // rede de segurança: se o websocket cair, o número se corrige em 30 s
+    const t = setInterval(buscar, 30000)
     const aoLer = () => buscar()
+    const aoVoltar = () => {
+      buscar()
+      // voltou para a aba: o título e a notificação já cumpriram o papel
+      if (naoLidasRef.current > 0) atualizarAlertaAba(naoLidasRef.current)
+    }
     window.addEventListener('chat_read', aoLer)
-    window.addEventListener('focus', aoLer)
+    window.addEventListener('focus', aoVoltar)
+    document.addEventListener('visibilitychange', aoVoltar)
 
     return () => {
       vivo = false
       clearInterval(t)
       window.removeEventListener('chat_read', aoLer)
-      window.removeEventListener('focus', aoLer)
+      window.removeEventListener('focus', aoVoltar)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      supabase.removeChannel(canal)
+      pararAlertaAba()
     }
   }, [podeVerChat, user?.id])
+
+  /** valor atual do contador para os listeners não lerem estado velho */
+  const naoLidasRef = useRef(0)
+  naoLidasRef.current = naoLidas
 
   // termo digitado + resultados do banco (menu é síncrono, banco é assíncrono)
   const [termo, setTermo] = useState('')
@@ -360,16 +474,30 @@ export function AppHeader() {
                   noChat
                     ? 'border-violet-500 bg-violet-600 text-white hover:bg-violet-700'
                     : 'border-violet-500/40 bg-violet-500/10 text-violet-700 hover:bg-violet-500/20 dark:text-violet-300',
+                  // PISCA enquanto houver mensagem não lida (pedido 27/11/2026).
+                  // Só fora da página do chat: dentro dela o próprio chat já
+                  // mostra a conversa aberta, e piscar no rosto de quem está
+                  // lendo vira ruído.
+                  naoLidas > 0 && !noChat && 'chat-pisca-botao border-violet-500',
                 )}
                 aria-label={`Chat${naoLidas > 0 ? ` — ${naoLidas} não lidas` : ''}`}
               >
-                <MessageSquare className="size-4 shrink-0" />
+                <MessageSquare
+                  className={cn(
+                    'size-4 shrink-0',
+                    // o ícone balança de leve no mesmo ritmo do badge
+                    naoLidas > 0 && !noChat && 'chat-pisca-badge',
+                  )}
+                />
                 <span className="hidden sm:inline">Chat</span>
                 {naoLidas > 0 && (
                   <span
                     className={cn(
                       'grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold leading-[18px]',
-                      noChat ? 'bg-white text-violet-700' : 'bg-violet-600 text-white',
+                      // O número é o aviso principal: fica em VERMELHO de
+                      // alerta e pulsa, para não se confundir com o violeta
+                      // do botão.
+                      'chat-pisca-badge bg-red-600 text-white shadow-sm',
                     )}
                   >
                     {naoLidas > 99 ? '99+' : naoLidas}
