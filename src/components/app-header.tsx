@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
+  ArrowLeft,
   Calculator,
   ChevronRight,
   Clock,
@@ -137,6 +138,70 @@ export function AppHeader() {
 
   const podeVerChat = hasPermission(['Acessar Chat'])
   const noChat = location.pathname.startsWith('/chat')
+
+  /**
+   * ============ BOTÃO VOLTAR (27/11/2026) ============
+   *
+   * Pedido do Leandro: "colocar na parte de cima da tela de cada página a opção
+   * de voltar à tela anterior".
+   *
+   * POR QUE UMA PILHA PRÓPRIA E NÃO `navigate(-1)`:
+   * `navigate(-1)` usa o histórico do NAVEGADOR, e isso dá dois problemas reais:
+   *  - se a pessoa abriu o link direto (aba nova, favorito, e-mail), o histórico
+   *    anterior é de FORA do sistema — o voltar a joga no Google ou numa tela de
+   *    login vazia;
+   *  - depois de um F5 o histórico do app se perde e o botão fica apontando para
+   *    o lugar errado.
+   * Aqui a pilha é nossa: guarda só as rotas visitadas DENTRO do sistema, em
+   * `sessionStorage` para sobreviver ao F5 e sumir quando a aba fecha.
+   */
+  const CHAVE_PILHA = 'nuvia_pilha_navegacao'
+  const [podeVoltar, setPodeVoltar] = useState(false)
+  const voltandoRef = useRef(false)
+  const lerPilha = (): string[] => {
+    try {
+      const cru = sessionStorage.getItem(CHAVE_PILHA)
+      const l = cru ? JSON.parse(cru) : []
+      return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  }
+  const gravarPilha = (l: string[]) => {
+    try {
+      sessionStorage.setItem(CHAVE_PILHA, JSON.stringify(l.slice(-40)))
+    } catch {
+      /* sem storage: o botão volta a depender só da sessão em memória */
+    }
+  }
+
+  const rotaAtual = location.pathname + location.search
+
+  useEffect(() => {
+    // voltar não empilha de novo (senão o botão nunca sai do lugar)
+    if (voltandoRef.current) {
+      voltandoRef.current = false
+      setPodeVoltar(lerPilha().length > 1)
+      return
+    }
+    const pilha = lerPilha()
+    if (pilha[pilha.length - 1] !== rotaAtual) {
+      pilha.push(rotaAtual)
+      gravarPilha(pilha)
+    }
+    setPodeVoltar(pilha.length > 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rotaAtual])
+
+  const voltar = () => {
+    const pilha = lerPilha()
+    if (pilha.length < 2) return
+    pilha.pop() // sai da tela atual
+    const destino = pilha[pilha.length - 1]
+    gravarPilha(pilha)
+    voltandoRef.current = true
+    navigate(destino)
+  }
 
   /**
    * "Esta conversa é minha?" — checagem explícita de participação.
@@ -410,6 +475,32 @@ export function AppHeader() {
         className="size-9 shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label="Abrir menu lateral"
       />
+
+      {/* VOLTAR — fica ao lado do menu, presente em TODAS as páginas.
+          Desabilitado (não escondido) quando não há para onde voltar: escondido
+          o layout dançaria a cada navegação, e o botão "sumindo" faz a pessoa
+          achar que quebrou. */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={voltar}
+            disabled={!podeVoltar}
+            aria-label="Voltar à tela anterior"
+            className={cn(
+              'grid size-9 shrink-0 place-items-center rounded-lg transition-colors',
+              podeVoltar
+                ? 'text-foreground hover:bg-muted'
+                : 'cursor-not-allowed text-muted-foreground/35',
+            )}
+          >
+            <ArrowLeft className="size-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          {podeVoltar ? 'Voltar à tela anterior' : 'Nenhuma tela anterior nesta sessão'}
+        </TooltipContent>
+      </Tooltip>
 
       <div className="flex min-w-0 flex-1 items-center">
         <nav aria-label="Trilha de navegação" className="min-w-0">
