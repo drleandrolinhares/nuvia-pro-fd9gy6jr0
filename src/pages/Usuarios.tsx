@@ -101,18 +101,17 @@ const formatTimeShort = (timeStr?: string | null) => {
 /**
  * Coluna TOTAL da lista.
  *
- * A conta estava DUPLICADA aqui e no formulário, e esta cópia tinha um defeito:
- * descontava só o almoço e ignorava o lanche da manhã e o da tarde. Com a
- * jornada do print (07:52–18:10, almoço 12:00–13:30, lanches 09:50–10:00 e
- * 15:50–16:00) ela mostrava 08:48 quando o correto é 08:28.
+ * Usa `calcularJornada` (`@/lib/jornada`), a MESMA função da prévia do
+ * formulário — não há como os dois números divergirem.
  *
- * Agora usa `calcularJornada` (`@/lib/jornada`), a MESMA função da prévia do
- * formulário — não há mais como os dois números divergirem.
+ * Regra de 27/11/2026: total = (Saída Manhã − Entrada Manhã) + (Saída Tarde −
+ * Entrada Tarde); almoço é o intervalo entre os blocos e os lanches não são
+ * descontados. Excelente lembrete de por que a conta NÃO mora mais aqui: esta
+ * cópia já ficou para trás uma vez e passou meses mostrando número errado.
  */
 const calculateTotalHours = (u: ExtendedUsuario) => {
   const r = calcularJornada(u)
   if (!r.preenchido) return '-'
-  if (r.problema) return minutosParaHHMM(r.liquido)
   return minutosParaHHMM(r.liquido)
 }
 

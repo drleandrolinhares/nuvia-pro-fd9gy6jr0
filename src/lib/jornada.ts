@@ -1,23 +1,38 @@
 /**
  * ============ CÁLCULO DA JORNADA DE TRABALHO ============
  *
- * FONTE ÚNICA (27/11/2026). Antes existia uma cópia desta conta dentro de
- * `pages/Usuarios.tsx`, usada só para a coluna TOTAL da lista — e ela tinha um
- * defeito: descontava APENAS o almoço, ignorando o lanche da manhã e o da
- * tarde. Com a jornada do print (entrada 07:52, saída 18:10, almoço 12:00–13:30,
- * lanches 09:50–10:00 e 15:50–16:00) a lista mostrava **08:48** quando o
- * correto é **08:28** — 20 minutos a mais por dia, 1h40 por semana.
+ * FONTE ÚNICA. A conta vivia duplicada (lista + formulário) e as cópias
+ * divergiram; hoje só existe aqui.
  *
- * Por isso a conta saiu de dois lugares e passou a viver AQUI: o formulário
- * mostra a prévia enquanto digita e a lista mostra o mesmo número. Duas cópias
- * da mesma regra foi o que produziu a divergência.
+ * ============ REGRA ATUAL (27/11/2026, decisão do Leandro) ============
  *
- * Regras (as mesmas do dia a dia da clínica):
- * - total do dia = saída − entrada − almoço − lanche manhã − lanche tarde;
- * - janela que atravessa a meia-noite (turno da noite) é somada em 24h, então
- *   22:00 → 06:00 dá 8h e não −16h;
- * - pausa com fim antes do início (ou incompleta) é IGNORADA, não vira negativa;
- * - sem entrada e sem saída → não há jornada para calcular.
+ * "a jornada de trabalho só contabiliza entrada e saída da manhã.... entrada e
+ *  saída da tarde.... lanches não são descontados"
+ *
+ *   manhã  = Saída da Manhã − Entrada Manhã
+ *   tarde  = Saída Tarde   − Entrada Tarde
+ *   total  = manhã + tarde
+ *
+ * Consequências diretas desta regra:
+ *
+ * - O ALMOÇO não é campo próprio: ele é o intervalo entre a saída da manhã e a
+ *   entrada da tarde. Esse intervalo NÃO entra na soma (é o que separa os dois
+ *   blocos), então não há nada a descontar.
+ * - Os LANCHES são registro apenas. Não descontam — nem o da manhã, nem o da
+ *   tarde. Ficam gravados para o ponto/conferência, fora do total.
+ *
+ * Isso SUBSTITUI a regra anterior (que descontava almoço e lanches do turno
+ * corrido): a mesma jornada 07:52–12:00 / 13:30–18:10 dava 08:28 antes e dá
+ * 08:48 agora. Mudou a regra, não a conta.
+ *
+ * MAPEAMENTO DAS COLUNAS (nenhum dado se perde — os nomes do banco ficaram):
+ *   horario_entrada  -> Entrada Manhã
+ *   saida_almoco     -> Saída da Manhã
+ *   retorno_almoco   -> Entrada Tarde
+ *   horario_saida    -> Saída Tarde
+ *   inicio/fim_lanche_manha, inicio/fim_lanche_tarde -> Lanches (fora da conta)
+ * Manter as colunas com o nome antigo preserva o Controle de Ponto, que lê
+ * exatamente esses campos.
  */
 
 /** "HH:MM" (ou "HH:MM:SS") -> minutos desde a meia-noite; inválido -> null */
@@ -31,45 +46,58 @@ export function horaParaMinutos(t?: string | null): number | null {
   return h * 60 + min
 }
 
-/** duração de uma pausa em minutos; 0 quando incompleta ou invertida */
-function duracaoPausa(inicio?: string | null, fim?: string | null): number {
-  const a = horaParaMinutos(inicio)
-  const b = horaParaMinutos(fim)
-  if (a === null || b === null) return 0
-  const d = b - a
-  return d > 0 ? d : 0
+/**
+ * Duração de um bloco (entrada -> saída) em minutos.
+ * `null` quando falta uma das pontas — quem chama decide o que fazer.
+ *
+ * Bloco negativo (saída antes da entrada) é tratado como turno que virou a
+ * noite: 22:00 -> 06:00 são 8h. Um erro de digitação (08:00 -> 07:00) cai em
+ * 23h e é pego pelo aviso de "bloco acima de 14h", não vira número mudo.
+ */
+function duracaoBloco(entrada?: string | null, saida?: string | null): number | null {
+  const a = horaParaMinutos(entrada)
+  const b = horaParaMinutos(saida)
+  if (a === null || b === null) return null
+  let d = b - a
+  if (d < 0) d += 24 * 60
+  return d
 }
 
 export type JornadaEntrada = {
   dias_trabalho?: number[] | null
+  /** Entrada Manhã */
   horario_entrada?: string | null
+  /** Saída da Manhã */
+  saida_almoco?: string | null
+  /** Entrada Tarde */
+  retorno_almoco?: string | null
+  /** Saída Tarde */
   horario_saida?: string | null
+  /** Lanches — registrados, NÃO descontados */
   inicio_lanche_manha?: string | null
   fim_lanche_manha?: string | null
-  saida_almoco?: string | null
-  retorno_almoco?: string | null
   inicio_lanche_tarde?: string | null
   fim_lanche_tarde?: string | null
 }
 
 export type ResumoJornada = {
-  /** minutos brutos entre entrada e saída (sem descontar pausas) */
-  bruto: number
-  /** almoço + lanches, em minutos */
-  pausas: number
-  /** bruto − pausas */
+  /** minutos do bloco da manhã (0 quando incompleto) */
+  manha: number
+  /** minutos do bloco da tarde (0 quando incompleto) */
+  tarde: number
+  /** manhã + tarde — é o total do dia */
   liquido: number
   /** quantos dias por semana estão marcados */
   dias: number
-  /** dias × líquido */
+  /** dias × liquido */
   semanal: number
-  /** o que impede o cálculo, quando não dá para calcular */
-  problema: string | null
-  /** há alguma hora preenchida? (para não mostrar prévia vazia) */
+  /** quantos dos dois blocos estão completos (0, 1 ou 2) */
+  blocos: number
+  /** algum horário de expediente preenchido? */
   preenchido: boolean
 }
 
-/** "08:28" — sempre 2 dígitos, para alinhar em tabela */
+/** "08:48" — sempre 2 dígitos, para alinhar em tabela */
 export function minutosParaHHMM(min: number): string {
   const total = Math.max(0, Math.round(min))
   const h = Math.floor(total / 60)
@@ -77,7 +105,7 @@ export function minutosParaHHMM(min: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
-/** "8h 28min" — para leitura humana na prévia */
+/** "8h 48min" — para leitura humana na prévia */
 export function minutosParaTexto(min: number): string {
   const total = Math.max(0, Math.round(min))
   const h = Math.floor(total / 60)
@@ -88,91 +116,76 @@ export function minutosParaTexto(min: number): string {
 }
 
 export function calcularJornada(e: JornadaEntrada): ResumoJornada {
-  const entrada = horaParaMinutos(e.horario_entrada)
-  const saida = horaParaMinutos(e.horario_saida)
   const dias = Array.isArray(e.dias_trabalho) ? e.dias_trabalho.length : 0
-  const preenchido = entrada !== null || saida !== null
 
-  const vazio: ResumoJornada = {
-    bruto: 0,
-    pausas: 0,
-    liquido: 0,
-    dias,
-    semanal: 0,
-    problema: null,
-    preenchido,
-  }
+  // Bloco da manhã: Entrada Manhã -> Saída da Manhã
+  const blocoManha = duracaoBloco(e.horario_entrada, e.saida_almoco)
+  // Bloco da tarde: Entrada Tarde -> Saída Tarde
+  const blocoTarde = duracaoBloco(e.retorno_almoco, e.horario_saida)
 
-  if (entrada === null && saida === null) return vazio
-  if (entrada === null) return { ...vazio, problema: 'Falta o horário de entrada.' }
-  if (saida === null) return { ...vazio, problema: 'Falta o horário de saída.' }
+  const manha = blocoManha ?? 0
+  const tarde = blocoTarde ?? 0
+  const blocos = (blocoManha !== null ? 1 : 0) + (blocoTarde !== null ? 1 : 0)
 
-  // turno que vira a noite: 22:00 -> 06:00 são 8h, não -16h
-  let bruto = saida - entrada
-  if (bruto < 0) bruto += 24 * 60
+  const preenchido = [e.horario_entrada, e.saida_almoco, e.retorno_almoco, e.horario_saida].some(
+    (v) => !!v,
+  )
 
-  const pausas =
-    duracaoPausa(e.inicio_lanche_manha, e.fim_lanche_manha) +
-    duracaoPausa(e.saida_almoco, e.retorno_almoco) +
-    duracaoPausa(e.inicio_lanche_tarde, e.fim_lanche_tarde)
-
-  let liquido = bruto - pausas
-  let problema: string | null = null
-
-  if (liquido < 0) {
-    // pausa maior que o turno: quase sempre é digitação trocada
-    problema = 'As pausas somam mais que o turno — confira os horários.'
-    liquido = 0
-  }
+  // Os LANCHES não entram em nenhuma conta — por decisão do negócio.
+  const liquido = manha + tarde
 
   return {
-    bruto,
-    pausas,
+    manha,
+    tarde,
     liquido,
     dias,
     semanal: liquido * dias,
-    problema,
-    preenchido: true,
+    blocos,
+    preenchido,
   }
 }
 
 /**
- * Avisos de sanidade que o formulário mostra ANTES de salvar (é o ponto do
- * pedido: "só sei depois que salvo, correndo risco de estar errado").
- * Cada item é um problema real de digitação, não uma regra de negócio.
+ * Avisos que o formulário mostra ANTES de salvar. Cada um é um problema de
+ * digitação real, não regra de negócio.
  */
 export function avisosJornada(e: JornadaEntrada, r: ResumoJornada): string[] {
+  if (!r.preenchido) return []
   const avisos: string[] = []
-  if (!r.preenchido) return avisos
-  if (r.problema) avisos.push(r.problema)
-  if (r.dias === 0) avisos.push('Nenhum dia da semana marcado — a jornada não será usada.')
-  if (r.liquido > 12 * 60) avisos.push('Jornada acima de 12h por dia — confira entrada e saída.')
-  if (r.liquido > 0 && r.liquido < 2 * 60)
-    avisos.push('Jornada abaixo de 2h por dia — confira os horários.')
 
-  // pausa preenchida só de um lado (esqueceu o fim ou o início)
-  const meia = (a?: string | null, b?: string | null, rotulo?: string) =>
-    (!!a && !b) || (!a && !!b) ? `Pausa incompleta: ${rotulo}.` : null
-  const incompletas = [
-    meia(e.inicio_lanche_manha, e.fim_lanche_manha, 'lanche da manhã'),
-    meia(e.saida_almoco, e.retorno_almoco, 'almoço'),
-    meia(e.inicio_lanche_tarde, e.fim_lanche_tarde, 'lanche da tarde'),
+  // bloco com só uma ponta preenchida
+  const parIncompleto = (a?: string | null, b?: string | null, rotulo?: string): string | null =>
+    !!a !== !!b ? `Bloco incompleto: ${rotulo}.` : null
+  const incompletos = [
+    parIncompleto(e.horario_entrada, e.saida_almoco, 'manhã (entrada e saída)'),
+    parIncompleto(e.retorno_almoco, e.horario_saida, 'tarde (entrada e saída)'),
   ].filter(Boolean) as string[]
-  avisos.push(...incompletas)
+  avisos.push(...incompletos)
 
-  // pausa invertida (fim antes do início) é ignorada no cálculo: avisar
-  const invertida = (a?: string | null, b?: string | null, rotulo?: string): string | null => {
-    const ia = horaParaMinutos(a)
-    const ib = horaParaMinutos(b)
-    if (ia === null || ib === null) return null
-    return ib <= ia ? `Pausa invertida: ${rotulo} (o fim é antes do início).` : null
+  // um bloco só: a jornada dele cobre meio período
+  if (r.blocos === 1 && incompletos.length === 0) {
+    avisos.push(
+      r.manha > 0
+        ? 'Só o bloco da manhã está preenchido — o total considera meio período.'
+        : 'Só o bloco da tarde está preenchido — o total considera meio período.',
+    )
   }
-  const invertidas = [
-    invertida(e.inicio_lanche_manha, e.fim_lanche_manha, 'lanche da manhã'),
-    invertida(e.saida_almoco, e.retorno_almoco, 'almoço'),
-    invertida(e.inicio_lanche_tarde, e.fim_lanche_tarde, 'lanche da tarde'),
+
+  if (r.blocos === 0) avisos.push('Preencha ao menos um bloco completo para haver jornada.')
+
+  // bloco longo demais quase sempre é digitação trocada
+  if (r.manha > 14 * 60) avisos.push('Bloco da manhã acima de 14h — confira os horários.')
+  if (r.tarde > 14 * 60) avisos.push('Bloco da tarde acima de 14h — confira os horários.')
+  if (r.liquido > 16 * 60) avisos.push('Jornada acima de 16h por dia — confira os horários.')
+
+  if (r.dias === 0) avisos.push('Nenhum dia da semana marcado — a jornada não será usada.')
+
+  // lanche com só uma ponta: não afeta a conta, mas é registro pela metade
+  const lanchesIncompletos = [
+    parIncompleto(e.inicio_lanche_manha, e.fim_lanche_manha, 'lanche da manhã'),
+    parIncompleto(e.inicio_lanche_tarde, e.fim_lanche_tarde, 'lanche da tarde'),
   ].filter(Boolean) as string[]
-  avisos.push(...invertidas)
+  avisos.push(...lanchesIncompletos)
 
   return avisos
 }

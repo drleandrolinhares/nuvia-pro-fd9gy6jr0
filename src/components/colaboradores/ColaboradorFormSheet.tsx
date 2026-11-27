@@ -118,6 +118,13 @@ export default function ColaboradorFormSheet({
     }),
     [jornada],
   )
+  /** "07:52" ou "—" — para o detalhe dos cards da prévia */
+  const horarioOuTraco = (t?: string | null) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(t ?? '').trim())
+    if (!m) return '—'
+    return `${m[1].padStart(2, '0')}:${m[2]}`
+  }
+
   const resumoJornada = useMemo(() => calcularJornada(dadosJornada), [dadosJornada])
   const avisosJornada = useMemo(
     () => calcularAvisos(dadosJornada, resumoJornada),
@@ -555,37 +562,80 @@ export default function ColaboradorFormSheet({
                     )}
                   />
                 </Field>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Horário de Entrada" error={errors.horario_entrada}>
-                    <Input type="time" {...register('horario_entrada')} />
-                  </Field>
-                  <Field label="Horário de Saída" error={errors.horario_saida}>
-                    <Input type="time" {...register('horario_saida')} />
-                  </Field>
+                {/* ===== EXPEDIENTE (27/11/2026) =====
+                    Nova disposição pedida pelo Leandro: a jornada é lida como
+                    dois blocos — manhã e tarde. O almoço deixou de ser campo:
+                    ele é o intervalo entre "Saída da Manhã" e "Entrada Tarde",
+                    e esse intervalo não entra na soma.
+
+                    As COLUNAS do banco continuam com o nome antigo (ver o mapa
+                    em `@/lib/jornada`):
+                      horario_entrada -> Entrada Manhã
+                      saida_almoco    -> Saída da Manhã
+                      retorno_almoco  -> Entrada Tarde
+                      horario_saida   -> Saída Tarde
+                    Renomear o banco quebraria o Controle de Ponto, que lê
+                    exatamente esses campos. */}
+                <div className="rounded-lg border border-border p-3">
+                  <div className="mb-3 flex items-center gap-2">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                      Expediente
+                    </p>
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="rounded border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-gold-ink">
+                      conta na jornada
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label="Entrada Manhã" error={errors.horario_entrada}>
+                      <Input type="time" {...register('horario_entrada')} />
+                    </Field>
+                    <Field label="Saída da Manhã" error={errors.saida_almoco}>
+                      <Input type="time" {...register('saida_almoco')} />
+                    </Field>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-4">
+                    <Field label="Entrada Tarde" error={errors.retorno_almoco}>
+                      <Input type="time" {...register('retorno_almoco')} />
+                    </Field>
+                    <Field label="Saída Tarde" error={errors.horario_saida}>
+                      <Input type="time" {...register('horario_saida')} />
+                    </Field>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Início Lanche Manhã" error={errors.inicio_lanche_manha}>
-                    <Input type="time" {...register('inicio_lanche_manha')} />
-                  </Field>
-                  <Field label="Fim Lanche Manhã" error={errors.fim_lanche_manha}>
-                    <Input type="time" {...register('fim_lanche_manha')} />
-                  </Field>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Saída para Almoço" error={errors.saida_almoco}>
-                    <Input type="time" {...register('saida_almoco')} />
-                  </Field>
-                  <Field label="Retorno do Almoço" error={errors.retorno_almoco}>
-                    <Input type="time" {...register('retorno_almoco')} />
-                  </Field>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Início Lanche Tarde" error={errors.inicio_lanche_tarde}>
-                    <Input type="time" {...register('inicio_lanche_tarde')} />
-                  </Field>
-                  <Field label="Fim Lanche Tarde" error={errors.fim_lanche_tarde}>
-                    <Input type="time" {...register('fim_lanche_tarde')} />
-                  </Field>
+
+                {/* ===== LANCHES =====
+                    Registro apenas: NÃO são descontados do total (decisão do
+                    Leandro: "lanches não são descontados"). Ficam fora do bloco
+                    do expediente justamente para o visual deixar isso claro. */}
+                <div className="rounded-lg border border-border p-3">
+                  <div className="mb-3 flex items-center gap-2">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                      Lanches
+                    </p>
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="rounded border border-border bg-muted px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                      não desconta
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label="Lanche da manhã · início" error={errors.inicio_lanche_manha}>
+                      <Input type="time" {...register('inicio_lanche_manha')} />
+                    </Field>
+                    <Field label="Lanche da manhã · término" error={errors.fim_lanche_manha}>
+                      <Input type="time" {...register('fim_lanche_manha')} />
+                    </Field>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-4">
+                    <Field label="Lanche da tarde · início" error={errors.inicio_lanche_tarde}>
+                      <Input type="time" {...register('inicio_lanche_tarde')} />
+                    </Field>
+                    <Field label="Lanche da tarde · término" error={errors.fim_lanche_tarde}>
+                      <Input type="time" {...register('fim_lanche_tarde')} />
+                    </Field>
+                  </div>
                 </div>
 
                 {/* ===== PRÉVIA DO TOTAL (27/11/2026) =====
@@ -635,23 +685,36 @@ export default function ColaboradorFormSheet({
                         </div>
                         <div className="rounded-md border border-border bg-card px-2.5 py-2">
                           <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                            Pausas
+                            Manhã
                           </p>
                           <p className="tabular text-[17px] font-bold leading-tight text-foreground">
-                            {minutosParaHHMM(resumoJornada.pausas)}
+                            {minutosParaHHMM(resumoJornada.manha)}
                           </p>
-                          <p className="text-[9.5px] text-muted-foreground">almoço + lanches</p>
+                          <p className="text-[9.5px] text-muted-foreground">
+                            {horarioOuTraco(dadosJornada.horario_entrada)} →{' '}
+                            {horarioOuTraco(dadosJornada.saida_almoco)}
+                          </p>
                         </div>
                         <div className="rounded-md border border-border bg-card px-2.5 py-2">
                           <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                            Turno
+                            Tarde
                           </p>
                           <p className="tabular text-[17px] font-bold leading-tight text-foreground">
-                            {minutosParaHHMM(resumoJornada.bruto)}
+                            {minutosParaHHMM(resumoJornada.tarde)}
                           </p>
-                          <p className="text-[9.5px] text-muted-foreground">entrada → saída</p>
+                          <p className="text-[9.5px] text-muted-foreground">
+                            {horarioOuTraco(dadosJornada.retorno_almoco)} →{' '}
+                            {horarioOuTraco(dadosJornada.horario_saida)}
+                          </p>
                         </div>
                       </div>
+
+                      {/* A regra em uma frase — para ninguém perguntar depois
+                          por que os lanches não alteram o número. */}
+                      <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                        Total = manhã + tarde. O intervalo do almoço fica entre um bloco e outro e
+                        os lanches não são descontados.
+                      </p>
 
                       {/* O que impede ou distorce a conta, ANTES de salvar */}
                       {avisosJornada.length > 0 && (
