@@ -177,10 +177,25 @@ export function AppHeader() {
 
   const rotaAtual = location.pathname + location.search
 
+  /**
+   * Rotas de ENTRADA ficam FORA da pilha. Testado em 27/11/2026: sem este
+   * filtro, o login entrava na pilha e o "voltar" levava de volta para
+   * `/login` — que o guarda de sessão imediatamente redireciona para `/`, ou
+   * seja: o botão parecia não fazer nada.
+   */
+  const rotasDeEntrada = ['/login', '/recuperar-senha', '/redefinir-senha', '/recadastrar-senha']
+  const ehRotaDeEntrada = (r: string) =>
+    rotasDeEntrada.some((x) => r === x || r.startsWith(`${x}?`))
+
   useEffect(() => {
     // voltar não empilha de novo (senão o botão nunca sai do lugar)
     if (voltandoRef.current) {
       voltandoRef.current = false
+      setPodeVoltar(lerPilha().length > 1)
+      return
+    }
+    // tela de entrada não vira destino de "voltar"
+    if (ehRotaDeEntrada(rotaAtual)) {
       setPodeVoltar(lerPilha().length > 1)
       return
     }
@@ -202,6 +217,19 @@ export function AppHeader() {
     voltandoRef.current = true
     navigate(destino)
   }
+
+  /** atalho de teclado: Alt+← é o padrão dos navegadores para "voltar" */
+  useEffect(() => {
+    const aoTeclar = (ev: KeyboardEvent) => {
+      if (ev.altKey && ev.key === 'ArrowLeft') {
+        ev.preventDefault()
+        voltar()
+      }
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   /**
    * "Esta conversa é minha?" — checagem explícita de participação.
