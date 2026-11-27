@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/page-header'
+import { calcularJornada, minutosParaHHMM } from '@/lib/jornada'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Switch } from '@/components/ui/switch'
 import { format, parseISO } from 'date-fns'
@@ -97,23 +98,22 @@ const formatTimeShort = (timeStr?: string | null) => {
   return timeStr
 }
 
+/**
+ * Coluna TOTAL da lista.
+ *
+ * A conta estava DUPLICADA aqui e no formulário, e esta cópia tinha um defeito:
+ * descontava só o almoço e ignorava o lanche da manhã e o da tarde. Com a
+ * jornada do print (07:52–18:10, almoço 12:00–13:30, lanches 09:50–10:00 e
+ * 15:50–16:00) ela mostrava 08:48 quando o correto é 08:28.
+ *
+ * Agora usa `calcularJornada` (`@/lib/jornada`), a MESMA função da prévia do
+ * formulário — não há mais como os dois números divergirem.
+ */
 const calculateTotalHours = (u: ExtendedUsuario) => {
-  const entrada = timeToMinutes(u.horario_entrada)
-  const saida = timeToMinutes(u.horario_saida)
-
-  if (entrada === 0 && saida === 0) return '-'
-
-  let total = saida - entrada
-  if (total < 0) total += 24 * 60
-
-  const almoco = Math.max(0, timeToMinutes(u.retorno_almoco) - timeToMinutes(u.saida_almoco))
-
-  total = total - almoco
-  if (total < 0) total = 0
-
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
+  const r = calcularJornada(u)
+  if (!r.preenchido) return '-'
+  if (r.problema) return minutosParaHHMM(r.liquido)
+  return minutosParaHHMM(r.liquido)
 }
 
 export default function Usuarios() {

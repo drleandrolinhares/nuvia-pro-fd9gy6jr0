@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Switch } from '@/components/ui/switch'
@@ -23,10 +23,16 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { toast } from 'sonner'
-import { Loader2, Eye, EyeOff } from 'lucide-react'
+import { Loader2, Eye, EyeOff, AlertTriangle } from 'lucide-react'
 import { saveColaborador, getColaboradorDetalhes } from '@/services/usuarios'
 import { supabase } from '@/lib/supabase/client'
 import { colaboradorSchema, ColaboradorFormData } from './colaborador-schema'
+import {
+  calcularJornada,
+  avisosJornada as calcularAvisos,
+  minutosParaHHMM,
+  minutosParaTexto,
+} from '@/lib/jornada'
 import * as z from 'zod'
 
 const Field = ({ label, error, children }: any) => (
@@ -68,6 +74,55 @@ export default function ColaboradorFormSheet({
   })
 
   const watchCargo = useWatch({ control, name: 'cargo_id' })
+
+  /**
+   * ============ PRÉVIA DA JORNADA (27/11/2026) ============
+   *
+   * Pedido do Leandro: "ao preencher a jornada de trabalho dos colaboradores, o
+   * sistema já deve calcular automaticamente a quantidade de horas e min que se
+   * acumulará… mas assim só sei depois que salvo, correndo risco de estar errado
+   * e eu ter que ficar voltando para editar."
+   *
+   * Antes: a coluna TOTAL existia só na LISTA, depois de salvar. Aqui o mesmo
+   * cálculo passa a rodar enquanto ele digita, mostrando o total por dia e por
+   * semana. Se ficar errado, ele vê antes de salvar.
+   *
+   * `useWatch` (não `getValues`) é obrigatório: `getValues` não re-renderiza, e
+   * a prévia ficaria congelada no primeiro valor.
+   */
+  const jornada = useWatch({
+    control,
+    name: [
+      'dias_trabalho',
+      'horario_entrada',
+      'horario_saida',
+      'inicio_lanche_manha',
+      'fim_lanche_manha',
+      'saida_almoco',
+      'retorno_almoco',
+      'inicio_lanche_tarde',
+      'fim_lanche_tarde',
+    ],
+  })
+  const dadosJornada = useMemo(
+    () => ({
+      dias_trabalho: jornada?.[0] as number[] | undefined,
+      horario_entrada: jornada?.[1] as string | undefined,
+      horario_saida: jornada?.[2] as string | undefined,
+      inicio_lanche_manha: jornada?.[3] as string | undefined,
+      fim_lanche_manha: jornada?.[4] as string | undefined,
+      saida_almoco: jornada?.[5] as string | undefined,
+      retorno_almoco: jornada?.[6] as string | undefined,
+      inicio_lanche_tarde: jornada?.[7] as string | undefined,
+      fim_lanche_tarde: jornada?.[8] as string | undefined,
+    }),
+    [jornada],
+  )
+  const resumoJornada = useMemo(() => calcularJornada(dadosJornada), [dadosJornada])
+  const avisosJornada = useMemo(
+    () => calcularAvisos(dadosJornada, resumoJornada),
+    [dadosJornada, resumoJornada],
+  )
   const selectedCargo = cargos?.find((c: any) => c.id === watchCargo)
 
   useEffect(() => {
@@ -531,6 +586,89 @@ export default function ColaboradorFormSheet({
                   <Field label="Fim Lanche Tarde" error={errors.fim_lanche_tarde}>
                     <Input type="time" {...register('fim_lanche_tarde')} />
                   </Field>
+                </div>
+
+                {/* ===== PRÉVIA DO TOTAL (27/11/2026) =====
+                    Calcula enquanto ele digita. É a resposta ao pedido: "assim
+                    só sei depois que salvo, correndo risco de estar errado e eu
+                    ter que ficar voltando para editar". */}
+                <div className="rounded-lg border border-border bg-muted/40 p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                      Total da jornada
+                    </p>
+                    {resumoJornada.liquido > 0 && (
+                      <span className="text-[10px] font-semibold text-muted-foreground">
+                        {resumoJornada.dias} dia{resumoJornada.dias === 1 ? '' : 's'}/semana
+                      </span>
+                    )}
+                  </div>
+
+                  {!resumoJornada.preenchido ? (
+                    <p className="text-[12px] text-muted-foreground">
+                      Preencha entrada e saída para ver o total.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+                          <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                            Por dia
+                          </p>
+                          <p className="tabular text-[17px] font-bold leading-tight text-foreground">
+                            {minutosParaHHMM(resumoJornada.liquido)}
+                          </p>
+                          <p className="text-[9.5px] text-muted-foreground">
+                            {minutosParaTexto(resumoJornada.liquido)}
+                          </p>
+                        </div>
+                        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+                          <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                            Por semana
+                          </p>
+                          <p className="tabular text-[17px] font-bold leading-tight text-foreground">
+                            {minutosParaHHMM(resumoJornada.semanal)}
+                          </p>
+                          <p className="text-[9.5px] text-muted-foreground">
+                            {minutosParaTexto(resumoJornada.semanal)}
+                          </p>
+                        </div>
+                        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+                          <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                            Pausas
+                          </p>
+                          <p className="tabular text-[17px] font-bold leading-tight text-foreground">
+                            {minutosParaHHMM(resumoJornada.pausas)}
+                          </p>
+                          <p className="text-[9.5px] text-muted-foreground">almoço + lanches</p>
+                        </div>
+                        <div className="rounded-md border border-border bg-card px-2.5 py-2">
+                          <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                            Turno
+                          </p>
+                          <p className="tabular text-[17px] font-bold leading-tight text-foreground">
+                            {minutosParaHHMM(resumoJornada.bruto)}
+                          </p>
+                          <p className="text-[9.5px] text-muted-foreground">entrada → saída</p>
+                        </div>
+                      </div>
+
+                      {/* O que impede ou distorce a conta, ANTES de salvar */}
+                      {avisosJornada.length > 0 && (
+                        <ul className="mt-2 space-y-0.5">
+                          {avisosJornada.map((a) => (
+                            <li
+                              key={a}
+                              className="flex items-start gap-1.5 text-[11px] text-[#a16207]"
+                            >
+                              <AlertTriangle className="mt-0.5 size-3 shrink-0" />
+                              <span>{a}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
                 </div>
               </TabsContent>
 
