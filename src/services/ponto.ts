@@ -185,10 +185,13 @@ export async function salvarColaborador(c: Partial<Colaborador>): Promise<void> 
 }
 
 export async function listarJornadas(ini: string, fim: string): Promise<Jornada[]> {
+  // Piso: nada antes de outubro/2026 (nao existe ponto oficial antes disso).
+  const inicio = `${PONTO_INICIO}-01`
+  const de = ini && ini < inicio ? inicio : ini
   const { data, error } = await supabase
     .from('ponto_jornadas')
     .select('*')
-    .gte('data', ini)
+    .gte('data', de)
     .lte('data', fim)
     .order('data', { ascending: false })
   if (error) throw error
@@ -258,15 +261,28 @@ export async function salvarCredencial(usuario: string, senha: string): Promise<
   if ((data as any)?.error) throw new Error((data as any).error)
 }
 
-/** Meses disponíveis para os filtros (últimos 12). */
-export function opcoesDeMes(qtd = 12): { valor: string; rotulo: string }[] {
+/**
+ * Primeiro mes com dados oficiais. O ponto comeca em outubro/2026: nada antes
+ * disso existe e nao deve ser lido nem mostrado.
+ */
+export const PONTO_INICIO = '2026-10'
+
+/** Meses disponíveis para os filtros: de outubro/2026 até o mês atual. */
+export function opcoesDeMes(): { valor: string; rotulo: string }[] {
   const agora = new Date()
-  const lista: { valor: string; rotulo: string }[] = []
   const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-  for (let i = 0; i < qtd; i++) {
-    const d = new Date(agora.getFullYear(), agora.getMonth() - i, 1)
-    const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    lista.push({ valor, rotulo: `${nomes[d.getMonth()]}/${d.getFullYear()}` })
+  const lista: { valor: string; rotulo: string }[] = []
+  const [anoIni, mesIni] = PONTO_INICIO.split('-').map(Number)
+  let ano = agora.getFullYear()
+  let mes = agora.getMonth() + 1
+  while (ano > anoIni || (ano === anoIni && mes >= mesIni)) {
+    const valor = `${ano}-${String(mes).padStart(2, '0')}`
+    lista.push({ valor, rotulo: `${nomes[mes - 1]}/${ano}` })
+    mes -= 1
+    if (mes === 0) {
+      mes = 12
+      ano -= 1
+    }
   }
   return lista
 }
@@ -314,21 +330,27 @@ export async function importarArquivo(arquivo: File): Promise<any> {
 
 /* -------------------------------------------------- relatório de um dia */
 
+/** Um dos 4 momentos oficiais do dia (horarios vem do Genyo). */
+export type Momento = {
+  i: number
+  nome: string
+  previsto: string
+  marca: string | null
+  dif: number | null
+  farol: 'verde' | 'amarelo' | 'vermelho' | 'nao_bateu'
+}
+
 export type LinhaDia = {
   colaborador: string
   setor: string | null
-  bateu: boolean
   status: string
+  bateu: boolean
+  farol_dia: 'verde' | 'amarelo' | 'vermelho' | 'folga' | null
+  momentos: Momento[]
   marcacoes: string[]
-  entrada: string | null
-  saida: string | null
-  entrada_prevista: string | null
-  saida_prevista: string | null
-  dif_entrada_min: number | null
+  previstos: string[] | null
   minutos_trabalhados: number
-  saldo_min: number
-  saldo_confiavel: boolean
-  marcacoes_impares: boolean
+  sem_jornada: boolean
 }
 
 export type RelatorioDia = {
@@ -337,12 +359,11 @@ export type RelatorioDia = {
     esperados: number
     bateram: number
     nao_bateram: number
-    atrasados: number
-    no_horario: number
-    antes_5min: number
-    impares: number
+    verde: number
+    amarelo: number
+    vermelho: number
     folga: number
-    feriado: number
+    sem_jornada: number
   }
   linhas: LinhaDia[]
 }

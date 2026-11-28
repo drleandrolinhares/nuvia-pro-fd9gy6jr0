@@ -72,6 +72,7 @@ import {
   type Colaborador,
   type Escala,
   type Jornada,
+  type Momento,
   type RelatorioDia,
   type Sincronizacao,
   relatorioDoDia,
@@ -137,6 +138,52 @@ function KpiCard({
 }
 
 /* -------------------------------------------------------------------------- */
+
+const FAROL_ESTILO: Record<string, { bg: string; texto: string; rotulo: string; ponto: string }> = {
+  verde: {
+    bg: 'bg-emerald-100 border-emerald-400 text-emerald-900',
+    texto: 'text-emerald-700',
+    rotulo: 'No previsto',
+    ponto: 'bg-emerald-500',
+  },
+  amarelo: {
+    bg: 'bg-amber-100 border-amber-400 text-amber-900',
+    texto: 'text-amber-700',
+    rotulo: 'Ressalva',
+    ponto: 'bg-amber-500',
+  },
+  vermelho: {
+    bg: 'bg-red-100 border-red-400 text-red-900',
+    texto: 'text-red-700',
+    rotulo: 'Fora',
+    ponto: 'bg-red-500',
+  },
+  nao_bateu: {
+    bg: 'bg-muted border-border text-muted-foreground',
+    texto: 'text-muted-foreground',
+    rotulo: 'Não bateu',
+    ponto: 'bg-muted-foreground/40',
+  },
+}
+
+/** Celula de um dos 4 momentos, com semaforo. */
+function CelulaMomento({ m }: { m: Momento }) {
+  const e = FAROL_ESTILO[m.farol] || FAROL_ESTILO.nao_bateu
+  return (
+    <div className={`rounded-md border px-2 py-1.5 ${e.bg}`}>
+      <div className="flex items-center gap-1.5">
+        <span className={`size-2 shrink-0 rounded-full ${e.ponto}`} />
+        <span className="text-[13px] font-bold tabular-nums">{m.marca || '—'}</span>
+      </div>
+      <div className="mt-0.5 text-[10px] leading-tight opacity-90 tabular-nums">
+        prev. {m.previsto}
+      </div>
+      <div className="text-[10px] font-semibold leading-tight">
+        {m.dif === null ? e.rotulo : `${m.dif > 0 ? '+' : ''}${m.dif} min`}
+      </div>
+    </div>
+  )
+}
 
 export default function ControlePonto() {
   const { toast } = useToast()
@@ -656,15 +703,27 @@ export default function ControlePonto() {
                     </p>
                   ) : (
                     <>
-                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <div className="rounded-lg border border-border p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            Bateram ponto
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                        <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">
+                            Tudo certo
                           </p>
-                          <p className="text-xl font-bold text-emerald-700">{dia.resumo.bateram}</p>
-                          <p className="text-[11px] text-muted-foreground">
-                            de {dia.resumo.esperados} esperados
+                          <p className="text-xl font-bold text-emerald-700">{dia.resumo.verde}</p>
+                          <p className="text-[11px] text-emerald-800">dia todo no verde</p>
+                        </div>
+                        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                            Com ressalva
                           </p>
+                          <p className="text-xl font-bold text-amber-700">{dia.resumo.amarelo}</p>
+                          <p className="text-[11px] text-amber-800">algum momento amarelo</p>
+                        </div>
+                        <div className="rounded-lg border border-red-300 bg-red-50 p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-red-800">
+                            Com problema
+                          </p>
+                          <p className="text-xl font-bold text-red-600">{dia.resumo.vermelho}</p>
+                          <p className="text-[11px] text-red-800">algum momento vermelho</p>
                         </div>
                         <div className="rounded-lg border border-border p-3">
                           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -679,21 +738,12 @@ export default function ControlePonto() {
                         </div>
                         <div className="rounded-lg border border-border p-3">
                           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            Atrasados
+                            Bateram
                           </p>
-                          <p
-                            className={`text-xl font-bold ${dia.resumo.atrasados > 0 ? 'text-amber-700' : 'text-foreground'}`}
-                          >
-                            {dia.resumo.atrasados}
+                          <p className="text-xl font-bold">{dia.resumo.bateram}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            de {dia.resumo.esperados} esperados
                           </p>
-                          <p className="text-[11px] text-muted-foreground">mais de 10 min</p>
-                        </div>
-                        <div className="rounded-lg border border-border p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            Antes das 5 min
-                          </p>
-                          <p className="text-xl font-bold">{dia.resumo.antes_5min}</p>
-                          <p className="text-[11px] text-muted-foreground">chegaram cedo</p>
                         </div>
                       </div>
 
@@ -701,77 +751,66 @@ export default function ControlePonto() {
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead>Colaborador</TableHead>
-                              <TableHead>Situação</TableHead>
-                              <TableHead>Entrada</TableHead>
-                              <TableHead>Previsto</TableHead>
-                              <TableHead>Diferença</TableHead>
-                              <TableHead>Saída</TableHead>
-                              <TableHead>Marcações</TableHead>
+                              <TableHead className="min-w-[190px]">Colaborador</TableHead>
+                              <TableHead className="min-w-[92px]">Entrada manhã</TableHead>
+                              <TableHead className="min-w-[92px]">Saída manhã</TableHead>
+                              <TableHead className="min-w-[92px]">Entrada tarde</TableHead>
+                              <TableHead className="min-w-[92px]">Saída tarde</TableHead>
                               <TableHead className="text-right">Trabalhado</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {dia.linhas.map((l) => {
-                              const dif = l.dif_entrada_min
-                              const atrasado = dif !== null && dif > 10
-                              const cedo = dif !== null && dif < -5
+                              const ms = l.momentos || []
                               return (
                                 <TableRow key={l.colaborador}>
                                   <TableCell>
-                                    <div className="font-medium">{l.colaborador}</div>
+                                    <div className="flex items-center gap-2">
+                                      {l.farol_dia && l.farol_dia !== 'folga' && (
+                                        <span
+                                          className={`size-2.5 shrink-0 rounded-full ${
+                                            (FAROL_ESTILO[l.farol_dia] || {}).ponto ||
+                                            'bg-muted-foreground/40'
+                                          }`}
+                                        />
+                                      )}
+                                      <div className="font-medium leading-tight">
+                                        {l.colaborador}
+                                      </div>
+                                    </div>
                                     {l.setor && (
                                       <div className="text-[11px] text-muted-foreground">
                                         {l.setor}
                                       </div>
                                     )}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Badge
-                                      variant="outline"
-                                      className={l.bateu ? COR_STATUS.ok : COR_STATUS.sem_marcacao}
-                                    >
-                                      {l.bateu
-                                        ? atrasado
-                                          ? 'Atrasado'
-                                          : cedo
-                                            ? 'Adiantado'
-                                            : 'No horário'
-                                        : 'Não bateu'}
-                                    </Badge>
-                                    {l.marcacoes_impares && (
-                                      <Badge
-                                        variant="outline"
-                                        className={`ml-1 ${COR_STATUS.marcacao_impar}`}
-                                      >
-                                        Ímpar
-                                      </Badge>
+                                    {l.sem_jornada && (
+                                      <span className="text-[10px] font-semibold text-amber-700">
+                                        sem jornada cadastrada
+                                      </span>
+                                    )}
+                                    {l.status === 'folga' && (
+                                      <span className="text-[10px] font-semibold text-muted-foreground">
+                                        folga / feriado
+                                      </span>
                                     )}
                                   </TableCell>
-                                  <TableCell className="tabular-nums">
-                                    {l.entrada?.slice(0, 5) || '—'}
-                                  </TableCell>
-                                  <TableCell className="tabular-nums text-muted-foreground">
-                                    {l.entrada_prevista?.slice(0, 5) || '—'}
-                                  </TableCell>
-                                  <TableCell
-                                    className={`tabular-nums font-medium ${
-                                      atrasado
-                                        ? 'text-red-600'
-                                        : cedo
-                                          ? 'text-sky-700'
-                                          : 'text-muted-foreground'
-                                    }`}
-                                  >
-                                    {dif === null ? '—' : `${dif > 0 ? '+' : ''}${dif} min`}
-                                  </TableCell>
-                                  <TableCell className="tabular-nums">
-                                    {l.saida?.slice(0, 5) || '—'}
-                                  </TableCell>
-                                  <TableCell className="tabular-nums text-muted-foreground">
-                                    {l.marcacoes.length ? l.marcacoes.join(' · ') : '—'}
-                                  </TableCell>
-                                  <TableCell className="text-right tabular-nums">
+                                  {ms.length === 4 ? (
+                                    ms.map((m) => (
+                                      <TableCell key={m.i} className="p-1.5 align-top">
+                                        <CelulaMomento m={m} />
+                                      </TableCell>
+                                    ))
+                                  ) : (
+                                    <TableCell
+                                      colSpan={4}
+                                      className="text-[12px] text-muted-foreground"
+                                    >
+                                      {l.status === 'folga'
+                                        ? 'Folga — não há jornada a cumprir.'
+                                        : 'Sem horário previsto no Genyo para este dia.'}
+                                    </TableCell>
+                                  )}
+                                  <TableCell className="text-right align-top tabular-nums">
                                     {fmtHoras(l.minutos_trabalhados)}
                                   </TableCell>
                                 </TableRow>
@@ -780,10 +819,35 @@ export default function ControlePonto() {
                           </TableBody>
                         </Table>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        Referência: {fmtData(dia.data)} · atraso conta a partir de 10 min; "antes
-                        das 5 min" é quem chegou mais de 5 min adiantado.
-                      </p>
+                      <div className="rounded-lg border border-border bg-muted/30 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Como ler o semáforo — horários previstos vêm do Genyo
+                        </p>
+                        <ul className="mt-1.5 space-y-1 text-[11.5px] leading-snug">
+                          <li>
+                            <span className="mr-1 inline-block size-2 rounded-full bg-emerald-500 align-middle" />
+                            <b>Verde</b> — entrada até 5 min antes (1 min de tolerância para mais ou
+                            para menos), e saída no horário exato.
+                          </li>
+                          <li>
+                            <span className="mr-1 inline-block size-2 rounded-full bg-amber-500 align-middle" />
+                            <b>Amarelo</b> — entrada até 4 min antes; saída de 2 a 10 min depois.
+                          </li>
+                          <li>
+                            <span className="mr-1 inline-block size-2 rounded-full bg-red-500 align-middle" />
+                            <b>Vermelho</b> — entrada mais de 6 min antes ou qualquer atraso; saída
+                            mais de 10 min depois ou antes do horário.
+                          </li>
+                          <li className="text-muted-foreground">
+                            O dia fica com a cor do pior momento. Folga e feriado não entram na
+                            conta.
+                          </li>
+                        </ul>
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">
+                          Referência: {fmtData(dia.data)} · cada pessoa recebe a jornada cadastrada
+                          no Genyo, que é a oficial.
+                        </p>
+                      </div>
                     </>
                   )}
                 </CardContent>
