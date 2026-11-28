@@ -493,6 +493,72 @@ export async function rankingDoPeriodo(
   return (data || []) as LinhaRanking[]
 }
 
+export type SerieDia = {
+  data: string
+  verde: number
+  amarelo: number
+  vermelho: number
+  nao_bateu: number
+  total: number
+  pct: number | null
+}
+
+export type SerieMomento = {
+  momento: string
+  verde: number
+  amarelo: number
+  vermelho: number
+  nao_bateu: number
+  total: number
+  pct: number | null
+  pct_batido: number | null
+}
+
+export type SerieSemana = {
+  inicio: string
+  fim: string
+  verde: number
+  amarelo: number
+  vermelho: number
+  nao_bateu: number
+  pct: number | null
+}
+
+export type MapaCalor = {
+  id: string
+  nome: string
+  data: string
+  verde: number
+  amarelo: number
+  vermelho: number
+  nao_bateu: number
+  total: number
+  pct: number | null
+}
+
+export type RankingSerie = {
+  dias: SerieDia[]
+  momentos: SerieMomento[]
+  semanas: SerieSemana[]
+  mapa: MapaCalor[]
+}
+
+/** Série do período: por dia, por momento do dia, por semana e mapa pessoa × dia. */
+export async function serieDoPeriodo(
+  ini: string,
+  fim: string,
+  unidade: Unidade = 'nuvia',
+): Promise<RankingSerie> {
+  const { data, error } = await supabase.rpc('ponto_ranking_serie', {
+    p_ini: ini,
+    p_fim: fim,
+    p_unidade: unidade,
+  })
+  if (error) throw error
+  const vazio: RankingSerie = { dias: [], momentos: [], semanas: [], mapa: [] }
+  return (data || vazio) as RankingSerie
+}
+
 /** Segunda a domingo da semana de uma data (segunda = inicio). */
 export function semanaDe(iso: string): { ini: string; fim: string; rotulo: string } {
   const [a, m, d] = iso.split('-').map(Number)

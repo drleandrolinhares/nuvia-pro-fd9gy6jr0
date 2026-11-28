@@ -49,6 +49,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/use-auth'
 import { contemBusca } from '@/lib/busca'
+import { RankingGraficos } from '@/components/ponto/ranking-graficos'
 import {
   COR_STATUS,
   ROTULO_STATUS,
@@ -83,6 +84,8 @@ import {
   guardarUnidade,
   rankingDoPeriodo,
   semanaDe,
+  serieDoPeriodo,
+  type RankingSerie,
   type Unidade,
   relatorioDoDia,
 } from '@/services/ponto'
@@ -211,6 +214,12 @@ export default function ControlePonto() {
   // ranking: semana (seg-dom) ou mes corrente
   const [periodoRanking, setPeriodoRanking] = useState<'semana' | 'mes'>('semana')
   const [ranking, setRanking] = useState<LinhaRanking[]>([])
+  const [serie, setSerie] = useState<RankingSerie>({
+    dias: [],
+    momentos: [],
+    semanas: [],
+    mapa: [],
+  })
   const [carregandoRanking, setCarregandoRanking] = useState(false)
   // recorte dos cards: qual lista a aba "Fora do horário" deve mostrar
   const [filtroIrregular, setFiltroIrregular] = useState<'todos' | 'impar' | 'antecedencia'>(
@@ -353,9 +362,14 @@ export default function ControlePonto() {
     let cancelado = false
     setCarregandoRanking(true)
     const periodo = periodoRanking === 'semana' ? semanaDe(dataDia) : { ini, fim }
-    rankingDoPeriodo(periodo.ini, periodo.fim, unidade)
-      .then((r) => {
-        if (!cancelado) setRanking(r)
+    Promise.all([
+      rankingDoPeriodo(periodo.ini, periodo.fim, unidade),
+      serieDoPeriodo(periodo.ini, periodo.fim, unidade),
+    ])
+      .then(([r, s]) => {
+        if (cancelado) return
+        setRanking(r)
+        setSerie(s)
       })
       .catch((e: any) => {
         if (!cancelado)
@@ -1565,6 +1579,10 @@ export default function ControlePonto() {
                     ) : null
                   })()}
                 </div>
+              )}
+
+              {!carregandoRanking && ranking.length > 0 && (
+                <RankingGraficos serie={serie} ranking={ranking} />
               )}
 
               <Card>
