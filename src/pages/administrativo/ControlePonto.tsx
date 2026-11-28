@@ -73,6 +73,7 @@ import {
   type Escala,
   type Jornada,
   type LinhaDia,
+  type LinhaRanking,
   type Momento,
   type RelatorioDia,
   type Sincronizacao,
@@ -80,6 +81,8 @@ import {
   definirAtivo,
   lerUnidade,
   guardarUnidade,
+  rankingDoPeriodo,
+  semanaDe,
   type Unidade,
   relatorioDoDia,
 } from '@/services/ponto'
@@ -205,6 +208,10 @@ export default function ControlePonto() {
   // unidade de controle: NUVIA (clinica) ou VITALI LAB (laboratorio interno)
   const [unidade, setUnidade] = useState<Unidade>(() => lerUnidade())
   const [mostrarInativos, setMostrarInativos] = useState(false)
+  // ranking: semana (seg-dom) ou mes corrente
+  const [periodoRanking, setPeriodoRanking] = useState<'semana' | 'mes'>('semana')
+  const [ranking, setRanking] = useState<LinhaRanking[]>([])
+  const [carregandoRanking, setCarregandoRanking] = useState(false)
   // recorte dos cards: qual lista a aba "Fora do horário" deve mostrar
   const [filtroIrregular, setFiltroIrregular] = useState<'todos' | 'impar' | 'antecedencia'>(
     'todos',
@@ -339,6 +346,32 @@ export default function ControlePonto() {
   useEffect(() => {
     if (aba === 'dia') void carregarDia(dataDia)
   }, [aba, dataDia, carregarDia])
+
+  /* ------------------------------------------------------------- ranking */
+  useEffect(() => {
+    if (aba !== 'ranking') return
+    let cancelado = false
+    setCarregandoRanking(true)
+    const periodo = periodoRanking === 'semana' ? semanaDe(dataDia) : { ini, fim }
+    rankingDoPeriodo(periodo.ini, periodo.fim, unidade)
+      .then((r) => {
+        if (!cancelado) setRanking(r)
+      })
+      .catch((e: any) => {
+        if (!cancelado)
+          toast({
+            title: 'Não consegui montar o ranking',
+            description: e?.message,
+            variant: 'destructive',
+          })
+      })
+      .finally(() => {
+        if (!cancelado) setCarregandoRanking(false)
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [aba, periodoRanking, dataDia, ini, fim, unidade, toast])
 
   /* ----------------------------------------------------------- agregados */
   const resumos = useMemo(
@@ -675,13 +708,14 @@ export default function ControlePonto() {
           </div>
 
           <Tabs value={aba} onValueChange={setAba}>
-            <TabsList className="grid h-auto w-full max-w-5xl grid-cols-6">
+            <TabsList className="grid h-auto w-full max-w-6xl grid-cols-7">
               <TabsTrigger value="painel">Painel</TabsTrigger>
               <TabsTrigger value="dia">Como foi o dia</TabsTrigger>
               <TabsTrigger value="faltas">Sem marcação</TabsTrigger>
               <TabsTrigger value="irregular">Fora do horário</TabsTrigger>
               <TabsTrigger value="saldo">Saldo de horas</TabsTrigger>
               <TabsTrigger value="escalas">Escalas</TabsTrigger>
+              <TabsTrigger value="ranking">Ranking</TabsTrigger>
             </TabsList>
 
             {/* ---------------------------------------------- como foi o dia */}
@@ -1460,6 +1494,172 @@ export default function ControlePonto() {
                       )}
                     </TableBody>
                   </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* -------------------------------------------------- ranking */}
+            <TabsContent value="ranking" className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold">Ranking de pontualidade</h3>
+                  <p className="text-[12px] text-muted-foreground">
+                    Verde vale 2, amarelo vale 1. Vermelho e falta não pontuam. Só entram dias que
+                    valiam ponto.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {(['semana', 'mes'] as const).map((p) => (
+                    <Button
+                      key={p}
+                      size="sm"
+                      variant={periodoRanking === p ? 'default' : 'outline'}
+                      onClick={() => setPeriodoRanking(p)}
+                    >
+                      {p === 'semana' ? 'Semana' : 'Mês'}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {periodoRanking === 'semana' && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 px-2"
+                    onClick={() => {
+                      const d = new Date(dataDia + 'T12:00:00')
+                      d.setDate(d.getDate() - 7)
+                      setDataDia(format(d, 'yyyy-MM-dd'))
+                    }}
+                  >
+                    ← Anterior
+                  </Button>
+                  <span className="px-2 text-[12px] font-semibold">{semanaDe(dataDia).rotulo}</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 px-2"
+                    onClick={() => {
+                      const d = new Date(dataDia + 'T12:00:00')
+                      d.setDate(d.getDate() + 7)
+                      const hoje = new Date()
+                      if (d <= hoje) setDataDia(format(d, 'yyyy-MM-dd'))
+                    }}
+                  >
+                    Próxima →
+                  </Button>
+                  {(() => {
+                    const s = semanaDe(dataDia)
+                    const atual = semanaDe(format(new Date(), 'yyyy-MM-dd'))
+                    return s.ini !== atual.ini ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 px-2"
+                        onClick={() => setDataDia(format(new Date(), 'yyyy-MM-dd'))}
+                      >
+                        Esta semana
+                      </Button>
+                    ) : null
+                  })()}
+                </div>
+              )}
+
+              <Card>
+                <CardContent className="pt-4">
+                  {carregandoRanking ? (
+                    <div className="flex items-center gap-2 py-10 text-muted-foreground">
+                      <Loader2 className="size-4 animate-spin" /> Calculando…
+                    </div>
+                  ) : ranking.length === 0 ? (
+                    <p className="py-10 text-center text-[13px] text-muted-foreground">
+                      Sem dados no período. Clique em Atualizar para buscar do Genyo.
+                    </p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-12 text-center">#</TableHead>
+                          <TableHead>Colaborador</TableHead>
+                          <TableHead className="w-[190px]">Aproveitamento</TableHead>
+                          <TableHead className="text-right">Verde</TableHead>
+                          <TableHead className="text-right">Amarelo</TableHead>
+                          <TableHead className="text-right">Vermelho</TableHead>
+                          <TableHead className="text-right">Faltas</TableHead>
+                          <TableHead className="text-right">Dias</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {ranking.map((r, i) => {
+                          const cor =
+                            r.pct === null
+                              ? 'bg-muted-foreground/30'
+                              : r.pct >= 70
+                                ? 'bg-emerald-500'
+                                : r.pct >= 40
+                                  ? 'bg-amber-500'
+                                  : 'bg-red-500'
+                          return (
+                            <TableRow key={r.id}>
+                              <TableCell className="text-center">
+                                <span
+                                  className={`inline-flex size-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                                    i === 0
+                                      ? 'bg-amber-400 text-amber-950'
+                                      : i === 1
+                                        ? 'bg-slate-300 text-slate-900'
+                                        : i === 2
+                                          ? 'bg-orange-300 text-orange-950'
+                                          : 'bg-muted text-muted-foreground'
+                                  }`}
+                                >
+                                  {i + 1}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <div className="font-medium leading-tight">{r.nome}</div>
+                                {r.setor && (
+                                  <div className="text-[11px] text-muted-foreground">{r.setor}</div>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                                    <div
+                                      className={`h-full ${cor}`}
+                                      style={{ width: `${r.pct ?? 0}%` }}
+                                    />
+                                  </div>
+                                  <span className="w-10 text-right text-[12px] font-bold tabular-nums">
+                                    {r.pct === null ? '—' : `${r.pct}%`}
+                                  </span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-emerald-700">
+                                {r.verde}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-amber-700">
+                                {r.amarelo}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-red-600">
+                                {r.vermelho}
+                              </TableCell>
+                              <TableCell
+                                className={`text-right tabular-nums ${r.faltas > 0 ? 'font-semibold text-red-600' : ''}`}
+                              >
+                                {r.faltas}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-muted-foreground">
+                                {r.dias_considerados}
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
+                      </TableBody>
+                    </Table>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

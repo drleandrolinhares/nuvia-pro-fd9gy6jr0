@@ -455,6 +455,58 @@ export async function resumoDaUnidade(
   return (data || []) as any[]
 }
 
+/* ------------------------------------------------------------- ranking */
+
+export type LinhaRanking = {
+  id: string
+  nome: string
+  setor: string | null
+  verde: number
+  amarelo: number
+  vermelho: number
+  nao_bateu: number
+  momentos: number
+  dias_considerados: number
+  dias_bateu: number
+  faltas: number
+  pontos: number
+  pct: number | null
+}
+
+/**
+ * Ranking de pontualidade do periodo: verde=2, amarelo=1, vermelho/nao bateu=0.
+ * Só entram dias que valiam ponto (útil, após admissão, com jornada prevista).
+ */
+export async function rankingDoPeriodo(
+  ini: string,
+  fim: string,
+  unidade: Unidade = 'nuvia',
+): Promise<LinhaRanking[]> {
+  const { data, error } = await supabase.rpc('ponto_ranking', {
+    p_ini: ini,
+    p_fim: fim,
+    p_unidade: unidade,
+  })
+  if (error) throw error
+  return (data || []) as LinhaRanking[]
+}
+
+/** Segunda a domingo da semana de uma data (segunda = inicio). */
+export function semanaDe(iso: string): { ini: string; fim: string; rotulo: string } {
+  const [a, m, d] = iso.split('-').map(Number)
+  const base = new Date(Date.UTC(a, m - 1, d))
+  const dow = base.getUTCDay() // 0=domingo
+  const volta = dow === 0 ? 6 : dow - 1
+  const ini = new Date(base)
+  ini.setUTCDate(base.getUTCDate() - volta)
+  const fim = new Date(ini)
+  fim.setUTCDate(ini.getUTCDate() + 6)
+  const f = (x: Date) => x.toISOString().slice(0, 10)
+  const br = (x: Date) =>
+    `${String(x.getUTCDate()).padStart(2, '0')}/${String(x.getUTCMonth() + 1).padStart(2, '0')}`
+  return { ini: f(ini), fim: f(fim), rotulo: `${br(ini)} a ${br(fim)}` }
+}
+
 /** Dias com algum registro, para o seletor de data. */
 export async function diasComMovimento(limite = 90): Promise<string[]> {
   const { data, error } = await supabase
