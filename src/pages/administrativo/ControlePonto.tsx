@@ -76,6 +76,11 @@ import {
   type Momento,
   type RelatorioDia,
   type Sincronizacao,
+  UNIDADES,
+  definirAtivo,
+  lerUnidade,
+  guardarUnidade,
+  type Unidade,
   relatorioDoDia,
 } from '@/services/ponto'
 
@@ -197,6 +202,9 @@ export default function ControlePonto() {
   const [aba, setAba] = useState('painel')
   const [mes, setMes] = useState(() => format(new Date(), 'yyyy-MM'))
   const [busca, setBusca] = useState('')
+  // unidade de controle: NUVIA (clinica) ou VITALI LAB (laboratorio interno)
+  const [unidade, setUnidade] = useState<Unidade>(() => lerUnidade())
+  const [mostrarInativos, setMostrarInativos] = useState(false)
   // recorte dos cards: qual lista a aba "Fora do horário" deve mostrar
   const [filtroIrregular, setFiltroIrregular] = useState<'todos' | 'impar' | 'antecedencia'>(
     'todos',
@@ -230,7 +238,7 @@ export default function ControlePonto() {
     setCarregando(true)
     try {
       const [cols, js, esc, s, hist, conn] = await Promise.all([
-        listarColaboradores(),
+        listarColaboradores(unidade, mostrarInativos),
         listarJornadas(ini, fim),
         listarEscalas(),
         ultimaSincronizacao(),
@@ -252,11 +260,18 @@ export default function ControlePonto() {
     } finally {
       setCarregando(false)
     }
-  }, [ini, fim, toast])
+  }, [ini, fim, unidade, mostrarInativos, toast])
 
   useEffect(() => {
     void carregar()
   }, [carregar])
+
+  // troca de unidade: guarda a escolha e recarrega
+  const trocarUnidade = (u: Unidade) => {
+    setUnidade(u)
+    guardarUnidade(u)
+    setDia(null)
+  }
 
   /* ----------------------------------------------------------- atualizar */
   const atualizar = async () => {
@@ -306,7 +321,7 @@ export default function ControlePonto() {
     async (d: string) => {
       setCarregandoDia(true)
       try {
-        const r = await relatorioDoDia(d)
+        const r = await relatorioDoDia(d, unidade)
         setDia(r)
       } catch (e: any) {
         toast({
@@ -318,7 +333,7 @@ export default function ControlePonto() {
         setCarregandoDia(false)
       }
     },
-    [toast],
+    [toast, unidade],
   )
 
   useEffect(() => {
@@ -400,6 +415,22 @@ export default function ControlePonto() {
     [resumos],
   )
 
+  /* ------------------------------------------------- ativar / inativar */
+  const alternarAtivo = async (id: string, ativo: boolean) => {
+    try {
+      await definirAtivo(id, ativo)
+      toast({
+        title: ativo ? 'Colaborador reativado' : 'Colaborador inativado',
+        description: ativo
+          ? 'Volta a aparecer e a ser buscado no Genyo.'
+          : 'Sai da página e deixa de ser buscado no Genyo.',
+      })
+      await carregar()
+    } catch (e: any) {
+      toast({ title: 'Não consegui alterar', description: e?.message, variant: 'destructive' })
+    }
+  }
+
   /* -------------------------------------------------------- salvar conexão */
   const gravarConexao = async () => {
     if (!senha.trim()) {
@@ -453,6 +484,53 @@ export default function ControlePonto() {
   /* ------------------------------------------------------------------ UI */
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+      {/* seletor de unidade: um Genyo, dois controles */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2">
+        <span className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Unidade
+        </span>
+        {UNIDADES.map((u) => {
+          const ativo = unidade === u.id
+          return (
+            <button
+              key={u.id}
+              type="button"
+              onClick={() => trocarUnidade(u.id)}
+              title={u.desc}
+              className={`rounded-lg border px-3 py-1.5 text-left transition ${
+                ativo
+                  ? 'border-foreground/30 bg-secondary/15 shadow-sm'
+                  : 'border-border hover:border-foreground/20 hover:bg-muted/60'
+              }`}
+            >
+              <span
+                className={`block text-[12.5px] font-bold leading-tight ${
+                  ativo ? 'text-foreground' : 'text-muted-foreground'
+                }`}
+              >
+                {u.nome}
+              </span>
+              <span className="block text-[10.5px] leading-tight text-muted-foreground">
+                {u.desc}
+              </span>
+            </button>
+          )
+        })}
+        <span className="mx-1 h-6 w-px bg-border" />
+        <button
+          type="button"
+          onClick={() => setMostrarInativos((v) => !v)}
+          className={`rounded-lg border px-3 py-1.5 text-[11.5px] font-semibold transition ${
+            mostrarInativos
+              ? 'border-amber-400 bg-amber-50 text-amber-900'
+              : 'border-border text-muted-foreground hover:bg-muted/60'
+          }`}
+          title="Inativos saem da página e deixam de ser buscados no Genyo"
+        >
+          {mostrarInativos ? 'Vendo inativos' : 'Só ativos'}
+        </button>
+      </div>
+
       <PageHeader
         title="Controle de Ponto"
         description="Quem bateu, quem faltou, quem está devendo horas e quem chega antes do horário."
@@ -899,6 +977,7 @@ export default function ControlePonto() {
                         <TableHead className="text-right">Atrasos</TableHead>
                         <TableHead className="text-right">Antes 5min</TableHead>
                         <TableHead className="text-right">Ímpar</TableHead>
+                        {podeGerenciar && <TableHead className="text-right">Situação</TableHead>}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -955,12 +1034,27 @@ export default function ControlePonto() {
                           >
                             {r.marcacoes_impares || '—'}
                           </TableCell>
+                          {podeGerenciar && (
+                            <TableCell className="text-right">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={(ev) => {
+                                  ev.stopPropagation()
+                                  void alternarAtivo(r.colaborador.id, !r.colaborador.ativo)
+                                }}
+                              >
+                                {r.colaborador.ativo ? 'Inativar' : 'Reativar'}
+                              </Button>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                       {filtrados.length === 0 && (
                         <TableRow>
                           <TableCell
-                            colSpan={8}
+                            colSpan={podeGerenciar ? 9 : 8}
                             className="py-10 text-center text-muted-foreground"
                           >
                             Nenhum dado no período. Clique em <b>Atualizar</b> para buscar do Genyo.

@@ -160,10 +160,33 @@ export async function salvarEscala(e: Partial<Escala>): Promise<void> {
   }
 }
 
-export async function listarColaboradores(): Promise<Colaborador[]> {
-  const { data, error } = await supabase.from('ponto_colaboradores').select('*').order('nome')
+export async function listarColaboradores(
+  unidade: Unidade = 'nuvia',
+  incluirInativos = false,
+): Promise<Colaborador[]> {
+  let q = supabase.from('ponto_colaboradores').select('*').eq('unidade', unidade)
+  if (!incluirInativos) q = q.eq('ativo', true)
+  const { data, error } = await q.order('nome')
   if (error) throw error
   return (data || []) as Colaborador[]
+}
+
+/** Liga/desliga um colaborador. Inativo sai da pagina e do Genyo. */
+export async function definirAtivo(id: string, ativo: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('ponto_colaboradores')
+    .update({ ativo, atualizado_em: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
+/** Troca a unidade de um colaborador (ex.: mover para o Vitali Lab). */
+export async function definirUnidade(id: string, unidade: Unidade): Promise<void> {
+  const { error } = await supabase
+    .from('ponto_colaboradores')
+    .update({ unidade, atualizado_em: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
 }
 
 export async function salvarColaborador(c: Partial<Colaborador>): Promise<void> {
@@ -377,11 +400,59 @@ export type RelatorioDia = {
   linhas: LinhaDia[]
 }
 
+/** Unidades de controle do ponto (o Genyo e uma conta so). */
+export type Unidade = 'nuvia' | 'vitali'
+
+export const UNIDADES: { id: Unidade; nome: string; curto: string; desc: string }[] = [
+  { id: 'nuvia', nome: 'NUVIA', curto: 'NUVIA', desc: 'Clínica — abrir sempre aqui' },
+  {
+    id: 'vitali',
+    nome: 'VITALI LAB',
+    curto: 'VITALI',
+    desc: 'Laboratório interno — apenas Karina e Leonardo',
+  },
+]
+
+/** Unidade escolhida por ultimo (cada pessoa tem a sua). */
+const CHAVE_UNIDADE = 'nuvia_ponto_unidade'
+export function lerUnidade(): Unidade {
+  const v = typeof localStorage !== 'undefined' ? localStorage.getItem(CHAVE_UNIDADE) : null
+  return v === 'vitali' ? 'vitali' : 'nuvia'
+}
+export function guardarUnidade(u: Unidade) {
+  try {
+    localStorage.setItem(CHAVE_UNIDADE, u)
+  } catch {
+    /* ignora navegador sem storage */
+  }
+}
+
 /** Como foi UM dia: quem bateu, quem faltou, quem atrasou, quem chegou cedo. */
-export async function relatorioDoDia(data: string): Promise<RelatorioDia | null> {
-  const { data: r, error } = await supabase.rpc('ponto_relatorio_dia', { p_data: data })
+export async function relatorioDoDia(
+  data: string,
+  unidade: Unidade = 'nuvia',
+): Promise<RelatorioDia | null> {
+  const { data: r, error } = await supabase.rpc('ponto_relatorio_dia', {
+    p_data: data,
+    p_unidade: unidade,
+  })
   if (error) throw error
   return (r as unknown as RelatorioDia) || null
+}
+
+/** Resumo do periodo por colaborador, dentro da unidade (so ativos). */
+export async function resumoDaUnidade(
+  ini: string,
+  fim: string,
+  unidade: Unidade = 'nuvia',
+): Promise<any[]> {
+  const { data, error } = await supabase.rpc('ponto_resumo_unidade', {
+    p_ini: ini,
+    p_fim: fim,
+    p_unidade: unidade,
+  })
+  if (error) throw error
+  return (data || []) as any[]
 }
 
 /** Dias com algum registro, para o seletor de data. */
