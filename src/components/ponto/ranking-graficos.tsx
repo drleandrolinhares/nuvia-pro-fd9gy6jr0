@@ -552,8 +552,8 @@ export function RankingGraficos({
   serie: RankingSerie
   ranking: LinhaRanking[]
 }) {
-  const vazio = !serie.dias.length && !ranking.length
-  if (vazio) return null
+  // sem nenhum dia com jornada prevista não há o que desenhar
+  if (!serie.dias.length) return null
 
   const pct =
     serie.dias.length === 0
