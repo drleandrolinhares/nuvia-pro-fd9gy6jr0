@@ -353,18 +353,27 @@ export type LinhaDia = {
   sem_jornada: boolean
 }
 
+/** Contagem de cores de UM momento, somada entre as pessoas. */
+export type ResumoMomento = {
+  i: number
+  nome: string
+  verde: number
+  amarelo: number
+  vermelho: number
+  nao_bateu: number
+  total: number
+}
+
 export type RelatorioDia = {
   data: string
   resumo: {
     esperados: number
     bateram: number
     nao_bateram: number
-    verde: number
-    amarelo: number
-    vermelho: number
     folga: number
     sem_jornada: number
   }
+  por_momento: ResumoMomento[]
   linhas: LinhaDia[]
 }
 
