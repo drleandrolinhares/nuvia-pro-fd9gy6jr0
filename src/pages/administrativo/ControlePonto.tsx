@@ -1604,24 +1604,33 @@ export default function ControlePonto() {
                           return (
                             <TableRow key={r.id}>
                               <TableCell className="text-center">
-                                <span
-                                  className={`inline-flex size-6 items-center justify-center rounded-full text-[11px] font-bold ${
-                                    i === 0
-                                      ? 'bg-amber-400 text-amber-950'
-                                      : i === 1
-                                        ? 'bg-slate-300 text-slate-900'
-                                        : i === 2
-                                          ? 'bg-orange-300 text-orange-950'
-                                          : 'bg-muted text-muted-foreground'
-                                  }`}
-                                >
-                                  {i + 1}
-                                </span>
+                                {r.amostra_ok ? (
+                                  <span
+                                    className={`inline-flex size-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                                      i === 0
+                                        ? 'bg-amber-400 text-amber-950'
+                                        : i === 1
+                                          ? 'bg-slate-300 text-slate-900'
+                                          : i === 2
+                                            ? 'bg-orange-300 text-orange-950'
+                                            : 'bg-muted text-muted-foreground'
+                                    }`}
+                                  >
+                                    {i + 1}
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] text-muted-foreground">—</span>
+                                )}
                               </TableCell>
                               <TableCell>
                                 <div className="font-medium leading-tight">{r.nome}</div>
                                 {r.setor && (
                                   <div className="text-[11px] text-muted-foreground">{r.setor}</div>
+                                )}
+                                {!r.amostra_ok && (
+                                  <span className="text-[10px] font-semibold text-amber-700">
+                                    poucos dias no período — fora da disputa
+                                  </span>
                                 )}
                               </TableCell>
                               <TableCell>

@@ -461,6 +461,8 @@ export type LinhaRanking = {
   id: string
   nome: string
   setor: string | null
+  /** false quando o periodo tem poucos dias: fica fora da disputa. */
+  amostra_ok: boolean
   verde: number
   amarelo: number
   vermelho: number
