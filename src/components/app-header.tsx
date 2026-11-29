@@ -119,12 +119,46 @@ const prettifySegment = (segment: string) =>
  * breadcrumb possa levar o usuário à página mestre do menu em que ele está —
  * pedido do Leandro: "torne a palavra COMERCIAL clicável também".
  */
+/**
+ * Fração dos itens do grupo que moram na mesma raiz da página.
+ *
+ * Serve para desempatar telas que aparecem em dois grupos (RATEIO ENTRE
+ * EMPRESAS existe em COMERCIAL e em FINANCEIRO, ambos apontando para
+ * /financeiro/vendas-pj). O grupo "dono" é o que concentra itens naquela raiz.
+ */
+const afinidadeComRaiz = (group: any, raiz: string) => {
+  const itens: any[] = (group.items ?? []).filter((i) => i.url)
+  if (itens.length === 0) return 0
+  const naRaiz = itens.filter((i) => String(i.url).startsWith(`/${raiz}`)).length
+  return naRaiz / itens.length
+}
+
 const acharGrupo = (pathname: string) => {
+  const raiz = pathname.split('/').filter(Boolean)[0] ?? ''
+
+  // 1. Correspondência EXATA, com desempate por afinidade com a raiz.
+  const exatos: any[] = []
   for (const group of navData as any[]) {
     if (group.isDirectLink && group.url === pathname) return null
-    if (group.items?.some((item: any) => pathname === item.url)) return group
-    if (group.items?.some((item: any) => pathname.startsWith(`${item.url}/`))) return group
+    if (group.items?.some((item: any) => pathname === item.url)) exatos.push(group)
   }
+  if (exatos.length === 1) return exatos[0]
+  if (exatos.length > 1) {
+    return exatos.sort((a, b) => afinidadeComRaiz(b, raiz) - afinidadeComRaiz(a, raiz))[0]
+  }
+
+  // 2. Correspondência por prefixo (telas filhas), mesmo desempate.
+  const prefixo: any[] = []
+  for (const group of navData as any[]) {
+    if (group.items?.some((item: any) => pathname.startsWith(`${item.url}/`))) {
+      prefixo.push(group)
+    }
+  }
+  if (prefixo.length === 1) return prefixo[0]
+  if (prefixo.length > 1) {
+    return prefixo.sort((a, b) => afinidadeComRaiz(b, raiz) - afinidadeComRaiz(a, raiz))[0]
+  }
+
   return null
 }
 
