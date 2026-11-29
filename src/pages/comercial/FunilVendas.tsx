@@ -21,9 +21,11 @@ import { VendasConcretizadasLista } from '@/pages/comercial/components/VendasCon
 import { OportunidadesDeVendas } from '@/pages/comercial/components/OportunidadesDeVendas'
 import { VendasModal } from '@/pages/comercial/components/VendasModal'
 import { Plus } from 'lucide-react'
+import { useAuth } from '@/hooks/use-auth'
 import { cn } from '@/lib/utils'
 
 export default function FunilVendas() {
+  const { hasPermission } = useAuth()
   const [view, setView] = useState<
     | 'kanban'
     | 'dashboard'
@@ -330,25 +332,27 @@ export default function FunilVendas() {
             {/* LANÇAR fica ao lado do seletor de mês (pedido do LEANDRO,
                 29/11/2026). Abre o MESMO modal de lançamento de Vendas:
                 Oportunidade (Follow-up) ou Venda Concretizada. */}
-            <Button
-              className="h-9 bg-amber-500 font-bold uppercase tracking-wider text-amber-950 hover:bg-amber-400"
-              onClick={async () => {
-                // Carrega dentistas e CRCs na primeira abertura, para o modal
-                // funcionar igual ao de Vendas.
-                if (dentistasLancar.length === 0) {
-                  const [{ data: d }, { data: c }] = await Promise.all([
-                    supabase.from('dentistas_avaliadores').select('*').order('nome'),
-                    supabase.from('crc_comercial').select('*').order('nome'),
-                  ])
-                  setDentistasLancar(d ?? [])
-                  setCrcsLancar(c ?? [])
-                }
-                setLancarAberto(true)
-              }}
-            >
-              <Plus className="mr-1.5 h-4 w-4" />
-              Lançar
-            </Button>
+            {hasPermission('Criar Oportunidade') && (
+              <Button
+                className="h-9 bg-amber-500 font-bold uppercase tracking-wider text-amber-950 hover:bg-amber-400"
+                onClick={async () => {
+                  // Carrega dentistas e CRCs na primeira abertura, para o modal
+                  // funcionar igual ao de Vendas.
+                  if (dentistasLancar.length === 0) {
+                    const [{ data: d }, { data: c }] = await Promise.all([
+                      supabase.from('dentistas_avaliadores').select('*').order('nome'),
+                      supabase.from('crc_comercial').select('*').order('nome'),
+                    ])
+                    setDentistasLancar(d ?? [])
+                    setCrcsLancar(c ?? [])
+                  }
+                  setLancarAberto(true)
+                }}
+              >
+                <Plus className="mr-1.5 h-4 w-4" />
+                Lançar
+              </Button>
+            )}
           </div>
         }
       />
@@ -392,18 +396,22 @@ export default function FunilVendas() {
         </button>
         {/* NOVA ABA (LEANDRO, 29/11/2026): entre Central de Conversão e
             Vendas Concretizadas. Agrupa as oportunidades de todos os
-            períodos, abrindo no mês corrente. */}
-        <button
-          onClick={() => setView('oportunidades')}
-          className={cn(
-            'px-5 py-2.5 text-sm font-bold transition-all rounded-lg uppercase tracking-wider flex items-center gap-2',
-            view === 'oportunidades'
-              ? 'bg-amber-500 text-amber-950 shadow-md ring-1 ring-amber-500/50'
-              : 'text-slate-300 hover:text-white hover:bg-slate-800',
-          )}
-        >
-          Oportunidades de Vendas
-        </button>
+            períodos, abrindo no mês corrente.
+            Com permissão PRÓPRIA: ver a aba não é o mesmo que poder editar
+            o funil, e antes toda tela nova herdava a permissão do vizinho. */}
+        {hasPermission('Acessar Oportunidades de Vendas') && (
+          <button
+            onClick={() => setView('oportunidades')}
+            className={cn(
+              'px-5 py-2.5 text-sm font-bold transition-all rounded-lg uppercase tracking-wider flex items-center gap-2',
+              view === 'oportunidades'
+                ? 'bg-amber-500 text-amber-950 shadow-md ring-1 ring-amber-500/50'
+                : 'text-slate-300 hover:text-white hover:bg-slate-800',
+            )}
+          >
+            Oportunidades de Vendas
+          </button>
+        )}
         <button
           onClick={() => setView('vendas_concretizadas')}
           className={cn(

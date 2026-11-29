@@ -154,16 +154,20 @@ export const navData = [
       {
         // O plano do mês, o ritmo diário e onde mexer. Alimentado à mão;
         // a ideia é que a equipe olhe aqui todo dia antes de abrir o Meta.
+        // Permissão PRÓPRIA (29/11/2026). Antes usava 'Acessar Gestão de
+        // Vendas', a mesma da tela de Vendas — então liberar a Sala de
+        // Controle liberava Vendas junto, e vice-versa. Provado no menu da
+        // Grasiela: não havia como dar uma sem dar a outra.
         title: 'SALA DE CONTROLE',
         url: '/comercial/sala-de-controle',
         icon: Gauge,
-        permission: ['Acessar Gestão de Vendas'],
+        permission: ['Acessar Sala de Controle'],
       },
       {
         title: 'PERFORMANCE CRC',
         url: '/comercial/crc',
         icon: TrendingUp,
-        permission: ['Acessar Gestão de Vendas'],
+        permission: ['Acessar Performance CRC'],
       },
       {
         title: 'COMISSÕES',

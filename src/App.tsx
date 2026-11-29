@@ -683,7 +683,7 @@ const AppRoutes = () => {
           <Route
             path="/comercial/crc"
             element={
-              <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
+              <ProtectedRoute allowedPermissions={['Acessar Performance CRC']}>
                 <CrcPerformance />
               </ProtectedRoute>
             }
@@ -691,7 +691,7 @@ const AppRoutes = () => {
           <Route
             path="/comercial/sala-de-controle"
             element={
-              <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
+              <ProtectedRoute allowedPermissions={['Acessar Sala de Controle']}>
                 <SalaDeControle />
               </ProtectedRoute>
             }
