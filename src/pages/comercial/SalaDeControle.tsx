@@ -463,7 +463,7 @@ export default function SalaDeControle() {
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               Comece pelo número que importa: quanto você quer faturar. A bússola calcula quantos
-              leads isso exige e mostra se a suar verba de mídia paga a conta.
+              leads isso exige e mostra se a sua verba de mídia paga a conta.
             </p>
             <Button className="mt-5" onClick={() => setEditorAberto(true)}>
               <Sparkles className="mr-2 size-4" />
