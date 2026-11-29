@@ -112,10 +112,29 @@ const prettifySegment = (segment: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ')
 
-const findParentGroup = (pathname: string) => {
+/**
+ * Grupo dono da rota atual.
+ *
+ * Passou a devolver o GRUPO inteiro (não só o título) em 29/11/2026 para que o
+ * breadcrumb possa levar o usuário à página mestre do menu em que ele está —
+ * pedido do Leandro: "torne a palavra COMERCIAL clicável também".
+ */
+const acharGrupo = (pathname: string) => {
   for (const group of navData as any[]) {
     if (group.isDirectLink && group.url === pathname) return null
-    if (group.items?.some((item: any) => pathname === item.url)) return group.title
+    if (group.items?.some((item: any) => pathname === item.url)) return group
+    if (group.items?.some((item: any) => pathname.startsWith(`${item.url}/`))) return group
+  }
+  return null
+}
+
+/** Primeira página do grupo que este usuário realmente pode abrir. */
+const primeiraRotaDoGrupo = (
+  group: any,
+  pode: (p: string | string[]) => boolean,
+): string | null => {
+  for (const item of group?.items ?? []) {
+    if (!item.permission || pode(item.permission)) return item.url
   }
   return null
 }
@@ -482,8 +501,10 @@ export function AppHeader() {
   const currentTitle =
     EXTRA_ROUTE_TITLES[location.pathname] ||
     (segments.length ? prettifySegment(segments[segments.length - 1]) : 'Painel')
-  const parentGroup = findParentGroup(location.pathname)
+  const grupoAtual = acharGrupo(location.pathname)
+  const parentGroup = grupoAtual?.title ?? null
   const groupTitle = parentGroup || (segments.length ? prettifySegment(segments[0]) : null)
+  const rotaDoGrupo = grupoAtual ? primeiraRotaDoGrupo(grupoAtual, hasPermission) : null
 
   const abrir = (url: string) => {
     navigate(url)
@@ -552,9 +573,19 @@ export function AppHeader() {
                   <ChevronRight className="size-3.5" />
                 </li>
                 <li className="hidden min-w-0 sm:block">
-                  <span className="block truncate font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80">
-                    {groupTitle}
-                  </span>
+                  {rotaDoGrupo && rotaDoGrupo !== location.pathname ? (
+                    <Link
+                      to={rotaDoGrupo}
+                      title={`Ir para ${groupTitle}`}
+                      className="block truncate font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                    >
+                      {groupTitle}
+                    </Link>
+                  ) : (
+                    <span className="block truncate font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80">
+                      {groupTitle}
+                    </span>
+                  )}
                 </li>
               </>
             )}

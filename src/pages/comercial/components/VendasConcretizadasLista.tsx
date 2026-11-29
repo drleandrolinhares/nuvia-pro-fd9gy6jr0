@@ -9,7 +9,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { Edit2, Trash2, Loader2, Search } from 'lucide-react'
+import { Edit2, Trash2, Loader2, Search, ExternalLink } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import {
   Dialog,
   DialogContent,
@@ -318,6 +319,23 @@ export function VendasConcretizadasLista({
 
   return (
     <div className="space-y-4">
+      {/* Ponte com a Sala de Controle: é daqui que saem o faturamento e os
+          fechamentos realizados dela, quando a origem é Tráfego Pago.
+          Só navegação — nenhuma regra de venda ou comissão é tocada. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+        <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+          Vendas com origem <strong className="text-foreground">Tráfego Pago</strong> alimentam
+          automaticamente o realizado da Sala de Controle Comercial.
+        </p>
+        <Link
+          to="/comercial/sala-de-controle"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-muted"
+        >
+          <ExternalLink className="size-3" />
+          Sala de Controle
+        </Link>
+      </div>
+
       <div className="flex flex-col sm:flex-row gap-4 mb-4 bg-muted/20 p-4 rounded-lg border">
         <div className="w-full sm:w-[300px]">
           <Label className="mb-2 block text-slate-700 dark:text-slate-300">Buscar Paciente</Label>

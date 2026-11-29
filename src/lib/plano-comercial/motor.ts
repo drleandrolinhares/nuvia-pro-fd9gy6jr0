@@ -107,6 +107,15 @@ export function cascataDeLeads(
 export const leadsPossiveis = (e: PlanoEntradas) =>
   safe(e.cpl) > 0 ? safe(e.investimento) / safe(e.cpl) : 0
 
+/**
+ * Nome da origem no funil que alimenta esta Sala de Controle.
+ *
+ * Criada pela migration 20261129120000 (a antiga "Facebook TP " foi renomeada,
+ * não duplicada). Toda venda lançada com esta origem entra automaticamente no
+ * realizado da Sala de Controle — é o gatilho pedido em 29/11/2026.
+ */
+export const ORIGEM_TRAFEGO_PAGO = 'Tráfego Pago'
+
 export const leadsNecessarios = (e: PlanoEntradas) => cascataNecessaria(e).leads
 
 /** Quanto é preciso INVESTIR para comprar os leads que a meta exige. */
@@ -397,8 +406,13 @@ export type Ritmo = {
   percentualDoMes: number
   esperadoAteHoje: Cascata
   realizado: Cascata
+  /**
+   * O investimento NÃO entra no ritmo: quem controla a verba é o LEANDRO com
+   * a agência de marketing, e o valor diário deixou de ser lançado em
+   * 29/11/2026. Comparar realizado x planejado de uma verba que ninguém
+   * alimenta produziria um número falso de atraso.
+   */
   progresso: {
-    investimento: number
     leads: number
     agendamentos: number
     comparecimentos: number
@@ -433,7 +447,6 @@ export function calcularRitmo(
   const prog = (real: number, esp: number) => (esp > 0 ? (real / esp) * 100 : 0)
 
   const progresso = {
-    investimento: prog(realizado.investimento, esperado.investimento),
     leads: prog(realizado.leads, esperado.leads),
     agendamentos: prog(realizado.agendamentos, esperado.agendamentos),
     comparecimentos: prog(realizado.comparecimentos, esperado.comparecimentos),

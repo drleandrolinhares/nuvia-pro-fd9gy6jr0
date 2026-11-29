@@ -19,12 +19,9 @@ import { type Cascata, brl, num } from '@/lib/plano-comercial/motor'
 type Diario = {
   id: string
   data: string
-  investimento: number
   leads: number
   agendamentos: number
   comparecimentos: number
-  fechamentos: number
-  faturamento: number
   observacao: string | null
 }
 
@@ -40,7 +37,7 @@ function Ajuda({ texto }: { texto: string }) {
           <Info className="size-[13px]" />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[280px] text-[12px] leading-relaxed">
+      <TooltipContent side="top" className="max-w-[300px] text-[12px] leading-relaxed">
         {texto}
       </TooltipContent>
     </Tooltip>
@@ -48,8 +45,13 @@ function Ajuda({ texto }: { texto: string }) {
 }
 
 /**
- * Histórico diário: acumulado do faturamento contra a linha do planejado.
- * É a curva que mostra se o mês fecha ou não.
+ * Histórico diário do que nasce na operação: leads, agendamentos e
+ * comparecimentos.
+ *
+ * 29/11/2026 — faturamento e investimento saíram daqui:
+ *  - faturamento agora vem das VENDAS CONCRETIZADAS (origem Tráfego Pago);
+ *  - investimento é controlado pelo dono com a agência, não se lança dia a dia.
+ * Por isso a curva é do comparecimento acumulado, que é o dado real do dia.
  */
 export function HistoricoDiario({
   diarios,
@@ -66,10 +68,10 @@ export function HistoricoDiario({
     const porDia = new Map<string, Diario>()
     diarios.forEach((d) => porDia.set(d.data, d))
 
-    let acumReal = 0
+    let acumLeads = 0
+    let acumComp = 0
     const linhas: {
       dia: string
-      diaNum: number
       realizado: number | null
       planejado: number
     }[] = []
@@ -77,24 +79,21 @@ export function HistoricoDiario({
     for (let i = 1; i <= totalDias; i++) {
       const iso = `${mes.slice(0, 7)}-${String(i).padStart(2, '0')}`
       const reg = porDia.get(iso)
-      if (reg) acumReal += Number(reg.faturamento)
-
+      if (reg) {
+        acumLeads += Number(reg.leads ?? 0)
+        acumComp += Number(reg.comparecimentos ?? 0)
+      }
       linhas.push({
         dia: String(i),
-        diaNum: i,
-        realizado: reg ? acumReal : null,
-        planejado: (plano.faturamento / totalDias) * i,
+        realizado: reg ? acumComp : null,
+        planejado: (plano.comparecimentos / totalDias) * i,
       })
     }
-    return linhas
-  }, [diarios, plano.faturamento, totalDias, mes])
+    return { linhas, acumLeads, acumComp }
+  }, [diarios, plano.comparecimentos, totalDias, mes])
 
   const temDados = diarios.length > 0
-
-  const totalReal = diarios.reduce((s, d) => s + Number(d.faturamento), 0)
-  const totalLeads = diarios.reduce((s, d) => s + Number(d.leads), 0)
-  const totalInv = diarios.reduce((s, d) => s + Number(d.investimento), 0)
-  const cplMedio = totalLeads > 0 ? totalInv / totalLeads : 0
+  const totalAgend = diarios.reduce((s, d) => s + Number(d.agendamentos ?? 0), 0)
 
   const ultimos = useMemo(
     () => [...diarios].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 7),
@@ -107,10 +106,10 @@ export function HistoricoDiario({
         <div className="mb-1 flex items-center gap-2">
           <TrendingUp className="size-[17px] text-primary" />
           <h3 className="text-[14px] font-bold text-foreground">Como o mês está andando</h3>
-          <Ajuda texto="A linha escura é o que você já faturou, acumulado. A tracejada é o caminho planejado para o mês. Enquanto a escura estiver acima da tracejada, o mês fecha. Abaixo, precisa de ação." />
+          <Ajuda texto="A linha escura é o comparecimento acumulado no mês. A tracejada é o caminho planejado. Enquanto a escura estiver acima da tracejada, a agenda está no ritmo." />
         </div>
         <p className="mb-4 text-[11.5px] text-muted-foreground">
-          Acumulado do mês contra o caminho planejado.
+          Comparecimentos acumulados contra o caminho planejado.
         </p>
 
         {!temDados ? (
@@ -118,26 +117,25 @@ export function HistoricoDiario({
             <CalendarDays className="mx-auto mb-2.5 size-7 text-muted-foreground/40" />
             <p className="text-[13px] font-semibold text-foreground">Nenhum dia lançado ainda</p>
             <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
-              Use o botão <strong>Lançar o dia</strong> no topo. Um lançamento por dia é o que
-              permite enxergar o desvio antes do fim do mês.
+              Use <strong>Lançar o dia</strong> no topo. Vendas e faturamento entram sozinhos pelas
+              vendas concretizadas.
             </p>
           </div>
         ) : (
           <>
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Resumo rotulo="Faturado" valor={brl(totalReal)} />
-              <Resumo rotulo="Leads" valor={num(totalLeads)} />
-              <Resumo rotulo="Investido" valor={brl(totalInv)} />
+            <div className="mb-4 grid grid-cols-3 gap-2">
+              <Resumo rotulo="Leads" valor={num(dados.acumLeads)} />
+              <Resumo rotulo="Agendamentos" valor={num(totalAgend)} />
               <Resumo
-                rotulo="CPL médio"
-                valor={cplMedio > 0 ? brl(cplMedio) : '—'}
-                ajuda="Investimento total dividido pelos leads. Compare com o CPL que você colocou no plano."
+                rotulo="Comparecimentos"
+                valor={num(dados.acumComp)}
+                ajuda="Quantos pacientes apareceram para avaliação no mês — é o número que enche a cadeira."
               />
             </div>
 
-            <div className="h-[190px] w-full">
+            <div className="h-[180px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dados} margin={{ top: 4, right: 6, left: -16, bottom: 0 }}>
+                <AreaChart data={dados.linhas} margin={{ top: 4, right: 6, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gradReal" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#0b1a2b" stopOpacity={0.28} />
@@ -156,12 +154,11 @@ export function HistoricoDiario({
                     tick={{ fontSize: 9.5, fill: '#5b6b7c' }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `${Math.round(v / 1000)}k`}
                   />
                   <RTooltip
                     contentStyle={{ fontSize: 11.5, borderRadius: 8, border: '1px solid #e8e0d2' }}
                     formatter={(v: any, nome: any) => [
-                      v == null ? '—' : brl(v),
+                      v == null ? '—' : num(Number(v), 1),
                       nome === 'realizado' ? 'Realizado' : 'Planejado',
                     ]}
                     labelFormatter={(l) => `Dia ${l}`}
@@ -201,20 +198,15 @@ export function HistoricoDiario({
                         {format(new Date(`${d.data}T12:00:00`), 'dd MMM', { locale: ptBR })}
                       </span>
                       <span className="truncate text-[11px] text-muted-foreground">
-                        {d.observacao || `${num(d.leads)} leads · ${num(d.comparecimentos)} comp.`}
+                        {d.observacao || `${num(d.leads)} leads`}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <span className="text-[11px] tabular-nums text-muted-foreground">
-                        {num(d.fechamentos)} fech.
+                        {num(d.agendamentos)} agend.
                       </span>
-                      <span
-                        className={cn(
-                          'w-[74px] text-right text-[11.5px] font-bold tabular-nums',
-                          Number(d.faturamento) > 0 ? 'text-emerald-600' : 'text-muted-foreground',
-                        )}
-                      >
-                        {Number(d.faturamento) > 0 ? brl(Number(d.faturamento)) : '—'}
+                      <span className="w-[58px] text-right text-[11.5px] font-bold tabular-nums text-foreground">
+                        {num(d.comparecimentos)} comp.
                       </span>
                     </div>
                   </div>

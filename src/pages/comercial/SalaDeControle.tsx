@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Activity,
   AlertTriangle,
@@ -9,6 +10,7 @@ import {
   CheckCircle2,
   CircleDollarSign,
   Compass,
+  ExternalLink,
   Gauge,
   Handshake,
   Info,
@@ -19,12 +21,11 @@ import {
   Save,
   Sparkles,
   Target,
-  TrendingDown,
   TrendingUp,
   Users,
   Zap,
 } from 'lucide-react'
-import { format } from 'date-fns'
+import { addMonths, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
 
@@ -34,7 +35,6 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -59,6 +59,7 @@ import {
   type Alerta,
   type Cascata,
   type PlanoEntradas,
+  ORIGEM_TRAFEGO_PAGO,
   brl,
   calcularRitmo,
   cascataDisponivel,
@@ -78,58 +79,33 @@ import { EditorDiario } from './components/plano/EditorDiario'
 import { HistoricoDiario } from './components/plano/HistoricoDiario'
 
 // ─────────────────────────────────────────────────────────────────────────
-// CORES DOS BLOCOS
-//
-// Regra aprendida em 29/11/2026, vendo a tela de verdade: nada de vermelho
-// cheio no painel principal — a página inteira ficava hostil antes de o
-// gestor ler qualquer número. Vermelho só na faixa de veredito, fina.
-// Todo par tinta/fundo abaixo usa a paleta do sistema (foreground, muted,
-// primary, accent, success, warning, info), nunca tom de fora do tema.
+// Cores por assunto. Só tokens do tema — ver nota em main.css sobre
+// `.text-white` e sobre tons sky/violet que não existem no Tailwind daqui.
 // ─────────────────────────────────────────────────────────────────────────
 
-type TemaBloco = {
-  borda: string
-  fundo: string
-  iconeBg: string
-  texto: string
-}
-
-const T: Record<string, TemaBloco> = {
+const T: Record<string, { borda: string; fundo: string; iconeBg: string }> = {
   meta: {
     borda: 'border-primary/25',
     fundo: 'bg-primary/[0.05]',
     iconeBg: 'bg-primary text-primary-foreground',
-    texto: 'text-foreground',
   },
   trafego: {
     borda: 'border-info/30',
     fundo: 'bg-info/[0.06]',
     iconeBg: 'bg-info text-info-foreground',
-    texto: 'text-foreground',
   },
-  vendas: {
-    borda: 'border-secondary/55',
-    fundo: 'bg-accent',
-    iconeBg: 'bg-gold-ink text-white',
-    texto: 'text-foreground',
-  },
+  vendas: { borda: 'border-secondary/55', fundo: 'bg-accent', iconeBg: 'bg-gold-ink text-white' },
   conversao: {
     borda: 'border-primary/20',
     fundo: 'bg-muted/50',
     iconeBg: 'bg-primary text-primary-foreground',
-    texto: 'text-foreground',
   },
   agenda: {
     borda: 'border-success/30',
     fundo: 'bg-success/[0.06]',
     iconeBg: 'bg-success text-success-foreground',
-    texto: 'text-foreground',
   },
 }
-
-// ─────────────────────────────────────────────────────────────────────────
-// Tipos do banco
-// ─────────────────────────────────────────────────────────────────────────
 
 type PlanoRow = {
   id: string
@@ -147,14 +123,10 @@ type PlanoRow = {
 
 type DiarioRow = {
   id: string
-  plano_id: string
   data: string
-  investimento: number
   leads: number
   agendamentos: number
   comparecimentos: number
-  fechamentos: number
-  faturamento: number
   observacao: string | null
 }
 
@@ -162,10 +134,7 @@ type DiarioRow = {
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────
 
-const mesAtualISO = () => {
-  const h = new Date()
-  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-01`
-}
+const mesISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
 
 function rotuloMes(iso: string) {
   try {
@@ -180,6 +149,21 @@ function rotuloMes(iso: string) {
 function diasNoMes(iso: string) {
   const [a, m] = iso.split('-')
   return new Date(Number(a), Number(m), 0).getDate()
+}
+
+/**
+ * Meses que o seletor oferece.
+ *
+ * Antes só existia o mês corrente, então não havia como planejar dezembro
+ * em 29 de novembro. Agora: meses que já têm plano no banco + o mês atual +
+ * os 12 meses seguintes, em ordem decrescente.
+ */
+function montarListaMeses(comPlano: string[]): string[] {
+  const set = new Set<string>(comPlano)
+  const hoje = new Date()
+  for (let i = 0; i <= 12; i++)
+    set.add(mesISO(addMonths(new Date(hoje.getFullYear(), hoje.getMonth(), 1), i)))
+  return Array.from(set).sort((a, b) => b.localeCompare(a))
 }
 
 const PADRAO: PlanoEntradas = {
@@ -221,7 +205,9 @@ export default function SalaDeControle() {
   const [salvando, setSalvando] = useState(false)
   const [plano, setPlano] = useState<PlanoRow | null>(null)
   const [diarios, setDiarios] = useState<DiarioRow[]>([])
-  const [mes, setMes] = useState(mesAtualISO())
+  const [vendas, setVendas] = useState<{ qtd: number; valor: number }>({ qtd: 0, valor: 0 })
+  const [origemId, setOrigemId] = useState<string | null>(null)
+  const [mes, setMes] = useState(mesISO(new Date()))
   const [meses, setMeses] = useState<string[]>([])
   const [editorAberto, setEditorAberto] = useState(false)
   const [diarioAberto, setDiarioAberto] = useState(false)
@@ -232,10 +218,43 @@ export default function SalaDeControle() {
       .from('plano_comercial')
       .select('mes')
       .order('mes', { ascending: false })
-      .limit(24)
-    const lista = ((data as { mes: string }[] | null) ?? []).map((r) => r.mes)
-    if (!lista.includes(mesAtualISO())) lista.unshift(mesAtualISO())
-    setMeses(lista)
+      .limit(48)
+    setMeses(montarListaMeses(((data as { mes: string }[] | null) ?? []).map((r) => r.mes)))
+  }, [])
+
+  /** Id da origem que alimenta esta tela. */
+  const carregarOrigem = useCallback(async () => {
+    const { data } = await supabase
+      .from('funil_origens')
+      .select('id')
+      .eq('nome', ORIGEM_TRAFEGO_PAGO)
+      .maybeSingle()
+    setOrigemId((data as { id: string } | null)?.id ?? null)
+  }, [])
+
+  /**
+   * Vendas do mês com origem Tráfego Pago: é daqui que vêm o faturamento e os
+   * fechamentos realizados. Nenhuma venda é alterada — só lida.
+   */
+  const carregarVendas = useCallback(async (id: string | null, mesRef: string) => {
+    if (!id) {
+      setVendas({ qtd: 0, valor: 0 })
+      return
+    }
+    const inicio = `${mesRef.slice(0, 7)}-01`
+    const fim = `${mesRef.slice(0, 7)}-${String(diasNoMes(mesRef)).padStart(2, '0')}`
+    const { data } = await supabase
+      .from('vendas_confirmadas')
+      .select('id, valor_tratamento, data_fechamento')
+      .eq('origem_id', id)
+      .gte('data_fechamento', inicio)
+      .lte('data_fechamento', fim)
+
+    const lista = (data as { valor_tratamento: number }[] | null) ?? []
+    setVendas({
+      qtd: lista.length,
+      valor: lista.reduce((s, v) => s + Number(v.valor_tratamento ?? 0), 0),
+    })
   }, [])
 
   const carregar = useCallback(async () => {
@@ -275,7 +294,6 @@ export default function SalaDeControle() {
         .select('*')
         .eq('plano_id', (p as PlanoRow).id)
         .order('data', { ascending: true })
-
       setDiarios((d as DiarioRow[] | null) ?? [])
     } catch (e: any) {
       toast.error('Não foi possível carregar o plano', { description: e?.message })
@@ -286,10 +304,16 @@ export default function SalaDeControle() {
 
   useEffect(() => {
     carregarMeses()
-  }, [carregarMeses])
+    carregarOrigem()
+  }, [carregarMeses, carregarOrigem])
+
   useEffect(() => {
     carregar()
   }, [carregar])
+
+  useEffect(() => {
+    carregarVendas(origemId, mes)
+  }, [origemId, mes, carregarVendas])
 
   const entradas: PlanoEntradas = useMemo(() => {
     if (!plano) return PADRAO
@@ -311,28 +335,29 @@ export default function SalaDeControle() {
   const ind = useMemo(() => indicadores(disp, entradas), [disp, entradas])
   const diag = useMemo(() => diagnosticar(entradas), [entradas])
 
-  const realizado: Cascata = useMemo(
-    () =>
-      diarios.reduce<Cascata>(
-        (acc, d) => ({
-          investimento: acc.investimento + Number(d.investimento),
-          leads: acc.leads + Number(d.leads),
-          agendamentos: acc.agendamentos + Number(d.agendamentos),
-          comparecimentos: acc.comparecimentos + Number(d.comparecimentos),
-          fechamentos: acc.fechamentos + Number(d.fechamentos),
-          faturamento: acc.faturamento + Number(d.faturamento),
-        }),
-        {
-          investimento: 0,
-          leads: 0,
-          agendamentos: 0,
-          comparecimentos: 0,
-          fechamentos: 0,
-          faturamento: 0,
-        },
-      ),
-    [diarios],
-  )
+  /**
+   * Realizado: leads/agendamentos/comparecimentos vêm do lançamento diário;
+   * fechamentos e faturamento vêm das vendas concretizadas. O investimento
+   * não é medido aqui — quem controla a verba é o dono com a agência.
+   */
+  const realizado: Cascata = useMemo(() => {
+    const base = diarios.reduce(
+      (acc, d) => ({
+        leads: acc.leads + Number(d.leads ?? 0),
+        agendamentos: acc.agendamentos + Number(d.agendamentos ?? 0),
+        comparecimentos: acc.comparecimentos + Number(d.comparecimentos ?? 0),
+      }),
+      { leads: 0, agendamentos: 0, comparecimentos: 0 },
+    )
+    return {
+      investimento: 0,
+      leads: base.leads,
+      agendamentos: base.agendamentos,
+      comparecimentos: base.comparecimentos,
+      fechamentos: vendas.qtd,
+      faturamento: vendas.valor,
+    }
+  }, [diarios, vendas])
 
   const totalDias = diasNoMes(mes)
   const hoje = new Date()
@@ -396,12 +421,6 @@ export default function SalaDeControle() {
       <div className="space-y-3">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-44 w-full" />
-        <div className="grid gap-3 lg:grid-cols-4">
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-        </div>
         <Skeleton className="h-56 w-full" />
       </div>
     )
@@ -411,12 +430,7 @@ export default function SalaDeControle() {
     return (
       <TooltipProvider delayDuration={150}>
         <div className="space-y-4">
-          <PageHeader
-            eyebrow="COMERCIAL"
-            title="Sala de Controle Comercial"
-            description="A bússola do gestor."
-            icon={Compass}
-          />
+          <PageHeader eyebrow="COMERCIAL" title="Sala de Controle Comercial" icon={Compass} />
           <div className="app-card rounded-xl border border-destructive/30 bg-card p-6">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-destructive/10">
@@ -427,15 +441,11 @@ export default function SalaDeControle() {
                   Falta criar as tabelas no banco
                 </h2>
                 <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                  Rode as duas migrações no SQL Editor do Supabase e recarregue a página.
+                  Rode as migrações no SQL Editor do Supabase e recarregue.
                 </p>
                 <p className="mt-2 rounded-md bg-muted px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">
                   {schemaPendente}
                 </p>
-                <div className="mt-3 space-y-1 font-mono text-[11px] text-muted-foreground">
-                  <p>1. supabase/migrations/20261119090000_create_plano_comercial.sql</p>
-                  <p>2. supabase/migrations/20261129100000_add_faturamento_desejado.sql</p>
-                </div>
               </div>
             </div>
           </div>
@@ -453,6 +463,26 @@ export default function SalaDeControle() {
             title="Sala de Controle Comercial"
             description="A bússola do gestor: quanto faturar, quantos leads isso exige e se a verba paga a conta."
             icon={Compass}
+            actions={
+              <div className="flex items-center gap-2">
+                <Select value={mes} onValueChange={setMes}>
+                  <SelectTrigger className="h-9 w-[172px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {meses.map((m) => (
+                      <SelectItem key={m} value={m}>
+                        {rotuloMes(m)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button size="sm" onClick={() => setEditorAberto(true)}>
+                  <Sparkles className="mr-1.5 size-3.5" />
+                  Montar a bússola
+                </Button>
+              </div>
+            }
           />
           <div className="app-card rounded-xl border border-border bg-card p-8 text-center">
             <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-primary/10">
@@ -467,7 +497,7 @@ export default function SalaDeControle() {
             </p>
             <Button className="mt-5" onClick={() => setEditorAberto(true)}>
               <Sparkles className="mr-2 size-4" />
-              Montar a bússola
+              Montar a bússola de {rotuloMes(mes)}
             </Button>
           </div>
           <EditorPlano
@@ -486,7 +516,6 @@ export default function SalaDeControle() {
   return (
     <TooltipProvider delayDuration={150}>
       <div className="space-y-3.5 pb-6">
-        {/* cabeçalho */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <PageHeader
             eyebrow="COMERCIAL · BÚSSOLA DO GESTOR"
@@ -496,7 +525,7 @@ export default function SalaDeControle() {
           />
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Select value={mes} onValueChange={setMes}>
-              <SelectTrigger className="h-9 w-[164px]">
+              <SelectTrigger className="h-9 w-[172px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -515,22 +544,29 @@ export default function SalaDeControle() {
               <CalendarCheck className="mr-1.5 size-3.5" />
               Lançar o dia
             </Button>
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/comercial/vendas">
+                <ExternalLink className="mr-1.5 size-3.5" />
+                Vendas
+              </Link>
+            </Button>
           </div>
         </div>
 
-        {/* 1. BÚSSOLA */}
-        <Bussola cf={cf} entradas={entradas} realizado={realizado} />
-
-        {/* 2. O QUE O PLANO DIZ — sem repetir o que a bússola já mostra */}
+        <Bussola
+          cf={cf}
+          entradas={entradas}
+          realizado={realizado}
+          vendas={vendas}
+          temOrigem={!!origemId}
+        />
         <OQuePlanoDiz cf={cf} entradas={entradas} nec={nec} />
 
-        {/* 3. METAS + ESFORÇO, lado a lado */}
         <div className="grid gap-3.5 xl:grid-cols-2">
           <MetaPorPeriodo cf={cf} entradas={entradas} nec={nec} />
           <OndeMexer diag={diag} />
         </div>
 
-        {/* 4. RITMO + CAMINHO */}
         <div className="grid gap-3.5 xl:grid-cols-[1.15fr_1fr]">
           <RitmoBanner
             ritmo={ritmo}
@@ -541,10 +577,8 @@ export default function SalaDeControle() {
           <CaminhoDaMeta nec={nec} realizado={realizado} entradas={entradas} cf={cf} />
         </div>
 
-        {/* 5. SIMULADOR */}
         <CenarioLab entradas={entradas} simulacoes={sims} sensibilidade={sens} cf={cf} />
 
-        {/* 6. HISTÓRICO */}
         <HistoricoDiario diarios={diarios} plano={nec} totalDias={totalDias} mes={mes} />
 
         <EditorPlano
@@ -565,6 +599,7 @@ export default function SalaDeControle() {
             await carregar()
           }}
           mes={mes}
+          vendasTrafego={vendas}
         />
       </div>
     </TooltipProvider>
@@ -572,21 +607,24 @@ export default function SalaDeControle() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 1. BÚSSOLA — meta e leads, com a tira do investimento embaixo
+// 1. BÚSSOLA
 // ─────────────────────────────────────────────────────────────────────────
 
 function Bussola({
   cf,
   entradas,
   realizado,
+  vendas,
+  temOrigem,
 }: {
   cf: ReturnType<typeof confrontar>
   entradas: PlanoEntradas
   realizado: Cascata
+  vendas: { qtd: number; valor: number }
+  temOrigem: boolean
 }) {
-  const feio = cf.situacao === 'nao_fecha'
-  const aperta = cf.situacao === 'apertado'
   const ok = cf.situacao === 'fecha'
+  const aperta = cf.situacao === 'apertado'
   const pctReal =
     cf.faturamentoDesejado > 0
       ? Math.min(100, (realizado.faturamento / cf.faturamentoDesejado) * 100)
@@ -596,7 +634,6 @@ function Bussola({
   return (
     <div className="overflow-hidden rounded-xl border border-border shadow-card">
       <div className="grid lg:grid-cols-2">
-        {/* META — painel navy, tinta branca garantida pela classe sobre-escuro */}
         <div className="sobre-escuro relative bg-primary px-6 py-5 text-white">
           <div className="flex flex-wrap items-center gap-2">
             <span className="grid size-7 place-items-center rounded-md bg-white/15">
@@ -617,7 +654,7 @@ function Bussola({
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <div>
               <p className="text-[9.5px] font-semibold uppercase tracking-wide opacity-70">
-                Já faturado
+                Faturado (vendas reais)
               </p>
               <p className="text-[14px] font-bold tabular-nums">
                 {brl(realizado.faturamento)}
@@ -643,9 +680,16 @@ function Bussola({
           <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-white" style={{ width: `${pctReal}%` }} />
           </div>
+
+          <p className="mt-2 flex items-center gap-1 text-[9.5px] opacity-75">
+            <Link to="/comercial/vendas" className="underline underline-offset-2 hover:opacity-100">
+              {temOrigem
+                ? `${vendas.qtd} venda(s) com origem ${ORIGEM_TRAFEGO_PAGO} neste mês`
+                : 'Origem Tráfego Pago ainda não existe no funil'}
+            </Link>
+          </p>
         </div>
 
-        {/* LEADS — calculado */}
         <div className="bg-card px-6 py-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-primary">
@@ -678,7 +722,7 @@ function Bussola({
             <div className="flex items-baseline justify-between gap-2">
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 A verba compra
-                <Ajuda texto="Investimento mensal dividido pelo custo de cada lead. Não é preenchido: é o que o seu dinheiro de mídia consegue pagar." />
+                <Ajuda texto="Investimento mensal dividido pelo custo de cada lead. É o que o seu dinheiro de mídia consegue pagar." />
               </span>
               <span className="text-[13px] font-bold tabular-nums text-foreground">
                 {num(cf.leadsPossiveis)} leads
@@ -716,25 +760,24 @@ function Bussola({
         </div>
       </div>
 
-      {/* TIRA DO INVESTIMENTO — a conta pedida: investido x custo do lead */}
       <div className="grid grid-cols-2 divide-x divide-border border-t border-border bg-muted/30 sm:grid-cols-4">
-        <CelulaInvestimento
+        <Celula
           rotulo="Você investe"
           valor={brl(cf.investimentoDisponivel)}
           nota={`${num(cf.leadsPossiveis)} leads`}
         />
-        <CelulaInvestimento
+        <Celula
           rotulo="Deveria investir"
           valor={brl(cf.investimentoNecessario)}
           nota={`${num(cf.leadsNecessarios)} × ${brl(entradas.cpl)}`}
         />
-        <CelulaInvestimento
+        <Celula
           rotulo={cf.faltaInvestimento > 0 ? 'Falta' : 'Sobra'}
           valor={brl(Math.abs(cf.faltaInvestimento))}
           nota={`${num(Math.abs(cf.faltaLeads))} leads`}
           tom={cf.faltaInvestimento > 0 ? 'ruim' : 'bom'}
         />
-        <CelulaInvestimento
+        <Celula
           rotulo="Faturamento alcançável"
           valor={brl(cf.faturamentoAlcancavel)}
           nota={cf.gapFaturamento > 0 ? `${brl(cf.gapFaturamento)} abaixo` : 'meta coberta'}
@@ -742,7 +785,6 @@ function Bussola({
         />
       </div>
 
-      {/* VEREDITO — faixa fina, vermelho só aqui */}
       <div
         className={cn(
           'sobre-escuro flex items-center gap-2 px-6 py-2',
@@ -763,7 +805,7 @@ function Bussola({
   )
 }
 
-function CelulaInvestimento({
+function Celula({
   rotulo,
   valor,
   nota,
@@ -793,7 +835,7 @@ function CelulaInvestimento({
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 2. O QUE O PLANO DIZ — dois grupos, zero repetição
+// 2. O QUE O PLANO DIZ
 // ─────────────────────────────────────────────────────────────────────────
 
 function OQuePlanoDiz({
@@ -807,9 +849,6 @@ function OQuePlanoDiz({
 }) {
   const dias = Math.max(1, entradas.diasUteis)
 
-  // Nenhum valor aqui repete o que a bússola (faturamento, leads, investido,
-  // deveria investir, falta) e a "Meta por período" já mostram. Cada número
-  // aparece UMA vez na página — regra fixada em 29/11/2026 olhando a tela.
   const metas = [
     {
       tema: 'vendas',
@@ -867,7 +906,7 @@ function OQuePlanoDiz({
       tema: 'agenda',
       rotulo: 'Avaliações',
       valor: num(nec.comparecimentos),
-      nota: `na cadeira, no mês`,
+      nota: 'na cadeira, no mês',
       icone: CalendarCheck,
     },
     {
@@ -926,7 +965,7 @@ function OQuePlanoDiz({
             <Zap className="size-3.5" />
           </span>
           <h2 className="text-[13.5px] font-bold text-foreground">O que o plano diz</h2>
-          <Ajuda texto="Os quatro números da meta à esquerda; os quatro números do esforço à direita. Cada valor aparece uma única vez na tela." />
+          <Ajuda texto="Os quatro números da meta à esquerda; os quatro do esforço à direita. Cada valor aparece uma única vez na tela." />
         </div>
         {alertas > 0 ? (
           <Badge variant="destructive" className="shrink-0 text-[10px]">
@@ -968,7 +1007,7 @@ function OQuePlanoDiz({
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 3a. META POR PERÍODO
+// 3. META POR PERÍODO
 // ─────────────────────────────────────────────────────────────────────────
 
 function MetaPorPeriodo({
@@ -981,7 +1020,6 @@ function MetaPorPeriodo({
   nec: Cascata
 }) {
   const dias = Math.max(1, entradas.diasUteis)
-
   const linhas = [
     {
       tema: 'vendas',
@@ -1029,7 +1067,7 @@ function MetaPorPeriodo({
         <div className="flex items-center gap-1.5">
           <CalendarDays className="size-4 text-primary" />
           <h3 className="text-[13px] font-bold text-foreground">Meta por período</h3>
-          <Ajuda texto="A mesma meta quebrada em dia, semana e mês. A coluna do dia é a régua: ao fim de cada dia, é contra ela que a equipe se compara." />
+          <Ajuda texto="A mesma meta em dia, semana e mês. A coluna do dia é a régua: ao fim de cada dia é contra ela que a equipe se compara." />
         </div>
         <span className="text-[10.5px] text-muted-foreground">{dias} dias úteis · 4 semanas</span>
       </div>
@@ -1086,7 +1124,7 @@ function MetaPorPeriodo({
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 3b. ONDE MEXER
+// 4. ONDE MEXER
 // ─────────────────────────────────────────────────────────────────────────
 
 function OndeMexer({ diag }: { diag: ReturnType<typeof diagnosticar> }) {
@@ -1165,7 +1203,7 @@ function OndeMexer({ diag }: { diag: ReturnType<typeof diagnosticar> }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 4a. RITMO
+// 5. RITMO
 // ─────────────────────────────────────────────────────────────────────────
 
 function RitmoBanner({
@@ -1179,7 +1217,7 @@ function RitmoBanner({
   diaAtual: number
   meta: number
 }) {
-  const okCor =
+  const cor =
     ritmo.status === 'adiantado'
       ? 'text-success'
       : ritmo.status === 'no_ritmo'
@@ -1187,7 +1225,6 @@ function RitmoBanner({
         : ritmo.status === 'atrasado'
           ? 'text-warning'
           : 'text-destructive'
-
   const Icone =
     ritmo.status === 'critico'
       ? AlertTriangle
@@ -1201,14 +1238,14 @@ function RitmoBanner({
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
-            <Icone className={cn('size-4', okCor)} />
+            <Icone className={cn('size-4', cor)} />
           </span>
           <div>
             <div className="flex items-center gap-1.5">
               <p className="text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
                 Ritmo do mês
               </p>
-              <Ajuda texto="Compara o realizado com o esperado até hoje para bater a meta. Se o realizado está muito abaixo com o mês já avançado, corrigir depois fica caro." />
+              <Ajuda texto="Compara o realizado com o esperado até hoje. O investimento não entra nesta conta: quem controla a verba é o dono com a agência, e não é lançado dia a dia." />
             </div>
             <p className="mt-0.5 text-[13px] font-bold leading-snug text-foreground">
               {ritmo.statusTexto}
@@ -1218,7 +1255,6 @@ function RitmoBanner({
             </p>
           </div>
         </div>
-
         <div className="shrink-0 text-right">
           <p className="text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground">
             Projeção
@@ -1271,14 +1307,14 @@ function RitmoBanner({
         ))}
       </div>
       <p className="mt-2 text-[9.5px] text-muted-foreground/80">
-        100% = exatamente o esperado para hoje. A marca cinza é a linha do planejado.
+        100% = exatamente o esperado para hoje. Fechamentos e faturamento vêm das vendas reais.
       </p>
     </div>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// 4b. CAMINHO DA META
+// 6. CAMINHO DA META
 // ─────────────────────────────────────────────────────────────────────────
 
 function CaminhoDaMeta({
@@ -1298,7 +1334,7 @@ function CaminhoDaMeta({
       tema: 'meta',
       meta: cf.faturamentoDesejado,
       feito: realizado.faturamento,
-      fmt: 'brl' as const,
+      fmt: 'brl',
       icone: Target,
       mult: null as string | null,
     },
@@ -1307,7 +1343,7 @@ function CaminhoDaMeta({
       tema: 'conversao',
       meta: nec.fechamentos,
       feito: realizado.fechamentos,
-      fmt: 'num' as const,
+      fmt: 'num',
       icone: Handshake,
       mult: `${pct(entradas.taxaFechamento)} de fechamento`,
     },
@@ -1316,7 +1352,7 @@ function CaminhoDaMeta({
       tema: 'agenda',
       meta: nec.comparecimentos,
       feito: realizado.comparecimentos,
-      fmt: 'num' as const,
+      fmt: 'num',
       icone: CalendarCheck,
       mult: `${pct(entradas.taxaComparecimento)} de comparecimento`,
     },
@@ -1325,7 +1361,7 @@ function CaminhoDaMeta({
       tema: 'conversao',
       meta: nec.agendamentos,
       feito: realizado.agendamentos,
-      fmt: 'num' as const,
+      fmt: 'num',
       icone: CalendarDays,
       mult: `${pct(entradas.taxaAgendamento)} de agendamento`,
     },
@@ -1334,7 +1370,7 @@ function CaminhoDaMeta({
       tema: 'trafego',
       meta: nec.leads,
       feito: realizado.leads,
-      fmt: 'num' as const,
+      fmt: 'num',
       icone: Users,
       mult: `${brl(entradas.cpl)} por lead`,
     },
@@ -1342,8 +1378,8 @@ function CaminhoDaMeta({
       rotulo: 'Investimento',
       tema: 'trafego',
       meta: nec.investimento,
-      feito: realizado.investimento,
-      fmt: 'brl' as const,
+      feito: 0,
+      fmt: 'brl',
       icone: Megaphone,
       mult: null,
     },
@@ -1356,7 +1392,7 @@ function CaminhoDaMeta({
       <div className="mb-2.5 flex items-center gap-1.5">
         <Zap className="size-4 text-primary" />
         <h3 className="text-[13px] font-bold text-foreground">O caminho até a meta</h3>
-        <Ajuda texto="De cima para baixo: a meta define tratamentos, avaliações, agendamentos, leads e investimento. A barra compara o realizado com o necessário." />
+        <Ajuda texto="De cima para baixo: a meta define tratamentos, avaliações, agendamentos, leads e investimento. O realizado em fechamentos e faturamento vem das vendas concretizadas." />
       </div>
 
       <div className="space-y-1">
@@ -1365,7 +1401,6 @@ function CaminhoDaMeta({
           const t = T[et.tema]
           const Icone = et.icone
           const ultima = i === etapas.length - 1
-
           return (
             <div key={et.rotulo}>
               <div className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-2.5 py-1.5">
@@ -1386,21 +1421,23 @@ function CaminhoDaMeta({
                 </div>
                 <div className="w-[76px] shrink-0">
                   <p className="text-right text-[11px] font-bold tabular-nums text-foreground">
-                    {fmt(et.feito, et.fmt)}
+                    {ultima ? '—' : fmt(et.feito, et.fmt)}
                   </p>
-                  <Progress
-                    value={Math.min(100, p)}
-                    className={cn(
-                      'mt-0.5 h-1',
-                      p >= 95
-                        ? '[&>div]:bg-success'
-                        : p >= 80
-                          ? '[&>div]:bg-warning'
-                          : p > 0
-                            ? '[&>div]:bg-destructive'
-                            : '',
-                    )}
-                  />
+                  {!ultima && (
+                    <Progress
+                      value={Math.min(100, p)}
+                      className={cn(
+                        'mt-0.5 h-1',
+                        p >= 95
+                          ? '[&>div]:bg-success'
+                          : p >= 80
+                            ? '[&>div]:bg-warning'
+                            : p > 0
+                              ? '[&>div]:bg-destructive'
+                              : '',
+                      )}
+                    />
+                  )}
                 </div>
               </div>
               {!ultima && (
@@ -1416,6 +1453,10 @@ function CaminhoDaMeta({
           )
         })}
       </div>
+      <p className="mt-2 text-[9.5px] leading-tight text-muted-foreground">
+        O investimento aparece só como valor planejado: a verba é controlada pelo dono, com a
+        agência.
+      </p>
     </div>
   )
 }
@@ -1554,7 +1595,7 @@ function EditorPlano({
             </div>,
             <p className="text-[10.5px] leading-relaxed text-muted-foreground">
               Esta meta é <strong className="text-foreground">soberana</strong>: nada no plano a
-              altera. Os outros campos só mostram o que é preciso para chegar nela.
+              altera.
             </p>,
           )}
 
@@ -1567,7 +1608,7 @@ function EditorPlano({
               {numField(
                 'investimento',
                 'Investimento mensal',
-                'Verba de mídia disponível no mês. Ela determina quantos leads você compra.',
+                'Verba de mídia do mês. Ela determina quantos leads você compra.',
                 'R$',
                 '500',
               )}
@@ -1582,7 +1623,7 @@ function EditorPlano({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                   Deveria investir
-                  <Ajuda texto="Leads necessários × custo do lead. É o investimento que a meta exige — não o que se imaginou gastar." />
+                  <Ajuda texto="Leads necessários × custo do lead. É o investimento que a meta exige." />
                 </span>
                 <span className="text-[15px] font-extrabold tabular-nums text-foreground">
                   {brl(cf.investimentoNecessario)}
@@ -1591,7 +1632,6 @@ function EditorPlano({
               <p className="text-[10px] text-muted-foreground">
                 {num(cf.leadsNecessarios)} leads × {brl(e.cpl)} = {brl(cf.investimentoNecessario)}
               </p>
-
               {cf.situacao !== 'incompleto' &&
                 (faltaInv > 0 ? (
                   <div className="flex items-start gap-1.5 rounded-md border border-destructive/30 bg-destructive/[0.06] px-2.5 py-1.5">
@@ -1622,17 +1662,12 @@ function EditorPlano({
                 {numField(
                   'ticket',
                   'Ticket médio',
-                  'Valor médio de um tratamento fechado. Divide a meta e diz quantos tratamentos são necessários.',
+                  'Valor médio de um tratamento fechado. Divide a meta em número de tratamentos.',
                   'R$',
                   '100',
                 )}
-                {numField(
-                  'diasUteis',
-                  'Dias úteis',
-                  'Dias de atendimento no mês. Divide a meta para saber quanto vender por dia.',
-                )}
+                {numField('diasUteis', 'Dias úteis', 'Dias de atendimento no mês.')}
               </div>
-
               <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                 <div className="rounded-lg border border-secondary/50 bg-card px-2.5 py-2">
                   <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
@@ -1659,7 +1694,7 @@ function EditorPlano({
               </div>
             </>,
             <p className="text-[10.5px] leading-relaxed text-muted-foreground">
-              A meta por dia é a régua do fechamento: ao fim de cada dia, comparar o vendido com{' '}
+              A meta por dia é a régua do fechamento: comparar o vendido com{' '}
               <strong className="text-foreground">{brl(vendaDiaria(e))}</strong> diz se a equipe
               está adiantada ou atrasada.
             </p>,
@@ -1700,16 +1735,7 @@ function EditorPlano({
                     100,
                   2,
                 )}
-              </strong>{' '}
-              — de cada 100 leads,{' '}
-              {num(
-                (e.taxaAgendamento / 100) *
-                  (e.taxaComparecimento / 100) *
-                  (e.taxaFechamento / 100) *
-                  100,
-                2,
-              )}{' '}
-              fecham tratamento.
+              </strong>
             </p>,
           )}
 
@@ -1735,8 +1761,8 @@ function EditorPlano({
               ))}
             </div>,
             <p className="text-[10.5px] leading-relaxed text-muted-foreground">
-              Calculado — não se preenche. Se a clínica não conseguir atender esse volume, o gargalo
-              é a agenda, não a mídia.
+              Calculado — não se preenche. Se a clínica não atender esse volume, o gargalo é a
+              agenda.
             </p>,
           )}
 

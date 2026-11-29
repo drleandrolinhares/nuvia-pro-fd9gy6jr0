@@ -34,24 +34,13 @@ type Diario = {
 }
 
 type Rascunho = {
-  investimento: string
   leads: string
   agendamentos: string
   comparecimentos: string
-  fechamentos: string
-  faturamento: string
   observacao: string
 }
 
-const VAZIO: Rascunho = {
-  investimento: '',
-  leads: '',
-  agendamentos: '',
-  comparecimentos: '',
-  fechamentos: '',
-  faturamento: '',
-  observacao: '',
-}
+const VAZIO: Rascunho = { leads: '', agendamentos: '', comparecimentos: '', observacao: '' }
 
 function hojeISO() {
   const h = new Date()
@@ -70,7 +59,7 @@ function Ajuda({ texto }: { texto: string }) {
           <Info className="size-[13px]" />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[280px] text-[12px] leading-relaxed">
+      <TooltipContent side="top" className="max-w-[300px] text-[12px] leading-relaxed">
         {texto}
       </TooltipContent>
     </Tooltip>
@@ -78,8 +67,16 @@ function Ajuda({ texto }: { texto: string }) {
 }
 
 /**
- * Lançamento do dia. Grava uma linha por data — relançar o mesmo dia
- * atualiza em vez de duplicar.
+ * Lançamento diário.
+ *
+ * 29/11/2026 — o que MUDOU e por quê:
+ *  - `investimento` saiu: quem controla a verba é o LEANDRO com a agência de
+ *    marketing, não a funcionária da recepção. Campo que ninguém preenche
+ *    certo só produz número falso.
+ *  - `fechamentos` e `faturamento` saíram: agora vêm automaticamente das
+ *    VENDAS CONCRETIZADAS com origem "Tráfego Pago". Lançar aqui de novo
+ *    contaria a mesma venda duas vezes.
+ *  - Sobrou o que só existe aqui: leads, agendamentos e comparecimentos.
  */
 export function EditorDiario({
   aberto,
@@ -88,6 +85,7 @@ export function EditorDiario({
   diarios,
   aoSalvar,
   mes,
+  vendasTrafego,
 }: {
   aberto: boolean
   aoFechar: () => void
@@ -95,12 +93,12 @@ export function EditorDiario({
   diarios: Diario[]
   aoSalvar: () => Promise<void> | void
   mes: string
+  vendasTrafego?: { qtd: number; valor: number }
 }) {
   const [data, setData] = useState(hojeISO())
   const [r, setR] = useState<Rascunho>(VAZIO)
   const [salvando, setSalvando] = useState(false)
 
-  // Ao abrir, carrega o que já existe naquele dia
   useEffect(() => {
     if (!aberto) return
     setData(hojeISO())
@@ -111,12 +109,9 @@ export function EditorDiario({
     const existente = diarios.find((d) => d.data === data)
     if (existente) {
       setR({
-        investimento: String(existente.investimento || ''),
         leads: String(existente.leads || ''),
         agendamentos: String(existente.agendamentos || ''),
         comparecimentos: String(existente.comparecimentos || ''),
-        fechamentos: String(existente.fechamentos || ''),
-        faturamento: String(existente.faturamento || ''),
         observacao: existente.observacao ?? '',
       })
     } else {
@@ -125,20 +120,15 @@ export function EditorDiario({
   }, [aberto, data, diarios])
 
   const n = (v: string) => Number(String(v).replace(',', '.')) || 0
-
   const totais = useMemo(
     () => ({
-      investimento: n(r.investimento),
       leads: n(r.leads),
       agendamentos: n(r.agendamentos),
       comparecimentos: n(r.comparecimentos),
-      fechamentos: n(r.fechamentos),
-      faturamento: n(r.faturamento),
     }),
     [r],
   )
 
-  const cplDia = totais.leads > 0 ? totais.investimento / totais.leads : 0
   const jaExiste = diarios.some((d) => d.data === data)
 
   const salvar = async () => {
@@ -154,12 +144,9 @@ export function EditorDiario({
       const corpo = {
         plano_id: planoId,
         data,
-        investimento: totais.investimento,
         leads: Math.round(totais.leads),
         agendamentos: Math.round(totais.agendamentos),
         comparecimentos: Math.round(totais.comparecimentos),
-        fechamentos: Math.round(totais.fechamentos),
-        faturamento: totais.faturamento,
         observacao: r.observacao || null,
       }
 
@@ -186,7 +173,7 @@ export function EditorDiario({
     }
   }
 
-  const campo = (k: keyof Rascunho, rotulo: string, ajuda: string, sufixo?: string) => (
+  const campo = (k: keyof Rascunho, rotulo: string, ajuda: string) => (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5">
         <Label htmlFor={`d-${k}`} className="text-[12px] font-semibold">
@@ -194,36 +181,29 @@ export function EditorDiario({
         </Label>
         <Ajuda texto={ajuda} />
       </div>
-      <div className="relative">
-        <Input
-          id={`d-${k}`}
-          inputMode="decimal"
-          value={r[k]}
-          onChange={(e) => setR((p) => ({ ...p, [k]: e.target.value }))}
-          placeholder="0"
-          className="h-9 pr-8 text-[13px] tabular-nums"
-        />
-        {sufixo && (
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] text-muted-foreground">
-            {sufixo}
-          </span>
-        )}
-      </div>
+      <Input
+        id={`d-${k}`}
+        inputMode="numeric"
+        value={r[k]}
+        onChange={(e) => setR((p) => ({ ...p, [k]: e.target.value }))}
+        placeholder="0"
+        className="h-9 text-[13px] tabular-nums"
+      />
     </div>
   )
 
   return (
     <TooltipProvider delayDuration={150}>
       <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
-        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+        <DialogContent className="max-h-[92vh] max-w-[560px] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CalendarCheck className="size-[18px] text-primary" />
               Lançar o dia
             </DialogTitle>
-            <DialogDescription>
-              O que aconteceu de verdade. Lançar hoje leva um minuto e é o que permite ver o desvio
-              enquanto ainda dá para corrigir.
+            <DialogDescription className="text-[12.5px]">
+              Só o que nasce na operação do dia. Vendas e faturamento entram sozinhos, vindos das
+              vendas concretizadas com origem Tráfego Pago.
             </DialogDescription>
           </DialogHeader>
 
@@ -242,44 +222,23 @@ export function EditorDiario({
                 className="h-9 text-[13px]"
               />
               {jaExiste && (
-                <p className="text-[11px] font-medium text-amber-600">
+                <p className="text-[11px] font-medium text-warning">
                   Este dia já tem lançamento — salvar vai atualizar, não duplicar.
                 </p>
               )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              {campo(
-                'investimento',
-                'Investimento',
-                'Quanto foi gasto em anúncio neste dia (Meta Ads, Google etc).',
-                'R$',
-              )}
-              {campo('leads', 'Leads', 'Contatos que chegaram pelo anúncio neste dia.', null)}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {campo('leads', 'Leads', 'Contatos novos que chegaram pelo anúncio neste dia.')}
               {campo(
                 'agendamentos',
                 'Agendamentos',
-                'Avaliações marcadas neste dia (mesmo que a consulta seja em outro dia).',
-                null,
+                'Avaliações marcadas neste dia, mesmo que a consulta seja depois.',
               )}
               {campo(
                 'comparecimentos',
                 'Comparecimentos',
                 'Pacientes que apareceram para avaliação neste dia.',
-                null,
-              )}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {campo('fechamentos', 'Fechamentos', 'Tratamentos fechados neste dia.', null)}
-              {campo(
-                'faturamento',
-                'Faturamento',
-                'Valor total dos tratamentos fechados neste dia.',
-                'R$',
               )}
             </div>
 
@@ -288,7 +247,7 @@ export function EditorDiario({
                 <Label htmlFor="d-obs" className="text-[12px] font-semibold">
                   Observação (opcional)
                 </Label>
-                <Ajuda texto="O que explica o dia? 'Anúncio pausado', 'feriado', 'campanha nova'. Contexto é o que transforma número em decisão depois." />
+                <Ajuda texto="O que explica o dia? 'Anúncio pausado', 'feriado', 'campanha nova'. Contexto transforma número em decisão depois." />
               </div>
               <Textarea
                 id="d-obs"
@@ -301,31 +260,10 @@ export function EditorDiario({
             </div>
 
             <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                    CPL do dia
-                  </p>
-                  <p
-                    className={cn(
-                      'text-[13px] font-bold tabular-nums',
-                      cplDia > 0 ? 'text-foreground' : 'text-muted-foreground',
-                    )}
-                  >
-                    {cplDia > 0 ? brl(cplDia) : '—'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Ticket do dia
-                  </p>
-                  <p className="text-[13px] font-bold tabular-nums text-foreground">
-                    {totais.fechamentos > 0 ? brl(totais.faturamento / totais.fechamentos) : '—'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Comp. de agend.
+                    Comparecimento do dia
                   </p>
                   <p className="text-[13px] font-bold tabular-nums text-foreground">
                     {totais.agendamentos > 0
@@ -333,7 +271,19 @@ export function EditorDiario({
                       : '—'}
                   </p>
                 </div>
+                <div>
+                  <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Vendas do mês
+                  </p>
+                  <p className="text-[13px] font-bold tabular-nums text-foreground">
+                    {vendasTrafego ? brl(vendasTrafego.valor) : '—'}
+                  </p>
+                </div>
               </div>
+              <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">
+                Faturamento e fechamentos vêm das vendas com origem{' '}
+                <strong className="text-foreground">Tráfego Pago</strong> — não se lança aqui.
+              </p>
             </div>
           </div>
 
