@@ -88,7 +88,9 @@ export const navData = [
         permission: ['Acessar Pro Agenda'],
       },
       {
-        title: 'FET',
+        // LEANDRO (29/11/2026): o sistema chama "Ficha de Evolução"; o menu
+        // dizia só "FET". A sigla fica como subtítulo para ninguém se perder.
+        title: 'FICHA DE EVOLUÇÃO (FET)',
         url: '/operacional/fet',
         icon: FileText,
         permission: ['Acessar FET'],
