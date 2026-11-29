@@ -19,12 +19,19 @@ function DashVenda({
   valor,
   cor,
   textoClaro,
+  avaliacoes,
 }: {
   rotulo: string
   qtd: number
   valor: number
   cor: string
   textoClaro?: boolean
+  /**
+   * Nº de avaliações do MESMO período. Sem ele o card mede só dinheiro, e
+   * dinheiro alto pode ser só volume de avaliação — não performance
+   * (pedido do LEANDRO, 29/11/2026).
+   */
+  avaliacoes?: number
 }) {
   const brl = (v: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
@@ -50,6 +57,32 @@ function DashVenda({
         </span>
       </p>
       <p className="mt-1 text-[12px] font-semibold tabular-nums opacity-95">{brl(valor)}</p>
+
+      {/* Ticket médio · avaliações · conversão — a tríade que mede o
+          AVALIADOR e não só o caixa. Com 10 avaliações e 5 vendas, ele
+          converte 50%; com 40 avaliações e as mesmas 5, converte 12,5%.
+          O mesmo dinheiro, performance muito diferente. */}
+      {typeof avaliacoes === 'number' && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-t border-white/25 pt-1.5 text-[10px] tabular-nums opacity-95">
+          <span>
+            <span className="opacity-80">ticket </span>
+            <span className="font-bold">{brl(qtd > 0 ? valor / qtd : 0)}</span>
+          </span>
+          <span>
+            <span className="opacity-80">{avaliacoes} aval.</span>
+          </span>
+          <span>
+            <span className="font-bold">
+              {avaliacoes > 0
+                ? `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(
+                    (qtd / avaliacoes) * 100,
+                  )}%`
+                : '—'}
+            </span>
+            <span className="opacity-80"> conv.</span>
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -173,6 +206,7 @@ export function VendasConcretizadasLista({
 
   useEffect(() => {
     fetchVendas()
+    contarAvaliacoes()
 
     const channel = supabase
       .channel(`vendas-concretizadas-${Math.random()}`)
@@ -389,6 +423,71 @@ export function VendasConcretizadasLista({
    */
   const totalVendas = vendas.reduce((s, v) => s + Number(v.valor_tratamento ?? 0), 0)
 
+  /**
+   * Avaliações por avaliador no MESMO período dos cards.
+   * Vem de `avaliacoes` e NÃO de `vendas_confirmadas`: é a base inteira de
+   * avaliações (inclusive as que não fecharam). Sem esse denominador não
+   * existe conversão — só volume.
+   */
+  const [avaliacoesPorAvaliador, setAvaliacoesPorAvaliador] = useState<
+    Record<string, { total: number; porId: Record<string, number> }>
+  >({ total: 0, porId: {} })
+
+  const contarAvaliacoes = async () => {
+    let sd: Date, ed: Date
+    const today = new Date()
+    switch (periodo) {
+      case 'hoje':
+        sd = startOfDay(today)
+        ed = endOfDay(today)
+        break
+      case 'ontem':
+        sd = startOfDay(subDays(today, 1))
+        ed = endOfDay(subDays(today, 1))
+        break
+      case 'ultimos_7':
+        sd = startOfDay(subDays(today, 7))
+        ed = endOfDay(today)
+        break
+      case 'ultimos_15':
+        sd = startOfDay(subDays(today, 15))
+        ed = endOfDay(today)
+        break
+      case 'personalizado': {
+        sd = dataInicio ? parseISO(dataInicio) : startOfMonth(today)
+        ed = dataFim ? endOfDay(parseISO(dataFim)) : endOfMonth(today)
+        break
+      }
+      default: {
+        if (periodo && periodo.match(/^\d{4}-\d{2}$/)) {
+          const [y, m] = periodo.split('-').map(Number)
+          sd = startOfMonth(new Date(y, m - 1, 1))
+          ed = endOfMonth(new Date(y, m - 1, 1))
+        } else {
+          sd = startOfMonth(today)
+          ed = endOfMonth(today)
+        }
+      }
+    }
+
+    const di = format(sd, 'yyyy-MM-dd')
+    const df = format(ed, 'yyyy-MM-dd')
+
+    const { data } = await supabase
+      .from('avaliacoes')
+      .select('id, dentista_avaliador_id, data_avaliacao, criado_em')
+      .or(`data_avaliacao.gte.${di},and(data_avaliacao.is.null,criado_em.gte.${di})`)
+      .or(`data_avaliacao.lte.${df},and(data_avaliacao.is.null,criado_em.lte.${df})`)
+      .limit(10000)
+
+    const porId: Record<string, number> = {}
+    for (const a of (data ?? []) as any[]) {
+      const k = a.dentista_avaliador_id ?? 'sem'
+      porId[k] = (porId[k] ?? 0) + 1
+    }
+    setAvaliacoesPorAvaliador({ total: (data ?? []).length, porId })
+  }
+
   const porNome = (nome: string) => {
     const doNome = vendas.filter((v) => {
       const n =
@@ -425,6 +524,7 @@ export function VendasConcretizadasLista({
           valor={totalVendas}
           cor="bg-primary"
           textoClaro
+          avaliacoes={avaliacoesPorAvaliador.total}
         />
         <DashVenda
           rotulo="Dr. Leandro de Souza"
@@ -432,6 +532,11 @@ export function VendasConcretizadasLista({
           valor={porNome('Dr. Leandro Linhares').valor}
           cor="bg-info"
           textoClaro
+          avaliacoes={
+            avaliacoesPorAvaliador.porId[
+              dentistas.find((d) => /leandro linhares/i.test(d.nome || ''))?.id ?? '__'
+            ] ?? 0
+          }
         />
         <DashVenda
           rotulo="Dra. Stephani Bitti"
@@ -439,6 +544,11 @@ export function VendasConcretizadasLista({
           valor={porNome('STEPHANI BITTI SALAZAR').valor}
           cor="bg-[hsl(var(--gold-ink))]"
           textoClaro
+          avaliacoes={
+            avaliacoesPorAvaliador.porId[
+              dentistas.find((d) => /stephani/i.test(d.nome || ''))?.id ?? '__'
+            ] ?? 0
+          }
         />
         <DashVenda
           rotulo="Vendas diretas"
@@ -446,6 +556,11 @@ export function VendasConcretizadasLista({
           valor={porNome('CONVERSÃO DIRETA').valor}
           cor="bg-success"
           textoClaro
+          avaliacoes={
+            avaliacoesPorAvaliador.porId[
+              dentistas.find((d) => /convers(ã|a)o direta/i.test(d.nome || ''))?.id ?? '__'
+            ] ?? 0
+          }
         />
       </div>
 
