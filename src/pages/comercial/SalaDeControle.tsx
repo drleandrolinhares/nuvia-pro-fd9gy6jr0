@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
-  ArrowDownRight,
   ArrowRight,
   Banknote,
   CalendarCheck,
@@ -14,11 +13,11 @@ import {
   Lightbulb,
   Megaphone,
   Pencil,
-  Percent,
   RefreshCw,
   Save,
   Sparkles,
   Target,
+  TrendingDown,
   TrendingUp,
   Users,
   Zap,
@@ -60,9 +59,12 @@ import {
   type PlanoEntradas,
   brl,
   calcularRitmo,
-  cascataAdiante,
+  cascataDisponivel,
+  confrontar,
   diagnosticar,
   indicadores,
+  leadsNecessarios,
+  leadsPossiveis,
   num,
   pct,
   sensibilidadeCpl,
@@ -80,6 +82,7 @@ type PlanoRow = {
   id: string
   mes: string
   nome: string
+  faturamento_desejado: number
   investimento_previsto: number
   cpl_previsto: number
   ticket_previsto: number
@@ -112,7 +115,7 @@ type DiarioRow = {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Helpers de apresentação
+// Helpers
 // ─────────────────────────────────────────────────────────────────────────
 
 function mesAtualISO() {
@@ -123,8 +126,7 @@ function mesAtualISO() {
 function rotuloMes(iso: string) {
   try {
     const [a, m] = iso.split('-')
-    const d = new Date(Number(a), Number(m) - 1, 1)
-    const s = format(d, 'MMMM yyyy', { locale: ptBR })
+    const s = format(new Date(Number(a), Number(m) - 1, 1), 'MMMM yyyy', { locale: ptBR })
     return s.charAt(0).toUpperCase() + s.slice(1)
   } catch {
     return iso
@@ -136,7 +138,18 @@ function diasNoMes(iso: string) {
   return new Date(Number(a), Number(m), 0).getDate()
 }
 
-const SEM = { cor: 'text-muted-foreground', bg: 'bg-muted/40', borda: 'border-border' }
+const PADRAO: PlanoEntradas = {
+  faturamentoDesejado: 0,
+  investimento: 0,
+  cpl: 0,
+  ticket: 0,
+  margemBrutaPct: 60,
+  taxaAgendamento: 50,
+  taxaComparecimento: 40,
+  taxaFechamento: 20,
+  capacidadeAvaliacoes: 110,
+  diasUteis: 22,
+}
 
 function corDoNivel(n: Alerta['nivel']) {
   if (n === 'critico')
@@ -146,7 +159,7 @@ function corDoNivel(n: Alerta['nivel']) {
   return { borda: 'border-l-emerald-500', bg: 'bg-emerald-50', icone: 'text-emerald-600' }
 }
 
-/** Ícone com explicação ao passar o mouse — o "guia" dentro da tela. */
+/** Ícone com explicação. A tinta do tooltip vem do token, nunca de .text-white. */
 function Ajuda({ texto }: { texto: string }) {
   return (
     <Tooltip>
@@ -159,26 +172,11 @@ function Ajuda({ texto }: { texto: string }) {
           <Info className="size-[13px]" />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[280px] text-[12px] leading-relaxed">
+      <TooltipContent side="top" className="max-w-[300px] text-[12px] leading-relaxed">
         {texto}
       </TooltipContent>
     </Tooltip>
   )
-}
-
-function conferir(v: number, esperado: number) {
-  if (esperado <= 0) return 'neutro' as const
-  const r = v / esperado
-  if (r >= 0.95) return 'bom' as const
-  if (r >= 0.8) return 'atencao' as const
-  return 'ruim' as const
-}
-
-function corDoStatus(s: ReturnType<typeof conferir>) {
-  if (s === 'bom') return 'text-emerald-600'
-  if (s === 'atencao') return 'text-amber-600'
-  if (s === 'ruim') return 'text-destructive'
-  return 'text-foreground'
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -196,7 +194,6 @@ export default function SalaDeControle() {
   const [diarioAberto, setDiarioAberto] = useState(false)
   const [rascunho, setRascunho] = useState<PlanoEntradas | null>(null)
 
-  // ── carregar meses disponíveis ──
   const carregarMeses = useCallback(async () => {
     const { data } = await supabase
       .from('plano_comercial')
@@ -208,7 +205,6 @@ export default function SalaDeControle() {
     setMeses(lista)
   }, [])
 
-  // ── carregar o plano do mês ──
   const carregar = useCallback(async () => {
     setCarregando(true)
     try {
@@ -251,23 +247,11 @@ export default function SalaDeControle() {
     carregar()
   }, [carregar])
 
-  // ── entradas do plano em memória ──
   const entradas: PlanoEntradas = useMemo(() => {
     if (rascunho) return rascunho
-    if (!plano) {
-      return {
-        investimento: 0,
-        cpl: 0,
-        ticket: 0,
-        margemBrutaPct: 60,
-        taxaAgendamento: 50,
-        taxaComparecimento: 40,
-        taxaFechamento: 20,
-        capacidadeAvaliacoes: 110,
-        diasUteis: 22,
-      }
-    }
+    if (!plano) return PADRAO
     return {
+      faturamentoDesejado: Number(plano.faturamento_desejado ?? plano.meta_faturamento ?? 0),
       investimento: Number(plano.investimento_previsto),
       cpl: Number(plano.cpl_previsto),
       ticket: Number(plano.ticket_previsto),
@@ -280,47 +264,54 @@ export default function SalaDeControle() {
     }
   }, [plano, rascunho])
 
-  const planoDeMetas: Cascata | null = useMemo(() => {
-    if (!plano) return null
-    return {
-      investimento: Number(plano.investimento_previsto),
-      leads: Number(plano.meta_leads),
-      agendamentos: Number(plano.meta_agendamentos),
-      comparecimentos: Number(plano.meta_comparecimentos),
-      fechamentos: Number(plano.meta_fechamentos),
-      faturamento: Number(plano.meta_faturamento),
-    }
-  }, [plano])
+  const cf = useMemo(() => confrontar(entradas), [entradas])
+  const disp = useMemo(() => cascataDisponivel(entradas), [entradas])
+  const ind = useMemo(() => indicadores(disp, entradas), [disp, entradas])
+  const diag = useMemo(() => diagnosticar(entradas), [entradas])
 
-  const cascata = useMemo(
-    () => (planoDeMetas ? planoDeMetas : cascataAdiante(entradas)),
-    [planoDeMetas, entradas],
+  const realizado: Cascata = useMemo(
+    () =>
+      diarios.reduce<Cascata>(
+        (acc, d) => ({
+          investimento: acc.investimento + Number(d.investimento),
+          leads: acc.leads + Number(d.leads),
+          agendamentos: acc.agendamentos + Number(d.agendamentos),
+          comparecimentos: acc.comparecimentos + Number(d.comparecimentos),
+          fechamentos: acc.fechamentos + Number(d.fechamentos),
+          faturamento: acc.faturamento + Number(d.faturamento),
+        }),
+        {
+          investimento: 0,
+          leads: 0,
+          agendamentos: 0,
+          comparecimentos: 0,
+          fechamentos: 0,
+          faturamento: 0,
+        },
+      ),
+    [diarios],
   )
 
-  const ind = useMemo(() => indicadores(cascata, entradas), [cascata, entradas])
-  const diag = useMemo(() => diagnosticar(cascata, entradas, ind), [cascata, entradas, ind])
-
-  // ── realizado ──
-  const realizado: Cascata = useMemo(() => {
-    return diarios.reduce<Cascata>(
-      (acc, d) => ({
-        investimento: acc.investimento + Number(d.investimento),
-        leads: acc.leads + Number(d.leads),
-        agendamentos: acc.agendamentos + Number(d.agendamentos),
-        comparecimentos: acc.comparecimentos + Number(d.comparecimentos),
-        fechamentos: acc.fechamentos + Number(d.fechamentos),
-        faturamento: acc.faturamento + Number(d.faturamento),
-      }),
-      {
-        investimento: 0,
-        leads: 0,
-        agendamentos: 0,
-        comparecimentos: 0,
-        fechamentos: 0,
-        faturamento: 0,
-      },
-    )
-  }, [diarios])
+  // O "plano" que vira régua de ritmo é a NECESSIDADE da meta: é ela que
+  // responde se o mês fecha no faturamento desejado.
+  const metaCascata: Cascata = useMemo(
+    () => ({
+      investimento: entradas.investimento,
+      leads: cf.leadsNecessarios,
+      agendamentos: cf.leadsNecessarios * (entradas.taxaAgendamento / 100),
+      comparecimentos:
+        cf.leadsNecessarios *
+        (entradas.taxaAgendamento / 100) *
+        (entradas.taxaComparecimento / 100),
+      fechamentos:
+        cf.leadsNecessarios *
+        (entradas.taxaAgendamento / 100) *
+        (entradas.taxaComparecimento / 100) *
+        (entradas.taxaFechamento / 100),
+      faturamento: entradas.faturamentoDesejado,
+    }),
+    [cf.leadsNecessarios, entradas],
+  )
 
   const totalDias = diasNoMes(mes)
   const hoje = new Date()
@@ -330,37 +321,20 @@ export default function SalaDeControle() {
   const diaAtual = mesmoMes ? hoje.getDate() : totalDias
 
   const ritmo = useMemo(
-    () => calcularRitmo(cascata, realizado, totalDias, diaAtual, entradas.diasUteis),
-    [cascata, realizado, totalDias, diaAtual, entradas.diasUteis],
+    () => calcularRitmo(metaCascata, realizado, totalDias, diaAtual, entradas.diasUteis),
+    [metaCascata, realizado, totalDias, diaAtual, entradas.diasUteis],
   )
 
-  const sims = useMemo(
-    () => simular(entradas, cascata, ind, planoDeMetas ? 'meta' : 'investimento'),
-    [entradas, cascata, ind, planoDeMetas],
-  )
+  const sims = useMemo(() => simular(entradas), [entradas])
+  const sens = useMemo(() => sensibilidadeCpl(entradas), [entradas])
 
-  const sens = useMemo(
-    () =>
-      sensibilidadeCpl(
-        entradas,
-        cascata,
-        planoDeMetas ? 'meta' : 'investimento',
-        [10, 15, 20, 25, 30, 40],
-      ),
-    [entradas, cascata, planoDeMetas],
-  )
-
-  // ── salvar plano ──
-  const salvarPlano = async () => {
-    if (!rascunho && !plano) return
+  const salvarPlano = async (e: PlanoEntradas) => {
     setSalvando(true)
     try {
-      const e = rascunho ?? entradas
-      const c = cascataAdiante(e)
-
       const corpo = {
         mes,
         nome: `Plano ${rotuloMes(mes)}`,
+        faturamento_desejado: e.faturamentoDesejado,
         investimento_previsto: e.investimento,
         cpl_previsto: e.cpl,
         ticket_previsto: e.ticket,
@@ -370,11 +344,18 @@ export default function SalaDeControle() {
         taxa_fechamento: e.taxaFechamento,
         capacidade_avaliacoes: e.capacidadeAvaliacoes,
         dias_uteis: e.diasUteis,
-        meta_leads: Math.round(c.leads),
-        meta_agendamentos: Math.round(c.agendamentos),
-        meta_comparecimentos: Math.round(c.comparecimentos),
-        meta_fechamentos: Math.round(c.fechamentos),
-        meta_faturamento: Math.round(c.faturamento),
+        meta_leads: Math.round(leadsNecessarios(e)),
+        meta_agendamentos: Math.round(leadsNecessarios(e) * (e.taxaAgendamento / 100)),
+        meta_comparecimentos: Math.round(
+          leadsNecessarios(e) * (e.taxaAgendamento / 100) * (e.taxaComparecimento / 100),
+        ),
+        meta_fechamentos: Math.round(
+          leadsNecessarios(e) *
+            (e.taxaAgendamento / 100) *
+            (e.taxaComparecimento / 100) *
+            (e.taxaFechamento / 100),
+        ),
+        meta_faturamento: e.faturamentoDesejado,
         status: 'ativo',
       }
 
@@ -406,6 +387,7 @@ export default function SalaDeControle() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-48 w-full" />
         <div className="grid gap-4 lg:grid-cols-3">
           <Skeleton className="h-40" />
           <Skeleton className="h-40" />
@@ -416,7 +398,6 @@ export default function SalaDeControle() {
     )
   }
 
-  // Sem plano ainda: primeira configuração
   if (!plano) {
     return (
       <TooltipProvider delayDuration={150}>
@@ -424,7 +405,7 @@ export default function SalaDeControle() {
           <PageHeader
             eyebrow="COMERCIAL"
             title="Sala de Controle Comercial"
-            description="O plano do mês, o ritmo diário e onde mexer para chegar no resultado."
+            description="Quanto você quer faturar, quantos leads isso exige e se a verba de mídia paga essa conta."
             icon={Gauge}
           />
           <div className="app-card rounded-xl border border-border bg-card p-8 text-center">
@@ -435,8 +416,8 @@ export default function SalaDeControle() {
               Nenhum plano para {rotuloMes(mes)}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Comece definindo quanto será investido em tráfego pago e como a clínica converte hoje.
-              O sistema monta a cascata inteira e passa a acompanhar o realizado todo dia.
+              Comece pelo número que importa: quanto você quer faturar. O sistema calcula quantos
+              leads são necessários e compara com o que a sua verba de mídia consegue comprar.
             </p>
             <Button className="mt-5" onClick={() => setEditorAberto(true)}>
               <Sparkles className="mr-2 size-4" />
@@ -447,10 +428,7 @@ export default function SalaDeControle() {
             aberto={editorAberto}
             aoFechar={() => setEditorAberto(false)}
             entradas={entradas}
-            aoSalvar={(e) => {
-              setRascunho(e)
-              setTimeout(salvarPlano, 0)
-            }}
+            aoSalvar={salvarPlano}
             salvando={salvando}
             mes={mes}
           />
@@ -459,17 +437,17 @@ export default function SalaDeControle() {
     )
   }
 
-  const pendencias = diag.alertas.filter((a) => a.nivel !== 'ok')
+  const pendencias = diag.alertas
 
   return (
     <TooltipProvider delayDuration={150}>
       <div className="space-y-5 pb-10">
-        {/* ───────── cabeçalho ───────── */}
+        {/* cabeçalho */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <PageHeader
             eyebrow="COMERCIAL · TRÁFEGO PAGO"
             title="Sala de Controle Comercial"
-            description="Do quanto investimos ao quanto faturamos — e onde mexer hoje para chegar na meta."
+            description="Quanto você quer faturar, quantos leads isso exige e se a verba paga essa conta."
             icon={Gauge}
           />
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -496,55 +474,18 @@ export default function SalaDeControle() {
           </div>
         </div>
 
-        {/* ───────── faixa de ritmo ───────── */}
-        <RitmoBanner ritmo={ritmo} totalDias={totalDias} diaAtual={diaAtual} />
+        {/* ═══════════ DESTAQUE: META x LEADS ═══════════ */}
+        <DestaqueMeta cf={cf} entradas={entradas} diag={diag} realizado={realizado} />
 
-        {/* ───────── KPIs principais ───────── */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Kpi
-            titulo="Faturamento"
-            valorAtual={realizado.faturamento}
-            valorMeta={cascata.faturamento}
-            formato="brl"
-            icone={Banknote}
-            ajuda="Soma do que foi fechado (contrato assinado) no mês. Compare com a meta para saber se o mês fecha."
-          />
-          <Kpi
-            titulo="Investimento em mídia"
-            valorAtual={realizado.investimento}
-            valorMeta={cascata.investimento}
-            formato="brl"
-            icone={Megaphone}
-            ajuda="Quanto foi gasto em tráfego pago. Gastar menos que o plano pode significar meta frouxa; gastar mais sem retorno é o alerta vermelho."
-          />
-          <Kpi
-            titulo="Leads"
-            valorAtual={realizado.leads}
-            valorMeta={cascata.leads}
-            formato="num"
-            icone={Users}
-            ajuda="Contatos que chegaram pelo tráfego pago. É a primeira porta da cascata: se não entra lead, nada depois acontece."
-          />
-          <Kpi
-            titulo="Fechamentos"
-            valorAtual={realizado.fechamentos}
-            valorMeta={cascata.fechamentos}
-            formato="num"
-            icone={Handshake}
-            ajuda="Tratamentos efetivamente fechados. É o que vira faturamento — o resto da cascata só existe para produzir este número."
-          />
-        </div>
-
-        {/* ───────── cascata visual ───────── */}
-        <CascataVisual
-          cascata={cascata}
-          realizado={realizado}
-          entradas={entradas}
-          ind={ind}
+        {/* faixa de ritmo */}
+        <RitmoBanner
           ritmo={ritmo}
+          totalDias={totalDias}
+          diaAtual={diaAtual}
+          meta={cf.faturamentoDesejado}
         />
 
-        {/* ───────── diagnóstico ───────── */}
+        {/* diagnóstico */}
         <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
           <div className="app-card rounded-xl border border-border bg-card p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -580,10 +521,10 @@ export default function SalaDeControle() {
             {pendencias.length === 0 ? (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-5 text-center">
                 <p className="text-[13.5px] font-semibold text-emerald-800">
-                  Plano saudável: cabe na agenda, o CAC está sob controle e o mês fecha no positivo.
+                  A conta fecha: a verba compra os leads que a meta exige.
                 </p>
                 <p className="mt-1 text-[12.5px] text-emerald-700">
-                  Foque em manter o ritmo e monitorar o comparecimento.
+                  Foque em manter o ritmo e vigiar o comparecimento.
                 </p>
               </div>
             ) : (
@@ -596,36 +537,25 @@ export default function SalaDeControle() {
           </div>
 
           <div className="space-y-4">
+            <AgendaCard entrar={entradas} cf={cf} />
             <IndicadoresCard ind={ind} entradas={entradas} />
-            <CapacidadeCard diag={diag} entradas={entradas} cascata={cascata} ind={ind} />
           </div>
         </div>
 
-        {/* ───────── simulador ───────── */}
-        <CenarioLab
-          entradas={entradas}
-          cascata={cascata}
-          ind={ind}
-          simulacoes={sims}
-          sensibilidade={sens}
-          modo={planoDeMetas ? 'meta' : 'investimento'}
-        />
+        {/* cascata */}
+        <CascataVisual meta={metaCascata} realizado={realizado} entradas={entradas} ind={ind} />
 
-        {/* ───────── histórico diário ───────── */}
-        <HistoricoDiario diarios={diarios} plano={cascata} totalDias={totalDias} mes={mes} />
+        {/* simulador */}
+        <CenarioLab entradas={entradas} simulacoes={sims} sensibilidade={sens} cf={cf} />
 
-        {/* ───────── diálogos ───────── */}
+        {/* histórico */}
+        <HistoricoDiario diarios={diarios} plano={metaCascata} totalDias={totalDias} mes={mes} />
+
         <EditorPlano
           aberto={editorAberto}
-          aoFechar={() => {
-            setEditorAberto(false)
-            setRascunho(null)
-          }}
+          aoFechar={() => setEditorAberto(false)}
           entradas={entradas}
-          aoSalvar={(e) => {
-            setRascunho(e)
-            setTimeout(salvarPlano, 0)
-          }}
+          aoSalvar={salvarPlano}
           salvando={salvando}
           mes={mes}
         />
@@ -647,17 +577,336 @@ export default function SalaDeControle() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Componentes internos
+// DESTAQUE DO TOPO — faturamento desejado e leads necessários
+// ─────────────────────────────────────────────────────────────────────────
+
+function DestaqueMeta({
+  cf,
+  entradas,
+  diag,
+  realizado,
+}: {
+  cf: ReturnType<typeof confrontar>
+  entradas: PlanoEntradas
+  diag: ReturnType<typeof diagnosticar>
+  realizado: Cascata
+}) {
+  const cores = {
+    fecha: {
+      painel: 'bg-emerald-600',
+      chip: 'bg-white/15 text-white',
+      texto: 'text-white',
+      suave: 'text-emerald-50',
+    },
+    apertado: {
+      painel: 'bg-amber-600',
+      chip: 'bg-white/15 text-white',
+      texto: 'text-white',
+      suave: 'text-amber-50',
+    },
+    nao_fecha: {
+      painel: 'bg-destructive',
+      chip: 'bg-white/15 text-white',
+      texto: 'text-white',
+      suave: 'text-red-50',
+    },
+    incompleto: {
+      painel: 'bg-slate-600',
+      chip: 'bg-white/15 text-white',
+      texto: 'text-white',
+      suave: 'text-slate-100',
+    },
+  }[cf.situacao]
+
+  const rotuloSituacao = {
+    fecha: 'A conta fecha',
+    apertado: 'Aperta, mas fecha',
+    nao_fecha: 'A conta não fecha',
+    incompleto: 'Faltam dados',
+  }[cf.situacao]
+
+  const pctRealizado =
+    cf.faturamentoDesejado > 0 ? (realizado.faturamento / cf.faturamentoDesejado) * 100 : 0
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
+      <div className="grid lg:grid-cols-[1.05fr_1fr]">
+        {/* ── FATURAMENTO DESEJADO — o número maior da tela ── */}
+        <div className={cn('relative px-6 py-6 sm:px-7 sm:py-7', cores.painel, cores.texto)}>
+          <div className="flex items-center gap-2">
+            <Target className="size-4 opacity-80" />
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-90">
+              Faturamento desejado
+            </span>
+            <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', cores.chip)}>
+              meta do mês
+            </span>
+          </div>
+
+          <p className="mt-2 text-[40px] font-extrabold leading-none tracking-tight sm:text-[52px]">
+            {brl(cf.faturamentoDesejado)}
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">
+                Já faturado
+              </p>
+              <p className="text-[15px] font-bold tabular-nums">
+                {brl(realizado.faturamento)}
+                <span className="ml-1.5 text-[11px] font-semibold opacity-80">
+                  ({pct(pctRealizado)})
+                </span>
+              </p>
+            </div>
+            <div className="h-8 w-px bg-white/25" />
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">
+                Ticket médio
+              </p>
+              <p className="text-[15px] font-bold tabular-nums">{brl(entradas.ticket)}</p>
+            </div>
+            <div className="h-8 w-px bg-white/25" />
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">
+                Tratamentos
+              </p>
+              <p className="text-[15px] font-bold tabular-nums">
+                {num(
+                  cf.leadsNecessarios > 0 ? cf.faturamentoDesejado / entradas.ticket || 0 : 0,
+                  0,
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-white transition-all"
+                style={{ width: `${Math.min(100, pctRealizado)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* ── LEADS NECESSÁRIOS — calculado, não preenchido ── */}
+        <div className="px-6 py-6 sm:px-7 sm:py-7">
+          <div className="flex items-center gap-2">
+            <Users className="size-4 text-primary" />
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Leads necessários
+            </span>
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+              calculado
+            </span>
+          </div>
+
+          <p className="mt-2 text-[40px] font-extrabold leading-none tracking-tight text-foreground sm:text-[52px]">
+            {num(cf.leadsNecessarios)}
+          </p>
+          <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+            para faturar {brl(cf.faturamentoDesejado)} com {brl(entradas.ticket)} de ticket e{' '}
+            {pct(
+              (entradas.taxaAgendamento / 100) *
+                (entradas.taxaComparecimento / 100) *
+                (entradas.taxaFechamento / 100) *
+                100,
+              2,
+            )}{' '}
+            de conversão total
+          </p>
+
+          <Separator className="my-4" />
+
+          {/* o confronto: verba compra ou não */}
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
+                A verba compra
+                <Ajuda texto="Leads possíveis = investimento mensal dividido pelo custo de cada lead. Este número não é preenchido: é o que o seu dinheiro de mídia consegue pagar." />
+              </span>
+              <span className="text-[14px] font-bold tabular-nums text-foreground">
+                {num(cf.leadsPossiveis)} leads
+              </span>
+            </div>
+
+            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  'absolute inset-y-0 left-0 rounded-full transition-all',
+                  cf.situacao === 'fecha'
+                    ? 'bg-emerald-500'
+                    : cf.situacao === 'apertado'
+                      ? 'bg-amber-500'
+                      : 'bg-destructive',
+                )}
+                style={{ width: `${Math.min(100, cf.percentualCobertura)}%` }}
+              />
+              <div className="absolute inset-y-0 left-[99%] w-[2px] bg-foreground/25" />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span
+                className={cn(
+                  'text-[12px] font-semibold',
+                  cf.situacao === 'fecha'
+                    ? 'text-emerald-600'
+                    : cf.situacao === 'apertado'
+                      ? 'text-amber-600'
+                      : 'text-destructive',
+                )}
+              >
+                {cf.situacao === 'fecha'
+                  ? `Sobra folga de ${num(Math.abs(cf.faltaLeads))} leads`
+                  : cf.faltaLeads > 0
+                    ? `Faltam ${num(cf.faltaLeads)} leads`
+                    : 'Cobre exatamente'}
+              </span>
+              <span className="text-[11.5px] font-bold tabular-nums text-muted-foreground">
+                {pct(cf.percentualCobertura)} de cobertura
+              </span>
+            </div>
+          </div>
+
+          <div
+            className={cn(
+              'mt-4 flex items-start gap-2 rounded-lg border px-3 py-2.5',
+              cf.situacao === 'fecha'
+                ? 'border-emerald-200 bg-emerald-50'
+                : cf.situacao === 'apertado'
+                  ? 'border-amber-200 bg-amber-50'
+                  : cf.situacao === 'incompleto'
+                    ? 'border-border bg-muted/50'
+                    : 'border-destructive/25 bg-destructive/5',
+            )}
+          >
+            {cf.situacao === 'fecha' ? (
+              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertTriangle
+                className={cn(
+                  'mt-0.5 size-3.5 shrink-0',
+                  cf.situacao === 'apertado' ? 'text-amber-600' : 'text-destructive',
+                )}
+              />
+            )}
+            <div>
+              <p
+                className={cn(
+                  'text-[12px] font-bold',
+                  cf.situacao === 'fecha'
+                    ? 'text-emerald-800'
+                    : cf.situacao === 'apertado'
+                      ? 'text-amber-800'
+                      : cf.situacao === 'incompleto'
+                        ? 'text-foreground'
+                        : 'text-destructive',
+                )}
+              >
+                {rotuloSituacao}
+              </p>
+              <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
+                {cf.situacaoTexto}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* rodapé de números de apoio */}
+      <div className="grid grid-cols-2 divide-x divide-border border-t border-border sm:grid-cols-4">
+        <Apoio
+          rotulo="Investimento"
+          valor={brl(entradas.investimento)}
+          detalhe={`${brl(entradas.cpl)} por lead`}
+        />
+        <Apoio
+          rotulo="Investimento necessário"
+          valor={brl(cf.investimentoNecessario)}
+          detalhe={
+            cf.faltaInvestimento > 0
+              ? `faltam ${brl(cf.faltaInvestimento)}`
+              : cf.faltaInvestimento < 0
+                ? `sobra ${brl(Math.abs(cf.faltaInvestimento))}`
+                : 'coberto'
+          }
+          destaque={cf.faltaInvestimento > 0 ? 'negativo' : 'positivo'}
+        />
+        <Apoio
+          rotulo="Faturamento alcançável"
+          valor={brl(cf.faturamentoAlcancavel)}
+          detalhe={
+            cf.gapFaturamento > 0 ? `${brl(cf.gapFaturamento)} abaixo da meta` : 'meta coberta'
+          }
+          destaque={cf.gapFaturamento > 0 ? 'negativo' : 'positivo'}
+        />
+        <Apoio
+          rotulo="Avaliações necessárias"
+          valor={num(
+            cf.leadsNecessarios *
+              (entradas.taxaAgendamento / 100) *
+              (entradas.taxaComparecimento / 100),
+          )}
+          detalhe={
+            entradas.capacidadeAvaliacoes > 0
+              ? `capacidade ${num(entradas.capacidadeAvaliacoes)} · ${pct(diag.ocupacaoCapacidade)}`
+              : 'capacidade não informada'
+          }
+          destaque={diag.ocupacaoCapacidade > 100 ? 'negativo' : undefined}
+        />
+      </div>
+    </div>
+  )
+}
+
+function Apoio({
+  rotulo,
+  valor,
+  detalhe,
+  destaque,
+}: {
+  rotulo: string
+  valor: string
+  detalhe: string
+  destaque?: 'negativo' | 'positivo'
+}) {
+  return (
+    <div className="px-4 py-3">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+        {rotulo}
+      </p>
+      <p className="mt-0.5 text-[14px] font-bold tabular-nums text-foreground">{valor}</p>
+      <p
+        className={cn(
+          'mt-0.5 text-[10.5px]',
+          destaque === 'negativo'
+            ? 'font-semibold text-destructive'
+            : destaque === 'positivo'
+              ? 'font-semibold text-emerald-600'
+              : 'text-muted-foreground',
+        )}
+      >
+        {detalhe}
+      </p>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Demais blocos
 // ─────────────────────────────────────────────────────────────────────────
 
 function RitmoBanner({
   ritmo,
   totalDias,
   diaAtual,
+  meta,
 }: {
   ritmo: ReturnType<typeof calcularRitmo>
   totalDias: number
   diaAtual: number
+  meta: number
 }) {
   const cores = {
     adiantado: {
@@ -693,6 +942,8 @@ function RitmoBanner({
         ? TrendingUp
         : Activity
 
+  const faltaProjecao = meta - ritmo.projecaoMes.faturamento
+
   return (
     <div className={cn('rounded-xl border p-4 sm:p-5', cores.bg, cores.borda)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -705,7 +956,7 @@ function RitmoBanner({
               <p className="text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
                 Ritmo do mês
               </p>
-              <Ajuda texto="Compara o que já foi realizado com o que era esperado até hoje. Se o realizado está muito abaixo do esperado com o mês já avançado, corrigir depois fica caro — por isso o acompanhamento é diário." />
+              <Ajuda texto="Compara o que já foi realizado com o que era esperado até hoje para bater a meta de faturamento. Se o realizado está muito abaixo do esperado com o mês já avançado, corrigir depois fica caro." />
             </div>
             <p className={cn('mt-1 text-[15px] font-bold leading-snug', cores.texto)}>
               {ritmo.statusTexto}
@@ -716,16 +967,25 @@ function RitmoBanner({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-5">
-          <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Projeção do mês
-            </p>
-            <p className="text-[17px] font-bold leading-tight text-foreground">
-              {brl(ritmo.projecaoMes.faturamento)}
-            </p>
-            <p className="text-[11px] text-muted-foreground">no ritmo atual</p>
-          </div>
+        <div className="shrink-0 text-right">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Projeção do mês
+          </p>
+          <p className="text-[19px] font-bold leading-tight text-foreground">
+            {brl(ritmo.projecaoMes.faturamento)}
+          </p>
+          <p
+            className={cn(
+              'text-[11px]',
+              faltaProjecao > 0
+                ? 'font-semibold text-destructive'
+                : 'font-semibold text-emerald-600',
+            )}
+          >
+            {faltaProjecao > 0
+              ? `${brl(faltaProjecao)} abaixo da meta`
+              : `${brl(Math.abs(faltaProjecao))} acima da meta`}
+          </p>
         </div>
       </div>
 
@@ -751,10 +1011,7 @@ function RitmoBanner({
                 )}
                 style={{ width: `${Math.min(100, v)}%` }}
               />
-              <div
-                className="absolute inset-y-0 left-[90%] w-px bg-foreground/20"
-                title="Linha do esperado"
-              />
+              <div className="absolute inset-y-0 left-[90%] w-px bg-foreground/20" />
             </div>
             <span
               className={cn(
@@ -774,61 +1031,176 @@ function RitmoBanner({
   )
 }
 
-function Kpi({
-  titulo,
-  valorAtual,
-  valorMeta,
-  formato,
-  icone: Icone,
-  ajuda,
-}: {
-  titulo: string
-  valorAtual: number
-  valorMeta: number
-  formato: 'brl' | 'num'
-  icone: React.ElementType
-  ajuda: string
-}) {
-  const f = (v: number) => (formato === 'brl' ? brl(v) : num(v))
-  const p = valorMeta > 0 ? (valorAtual / valorMeta) * 100 : 0
-  const status = conferir(valorAtual, valorMeta)
+function AlertaCard({ alerta }: { alerta: Alerta }) {
+  const c = corDoNivel(alerta.nivel)
+  return (
+    <div className={cn('rounded-lg border-l-[3px] px-3.5 py-3', c.borda, c.bg)}>
+      <div className="flex items-start gap-2">
+        <AlertTriangle className={cn('mt-0.5 size-3.5 shrink-0', c.icone)} />
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-bold text-foreground">{alerta.titulo}</p>
+          <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{alerta.texto}</p>
+          <div className="mt-1.5 flex items-start gap-1.5">
+            <ArrowRight className="mt-[3px] size-3 shrink-0 text-foreground/50" />
+            <p className="text-[12px] font-medium leading-relaxed text-foreground">{alerta.acao}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Necessidade de agenda — antes chamado de "capacidade", que era o nome errado. */
+function AgendaCard({ entrar, cf }: { entrar: PlanoEntradas; cf: ReturnType<typeof confrontar> }) {
+  const avaliacoesNecessarias =
+    cf.leadsNecessarios * (entrar.taxaAgendamento / 100) * (entrar.taxaComparecimento / 100)
+  const cap = entrar.capacidadeAvaliacoes
+  const ocupacao = cap > 0 ? (avaliacoesNecessarias / cap) * 100 : 0
+  const excede = ocupacao > 100
 
   return (
-    <div className="app-card rounded-xl border border-border bg-card p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {titulo}
-          </span>
-          <Ajuda texto={ajuda} />
-        </div>
-        <Icone className="size-[15px] shrink-0 text-muted-foreground/50" />
+    <div className="app-card rounded-xl border border-border bg-card p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <CalendarCheck className="size-[17px] text-foreground/60" />
+        <h3 className="text-[14px] font-bold text-foreground">Necessidade de agenda</h3>
+        <Ajuda texto="Quantas avaliações a meta exige e quanto isso ocupa da agenda real da clínica. Não é a capacidade que manda no plano — é a necessidade. A capacidade só diz se ela cabe." />
       </div>
-      <p
-        className={cn('mt-2 text-[22px] font-bold leading-none tabular-nums', corDoStatus(status))}
+
+      <div className="mb-1 flex items-baseline justify-between">
+        <span
+          className={cn(
+            'text-[19px] font-bold tabular-nums',
+            excede ? 'text-destructive' : ocupacao > 85 ? 'text-amber-600' : 'text-emerald-600',
+          )}
+        >
+          {num(avaliacoesNecessarias)}
+        </span>
+        <span className="text-[11.5px] text-muted-foreground">
+          avaliações · {pct(ocupacao)} da capacidade
+        </span>
+      </div>
+      <Progress
+        value={Math.min(100, ocupacao)}
+        className={cn(
+          'h-1.5',
+          excede
+            ? '[&>div]:bg-destructive'
+            : ocupacao > 85
+              ? '[&>div]:bg-amber-500'
+              : '[&>div]:bg-emerald-500',
+        )}
+      />
+
+      <div className="mt-3.5 space-y-2">
+        <Linha rotulo="Avaliações necessárias" valor={num(avaliacoesNecessarias)} />
+        <Linha
+          rotulo="Capacidade da clínica"
+          valor={cap > 0 ? `${num(cap)} avaliações/mês` : 'não informada'}
+        />
+        <Linha
+          rotulo="Falta de agenda"
+          valor={
+            excede
+              ? `${num(avaliacoesNecessarias - cap)} vagas`
+              : `${num(cap - avaliacoesNecessarias)} vagas livres`
+          }
+          negativo={excede}
+        />
+        <Linha
+          rotulo="Agendamentos necessários"
+          valor={num(cf.leadsNecessarios * (entrar.taxaAgendamento / 100))}
+        />
+      </div>
+    </div>
+  )
+}
+
+function Linha({ rotulo, valor, negativo }: { rotulo: string; valor: string; negativo?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-[12px] text-muted-foreground">{rotulo}</span>
+      <span
+        className={cn(
+          'text-[12.5px] font-bold tabular-nums',
+          negativo ? 'text-destructive' : 'text-foreground',
+        )}
       >
-        {f(valorAtual)}
-      </p>
-      <p className="mt-1 text-[11.5px] text-muted-foreground">
-        de {f(valorMeta)} · <span className="font-semibold">{pct(p)}</span>
-      </p>
-      <Progress value={Math.min(100, p)} className="mt-2.5 h-1" />
+        {valor}
+      </span>
+    </div>
+  )
+}
+
+function IndicadoresCard({
+  ind,
+  entradas,
+}: {
+  ind: ReturnType<typeof indicadores>
+  entradas: PlanoEntradas
+}) {
+  const itens = [
+    {
+      rotulo: 'CAC (custo por cliente)',
+      valor: brl(ind.cac),
+      ajuda:
+        'Investimento dividido pelos tratamentos que a verba consegue fechar. Não confundir com o custo por lead.',
+    },
+    {
+      rotulo: 'Lucro depois da mídia',
+      valor: brl(ind.lucroDepoisMidia),
+      ajuda: `Margem bruta de ${brl(ind.margemBruta)} menos o investimento. É o número que diz se o mês realmente valeu.`,
+    },
+    {
+      rotulo: 'ROAS',
+      valor: `${num(ind.roas, 1)}×`,
+      ajuda: 'Retorno sobre a mídia: quantos reais de faturamento cada real investido devolve.',
+    },
+    {
+      rotulo: 'Mídia / faturamento',
+      valor: pct(ind.midiaSobreFaturamento, 1),
+      ajuda:
+        'Percentual do faturamento consumido pela mídia. Quanto menor, mais sobra para a operação.',
+    },
+    {
+      rotulo: 'Leads por dia útil',
+      valor: num(ind.leadsPorDia, 1),
+      ajuda: `Leads possíveis divididos por ${entradas.diasUteis} dias úteis. Ajuda a ver se a equipe de atendimento aguenta esse volume.`,
+    },
+  ]
+
+  return (
+    <div className="app-card rounded-xl border border-border bg-card p-5">
+      <div className="mb-3.5 flex items-center gap-2">
+        <CircleDollarSign className="size-[17px] text-foreground/60" />
+        <h3 className="text-[14px] font-bold text-foreground">Saúde financeira do plano</h3>
+      </div>
+      <div className="space-y-2.5">
+        {itens.map((i) => (
+          <div key={i.rotulo} className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[12px] text-muted-foreground">{i.rotulo}</span>
+              <Ajuda texto={i.ajuda} />
+            </div>
+            <span className="shrink-0 text-[13px] font-bold tabular-nums text-foreground">
+              {i.valor}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
 
 function CascataVisual({
-  cascata,
+  meta,
   realizado,
   entradas,
   ind,
-  ritmo,
 }: {
-  cascata: Cascata
+  meta: Cascata
   realizado: Cascata
   entradas: PlanoEntradas
   ind: ReturnType<typeof indicadores>
-  ritmo: ReturnType<typeof calcularRitmo>
 }) {
   const etapas = [
     {
@@ -836,72 +1208,72 @@ function CascataVisual({
       rotulo: 'Investimento',
       sub: 'verba de mídia',
       icone: Megaphone,
-      valor: cascata.investimento,
+      meta: entradas.investimento,
       feito: realizado.investimento,
       formato: 'brl' as const,
       mult: `÷ ${brl(entradas.cpl)} de CPL`,
       ajuda:
-        'Quanto entra de dinheiro em tráfego pago. É a única variável que você controla diretamente — todas as outras são consequência do que acontece na operação.',
+        'Verba disponível para tráfego pago. Dividida pelo custo do lead, define quantos leads a operação recebe.',
     },
     {
       chave: 'leads' as const,
-      rotulo: 'Leads',
-      sub: 'contatos que chegaram',
+      rotulo: 'Leads necessários',
+      sub: 'o que a meta exige',
       icone: Users,
-      valor: cascata.leads,
+      meta: meta.leads,
       feito: realizado.leads,
       formato: 'num' as const,
       mult: null,
       ajuda:
-        'Contatos vindos do anúncio. Se este número está abaixo do plano, o problema é de mídia: criativo, público ou verba. Se está acima mas o resto não cresce, o problema está na frente da cascata.',
+        'Calculado a partir do faturamento desejado. Não é preenchido à mão: é a consequência das taxas de conversão e do ticket.',
     },
     {
       chave: 'agendamentos' as const,
       rotulo: 'Agendamentos',
       sub: 'avaliações marcadas',
       icone: CalendarDays,
-      valor: cascata.agendamentos,
+      meta: meta.agendamentos,
       feito: realizado.agendamentos,
       formato: 'num' as const,
-      mult: `× ${pct(entradas.taxaAgendamento)} agend.`,
+      mult: `× ${pct(entradas.taxaAgendamento)}`,
       ajuda:
-        'Quantos leads marcaram avaliação. Depende da velocidade da primeira resposta: lead respondido em minutos agenda muito mais que lead respondido no dia seguinte.',
+        'Depende da velocidade da primeira resposta: lead respondido em minutos agenda muito mais que lead respondido no dia seguinte.',
     },
     {
       chave: 'comparecimentos' as const,
       rotulo: 'Comparecimentos',
       sub: 'pacientes que vieram',
       icone: CalendarCheck,
-      valor: cascata.comparecimentos,
+      meta: meta.comparecimentos,
       feito: realizado.comparecimentos,
       formato: 'num' as const,
-      mult: `× ${pct(entradas.taxaComparecimento)} comp.`,
+      mult: `× ${pct(entradas.taxaComparecimento)}`,
       ajuda:
-        'Quantos efetivamente apareceram. É a alavanca mais barata de melhorar: confirmação no dia anterior e lembrete 2h antes sobem esse número sem gastar um real a mais em mídia.',
+        'A alavanca mais barata: confirmação no dia anterior e lembrete 2h antes sobem este número sem gastar um real a mais em mídia.',
     },
     {
       chave: 'fechamentos' as const,
       rotulo: 'Fechamentos',
       sub: 'tratamentos assinados',
       icone: Handshake,
-      valor: cascata.fechamentos,
+      meta: meta.fechamentos,
       feito: realizado.fechamentos,
       formato: 'num' as const,
-      mult: `× ${pct(entradas.taxaFechamento)} fech.`,
+      mult: `× ${pct(entradas.taxaFechamento)}`,
       ajuda:
-        'Tratamentos fechados. Depende da apresentação da proposta e da negociação. Subir 1 ponto aqui vale mais que dobrar a verba de mídia.',
+        'Subir 1 ponto aqui reduz os leads necessários mais rápido que qualquer aumento de verba. É onde o roteiro de proposta pesa.',
     },
     {
       chave: 'faturamento' as const,
-      rotulo: 'Faturamento',
-      sub: 'resultado do mês',
+      rotulo: 'Faturamento desejado',
+      sub: 'a meta do mês',
       icone: Banknote,
-      valor: cascata.faturamento,
+      meta: meta.faturamento,
       feito: realizado.faturamento,
       formato: 'brl' as const,
-      mult: `× ${brl(entradas.ticket)} ticket`,
+      mult: null,
       ajuda:
-        'O que a cascata produz. É a meta final — mas não se gerencia ele diretamente, e sim as etapas anteriores.',
+        'O número soberano do plano. Tudo acima existe para entregá-lo — e é o único que você define por vontade própria.',
     },
   ]
 
@@ -909,18 +1281,25 @@ function CascataVisual({
     <div className="app-card rounded-xl border border-border bg-card p-5">
       <div className="mb-4 flex items-center gap-2">
         <Zap className="size-[18px] text-primary" />
-        <h3 className="text-[15px] font-bold text-foreground">A cascata do mês</h3>
-        <Ajuda texto="A ordem em que o resultado acontece. Cada etapa tem um multiplicador (a taxa de conversão) e um custo. A barra mostra o realizado contra a meta de cada etapa — a primeira barra vermelha de cima para baixo indica onde está o problema." />
+        <h3 className="text-[15px] font-bold text-foreground">O caminho até a meta</h3>
+        <Ajuda texto="De baixo para cima: a meta define quantos fechamentos, comparecimentos, agendamentos e leads são necessários. A barra compara o realizado com o necessário em cada etapa — a primeira barra vermelha de cima para baixo mostra onde o mês está travando." />
       </div>
 
       <div className="space-y-0">
         {etapas.map((et, i) => {
-          const meta = et.valor
+          const metaV = et.meta
           const feito = et.feito
-          const p = meta > 0 ? (feito / meta) * 100 : 0
-          const st = conferir(feito, meta)
+          const p = metaV > 0 ? (feito / metaV) * 100 : 0
           const Icone = et.icone
           const ultima = i === etapas.length - 1
+          const corBarra =
+            p >= 95
+              ? '[&>div]:bg-emerald-500'
+              : p >= 80
+                ? '[&>div]:bg-amber-500'
+                : p > 0
+                  ? '[&>div]:bg-destructive'
+                  : ''
 
           return (
             <div key={et.chave}>
@@ -953,43 +1332,29 @@ function CascataVisual({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-4">
-                    <div className="w-[96px] sm:w-[132px]">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[13px] font-bold tabular-nums text-foreground">
-                          {et.formato === 'brl' ? brl(feito) : num(feito)}
-                        </span>
-                        <span className="text-[10.5px] tabular-nums text-muted-foreground">
-                          /{et.formato === 'brl' ? brl(meta) : num(meta)}
-                        </span>
-                      </div>
-                      <Progress
-                        value={Math.min(100, p)}
-                        className={cn(
-                          'mt-1 h-1',
-                          st === 'bom'
-                            ? '[&>div]:bg-emerald-500'
-                            : st === 'atencao'
-                              ? '[&>div]:bg-amber-500'
-                              : st === 'ruim'
-                                ? '[&>div]:bg-destructive'
-                                : '',
-                        )}
-                      />
+                  <div className="w-[104px] shrink-0 sm:w-[150px]">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[13px] font-bold tabular-nums text-foreground">
+                        {et.formato === 'brl' ? brl(feito) : num(feito)}
+                      </span>
+                      <span className="text-[10.5px] tabular-nums text-muted-foreground">
+                        /{et.formato === 'brl' ? brl(metaV) : num(metaV)}
+                      </span>
                     </div>
+                    <Progress value={Math.min(100, p)} className={cn('mt-1 h-1', corBarra)} />
                   </div>
                 </div>
               </div>
 
               {!ultima && (
                 <div className="flex h-7 items-center justify-center gap-2">
-                  <ArrowDownRight className="size-3 text-muted-foreground/40" />
+                  <TrendingDown className="size-3 text-muted-foreground/40" />
                   {et.mult && (
                     <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
                       {et.mult}
                     </span>
                   )}
-                  <ArrowDownRight className="size-3 text-muted-foreground/40" />
+                  <TrendingDown className="size-3 text-muted-foreground/40" />
                 </div>
               )}
             </div>
@@ -1013,12 +1378,12 @@ function CascataVisual({
         <MiniInd
           rotulo="ROAS"
           valor={`${num(ind.roas, 1)}×`}
-          ajuda="Retorno sobre o investimento em mídia: quantos reais de faturamento cada real investido trouxe."
+          ajuda="Retorno sobre o investimento em mídia."
         />
         <MiniInd
           rotulo="Mídia / faturamento"
           valor={pct(ind.midiaSobreFaturamento, 1)}
-          ajuda="Percentual do faturamento consumido pela mídia. Quanto menor, mais sobra para a operação."
+          ajuda="Percentual do faturamento consumido pela mídia."
         />
       </div>
     </div>
@@ -1039,160 +1404,8 @@ function MiniInd({ rotulo, valor, ajuda }: { rotulo: string; valor: string; ajud
   )
 }
 
-function AlertaCard({ alerta }: { alerta: Alerta }) {
-  const c = corDoNivel(alerta.nivel)
-  return (
-    <div className={cn('rounded-lg border-l-[3px] px-3.5 py-3', c.borda, c.bg)}>
-      <div className="flex items-start gap-2">
-        <AlertTriangle className={cn('mt-0.5 size-3.5 shrink-0', c.icone)} />
-        <div className="min-w-0">
-          <p className="text-[12.5px] font-bold text-foreground">{alerta.titulo}</p>
-          <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{alerta.texto}</p>
-          <div className="mt-1.5 flex items-start gap-1.5">
-            <ArrowRight className="mt-[3px] size-3 shrink-0 text-foreground/50" />
-            <p className="text-[12px] font-medium leading-relaxed text-foreground">{alerta.acao}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function IndicadoresCard({
-  ind,
-  entradas,
-}: {
-  ind: ReturnType<typeof indicadores>
-  entradas: PlanoEntradas
-}) {
-  const itens = [
-    {
-      rotulo: 'Conversão lead → fechamento',
-      valor: pct(ind.conversaoTotal, 2),
-      ajuda:
-        'A multiplicação das três taxas. Com 50% × 40% × 20%, de cada 100 leads saem 4 tratamentos fechados.',
-    },
-    {
-      rotulo: 'Margem bruta do mês',
-      valor: brl(ind.margemBruta),
-      ajuda: `Faturamento × ${num(entradas.margemBrutaPct)}% de margem. É o que sobra antes de descontar o custo de entregar o tratamento.`,
-    },
-    {
-      rotulo: 'Lucro depois da mídia',
-      valor: brl(ind.lucroDepoisMidia),
-      ajuda:
-        'Margem bruta menos o investimento em tráfego pago. É o número que diz se o mês realmente valeu a pena.',
-    },
-    {
-      rotulo: 'Leads por dia útil',
-      valor: num(ind.leadsPorDia, 1),
-      ajuda: `Leads divididos por ${entradas.diasUteis} dias úteis. Ajuda a perceber se o volume diário é compatível com a equipe que atende.`,
-    },
-    {
-      rotulo: 'Fechamentos por dia útil',
-      valor: num(ind.fechamentosPorDia, 2),
-      ajuda: 'Quantos tratamentos precisam ser assinados por dia útil para bater a meta.',
-    },
-  ]
-
-  return (
-    <div className="app-card rounded-xl border border-border bg-card p-5">
-      <div className="mb-3.5 flex items-center gap-2">
-        <Percent className="size-[17px] text-foreground/60" />
-        <h3 className="text-[14px] font-bold text-foreground">Indicadores do plano</h3>
-      </div>
-      <div className="space-y-2.5">
-        {itens.map((i) => (
-          <div key={i.rotulo} className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[12px] text-muted-foreground">{i.rotulo}</span>
-              <Ajuda texto={i.ajuda} />
-            </div>
-            <span className="shrink-0 text-[13px] font-bold tabular-nums text-foreground">
-              {i.valor}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function CapacidadeCard({
-  diag,
-  entradas,
-  cascata,
-  ind,
-}: {
-  diag: ReturnType<typeof diagnosticar>
-  entradas: PlanoEntradas
-  cascata: Cascata
-  ind: ReturnType<typeof indicadores>
-}) {
-  const ocup = diag.ocupacaoCapacidade
-  const st = ocup > 100 ? 'ruim' : ocup > 85 ? 'atencao' : 'bom'
-  const corBarra =
-    st === 'ruim'
-      ? '[&>div]:bg-destructive'
-      : st === 'atencao'
-        ? '[&>div]:bg-amber-500'
-        : '[&>div]:bg-emerald-500'
-
-  const ticketNecessario =
-    entradas.capacidadeAvaliacoes > 0 && entradas.taxaFechamento > 0
-      ? cascata.faturamento / (entradas.capacidadeAvaliacoes * (entradas.taxaFechamento / 100))
-      : 0
-
-  return (
-    <div className="app-card rounded-xl border border-border bg-card p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <Target className="size-[17px] text-foreground/60" />
-        <h3 className="text-[14px] font-bold text-foreground">Capacidade da agenda</h3>
-        <Ajuda texto="O teto físico da clínica: quantas avaliações ela consegue atender por mês. Nenhuma verba de mídia resolve um plano que exige mais avaliações do que a agenda suporta." />
-      </div>
-
-      <div className="mb-1 flex items-baseline justify-between">
-        <span className={cn('text-[19px] font-bold tabular-nums', corDoStatus(st))}>
-          {pct(ocup)}
-        </span>
-        <span className="text-[11.5px] text-muted-foreground">
-          {num(cascata.comparecimentos)} de {num(entradas.capacidadeAvaliacoes)} avaliações
-        </span>
-      </div>
-      <Progress value={Math.min(100, ocup)} className={cn('h-1.5', corBarra)} />
-
-      <div className="mt-3.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
-            Ticket p/ caber na agenda
-            <Ajuda texto="Se a agenda não comporta mais avaliações, o caminho é fechar tratamentos de maior valor. Este é o ticket médio que faria a meta caber na capacidade atual." />
-          </span>
-          <span className="text-[12.5px] font-bold tabular-nums text-foreground">
-            {brl(ticketNecessario)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
-            Ticket atual
-            <Ajuda texto="Ticket médio usado no plano. A diferença entre este valor e o de cima mostra quanto o ticket precisa subir para a meta caber." />
-          </span>
-          <span className="text-[12.5px] font-bold tabular-nums text-foreground">
-            {brl(entradas.ticket)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] text-muted-foreground">Conversão lead → fechamento</span>
-          <span className="text-[12.5px] font-bold tabular-nums text-foreground">
-            {pct(ind.conversaoTotal, 2)}
-          </span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ─────────────────────────────────────────────────────────────────────────
-// Editor do plano
+// Editor do plano — começa pelo faturamento
 // ─────────────────────────────────────────────────────────────────────────
 
 function EditorPlano({
@@ -1216,8 +1429,9 @@ function EditorPlano({
     if (aberto) setE(entradas)
   }, [aberto, entradas])
 
-  const previa = useMemo(() => cascataAdiante(e), [e])
-  const previaInd = useMemo(() => indicadores(previa, e), [previa, e])
+  const cf = useMemo(() => confrontar(e), [e])
+  const disp = useMemo(() => cascataDisponivel(e), [e])
+  const indPrevia = useMemo(() => indicadores(disp, e), [disp, e])
 
   const campo = (k: keyof PlanoEntradas, v: string) =>
     setE((p) => ({ ...p, [k]: Number(v.replace(',', '.')) || 0 }))
@@ -1257,16 +1471,42 @@ function EditorPlano({
 
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Plano de {rotuloMes(mes)}</DialogTitle>
           <DialogDescription>
-            Defina o investimento e como a clínica converte. A cascata e todos os indicadores são
-            recalculados na hora — nada é salvo até você confirmar.
+            Comece pelo faturamento desejado. O sistema calcula quantos leads isso exige e compara
+            com o que a sua verba de mídia consegue comprar.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 py-1">
+          {/* META — primeiro e em destaque */}
+          <div className="rounded-lg border-2 border-primary/30 bg-primary/[0.04] p-3.5">
+            <div className="flex items-center gap-1.5">
+              <Target className="size-3.5 text-primary" />
+              <p className="text-[11px] font-bold uppercase tracking-wide text-primary">
+                Quanto você quer faturar
+              </p>
+              <Ajuda texto="A meta do mês. Este número é soberano: nada no plano o altera. Todos os outros campos existem para mostrar o que é preciso fazer para chegar nele." />
+            </div>
+            <div className="relative mt-2">
+              <Input
+                id="faturamentoDesejado"
+                type="number"
+                step="1000"
+                min="0"
+                value={e.faturamentoDesejado === 0 ? '' : e.faturamentoDesejado}
+                onChange={(ev) => campo('faturamentoDesejado', ev.target.value)}
+                placeholder="300000"
+                className="h-12 border-primary/30 pr-10 text-[19px] font-bold tabular-nums"
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] font-semibold text-muted-foreground">
+                R$
+              </span>
+            </div>
+          </div>
+
           <div>
             <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
               <Megaphone className="size-3.5" />
@@ -1276,14 +1516,14 @@ function EditorPlano({
               {numField(
                 'investimento',
                 'Investimento mensal',
-                'Verba de mídia no mês. É daqui que sai o número de leads: investimento dividido pelo custo do lead.',
+                'Verba de mídia disponível no mês. É ela que determina quantos leads você consegue comprar.',
                 'R$',
                 '500',
               )}
               {numField(
                 'cpl',
                 'Custo por lead',
-                'Quanto custa cada contato que chega pelo anúncio. Se subir, você compra menos leads com o mesmo dinheiro.',
+                'Quanto custa cada contato que chega pelo anúncio.',
                 'R$',
               )}
             </div>
@@ -1339,12 +1579,7 @@ function EditorPlano({
                 'Percentual do tratamento que sobra antes do custo de entregá-lo.',
                 '%',
               )}
-              {numField(
-                'diasUteis',
-                'Dias úteis',
-                'Dias de atendimento no mês. Usado para calcular a meta diária.',
-                null,
-              )}
+              {numField('diasUteis', 'Dias úteis', 'Dias de atendimento no mês.', undefined)}
             </div>
           </div>
 
@@ -1352,60 +1587,104 @@ function EditorPlano({
 
           <div>
             <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-              <Target className="size-3.5" />
-              Capacidade
+              <CalendarCheck className="size-3.5" />
+              Agenda da clínica
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {numField(
                 'capacidadeAvaliacoes',
-                'Avaliações por mês',
-                'Quantas avaliações a clínica consegue atender. É o teto físico: se o plano exigir mais do que isso, a meta não fecha por conversão.',
-                null,
+                'Capacidade de avaliações/mês',
+                'Quantas avaliações a clínica consegue atender. É o teto físico: se a meta exigir mais que isso, o gargalo é a cadeira, não a mídia.',
+                undefined,
                 '5',
               )}
               <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
                 <p className="text-[10.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                  Ocupação prevista
+                  Avaliações que a meta exige
                 </p>
                 <p
                   className={cn(
                     'mt-0.5 text-[15px] font-bold tabular-nums',
-                    previa.comparecimentos > e.capacidadeAvaliacoes
+                    cf.leadsNecessarios > 0 &&
+                      e.capacidadeAvaliacoes > 0 &&
+                      cf.leadsNecessarios *
+                        (e.taxaAgendamento / 100) *
+                        (e.taxaComparecimento / 100) >
+                        e.capacidadeAvaliacoes
                       ? 'text-destructive'
                       : 'text-emerald-600',
                   )}
                 >
-                  {pct(
-                    e.capacidadeAvaliacoes > 0
-                      ? (previa.comparecimentos / e.capacidadeAvaliacoes) * 100
-                      : 0,
+                  {num(
+                    cf.leadsNecessarios * (e.taxaAgendamento / 100) * (e.taxaComparecimento / 100),
                   )}
                 </p>
               </div>
             </div>
           </div>
 
+          {/* PRÉVIA — meta primeiro */}
           <div className="rounded-lg border border-primary/20 bg-primary/[0.04] p-3.5">
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-primary">
-              <Sparkles className="size-3.5" />
-              Prévia da cascata
+              <Sparkles className="size-3.5" />O que o plano diz
             </p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {[
-                ['Leads', num(previa.leads)],
-                ['Agend.', num(previa.agendamentos)],
-                ['Comp.', num(previa.comparecimentos)],
-                ['Fech.', num(previa.fechamentos, 1)],
-                ['Fatur.', brl(previa.faturamento)],
-                ['CAC', brl(previaInd.cac)],
-              ].map(([r, v]) => (
-                <div key={r}>
-                  <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
-                    {r}
-                  </p>
-                  <p className="text-[12.5px] font-bold tabular-nums text-foreground">{v}</p>
-                </div>
-              ))}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Faturamento
+                </p>
+                <p className="text-[13px] font-bold tabular-nums text-foreground">
+                  {brl(cf.faturamentoDesejado)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Leads necessários
+                </p>
+                <p className="text-[13px] font-bold tabular-nums text-foreground">
+                  {num(cf.leadsNecessarios)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Leads que a verba compra
+                </p>
+                <p
+                  className={cn(
+                    'text-[13px] font-bold tabular-nums',
+                    cf.percentualCobertura >= 100 ? 'text-emerald-600' : 'text-destructive',
+                  )}
+                >
+                  {num(cf.leadsPossiveis)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                  CAC
+                </p>
+                <p className="text-[13px] font-bold tabular-nums text-foreground">
+                  {brl(indPrevia.cac)}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                'mt-2.5 rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold',
+                cf.situacao === 'fecha'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : cf.situacao === 'apertado'
+                    ? 'bg-amber-100 text-amber-800'
+                    : cf.situacao === 'incompleto'
+                      ? 'bg-muted text-muted-foreground'
+                      : 'bg-destructive/10 text-destructive',
+              )}
+            >
+              {cf.situacao === 'fecha'
+                ? `Fecha com folga de ${num(Math.abs(cf.faltaLeads))} leads.`
+                : cf.situacao === 'incompleto'
+                  ? 'Preencha meta, ticket e custo do lead para ver o confronto.'
+                  : `Faltam ${num(cf.faltaLeads)} leads (${brl(cf.faltaInvestimento)} de mídia) para a meta.`}
             </div>
           </div>
         </div>
