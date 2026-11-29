@@ -390,6 +390,13 @@ export default function SalaDeControle() {
   const diag = useMemo(() => diagnosticar(entradas), [entradas])
 
   /**
+   * Quantos FECHAMENTOS a meta exige com o ticket do plano.
+   * Fica no escopo da página porque o cartão do ticket médio, no topo, e a
+   * bússola usam esse mesmo número.
+   */
+  const fechamentos = entradas.ticket > 0 ? cf.faturamentoDesejado / entradas.ticket : 0
+
+  /**
    * Realizado: leads/agendamentos/comparecimentos vêm do lançamento diário;
    * fechamentos e faturamento vêm das vendas concretizadas. O investimento
    * não é medido aqui — quem controla a verba é o dono com a agência.
