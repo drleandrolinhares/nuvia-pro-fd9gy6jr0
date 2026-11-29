@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/table'
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/use-auth'
+import { sincronizarCriticosNoFluxo } from '@/lib/estoque-critico'
 import {
   listarDirecionamentos,
   criarDirecionamento,
@@ -99,9 +100,26 @@ export function ComprasFluxoTab() {
   const [novoQtd, setNovoQtd] = useState(1)
   const [novaPrior, setNovaPrior] = useState('normal')
 
+  /**
+   * A regra da casa (LEANDRO, 29/11/2026): estoque crítico TEM de estar no
+   * fluxo de compras. Nada de compra nasce só do que alguém lembrou de
+   * digitar — o item em alerta entra aqui sozinho.
+   */
   const load = async () => {
     setCarregando(true)
     try {
+      // 1. Lança no fluxo o que está crítico e ainda não está.
+      const r = await sincronizarCriticosNoFluxo({ criadoPor: user?.id ?? null })
+      if (r.lancados > 0) {
+        toast({
+          title: `${r.lancados} ${r.lancados === 1 ? 'item crítico entrou' : 'itens críticos entraram'} no fluxo`,
+          description: 'Estoque abaixo do mínimo ou revisão vencida — compra necessária.',
+        })
+      }
+      if (r.erro) {
+        console.warn('[compras-fluxo] sincronização falhou:', r.erro)
+      }
+      // 2. Depois de sincronizar, carrega o fluxo já completo.
       setItens(await listarDirecionamentos(filtro))
     } catch (e: any) {
       toast({ title: 'Erro', description: e.message, variant: 'destructive' })

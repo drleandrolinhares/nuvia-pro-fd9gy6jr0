@@ -283,6 +283,8 @@ export const navData = [
     icon: Users,
     items: [
       {
+        // Rótulo igual ao pedido do LEANDRO (29/11/2026): a tela se chama
+        // "Controle de Ponto"; o menu dizia só "PONTO".
         title: 'CONTROLE DE PONTO',
         url: '/administrativo/ponto',
         icon: Fingerprint,
