@@ -18,12 +18,30 @@ import { GestaoLeadsKanban } from '@/components/comercial/funil/gestao-leads-kan
 import { SemaforoConversao } from '@/components/comercial/funil/semaforo-conversao'
 import { AgendaComercial } from '@/components/comercial/funil/agenda-comercial'
 import { VendasConcretizadasLista } from '@/pages/comercial/components/VendasConcretizadasLista'
+import { OportunidadesDeVendas } from '@/pages/comercial/components/OportunidadesDeVendas'
+import { VendasModal } from '@/pages/comercial/components/VendasModal'
+import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export default function FunilVendas() {
   const [view, setView] = useState<
-    'kanban' | 'dashboard' | 'configuracoes' | 'semaforo' | 'agenda' | 'vendas_concretizadas'
+    | 'kanban'
+    | 'dashboard'
+    | 'configuracoes'
+    | 'semaforo'
+    | 'agenda'
+    | 'vendas_concretizadas'
+    | 'oportunidades'
   >('dashboard')
+
+  /**
+   * LANÇAR no topo (pedido do LEANDRO, 29/11/2026).
+   * É o mesmo modal de lançamento que já existe em Vendas: escolhe entre
+   * Oportunidade (Follow-up) e Venda Concretizada. Nenhuma regra nova.
+   */
+  const [lancarAberto, setLancarAberto] = useState(false)
+  const [dentistasLancar, setDentistasLancar] = useState<any[]>([])
+  const [crcsLancar, setCrcsLancar] = useState<any[]>([])
   const [mesReferencia, setMesReferencia] = useState(format(new Date(), 'yyyy-MM'))
   const [loading, setLoading] = useState(true)
   const [origens, setOrigens] = useState<any[]>([])
@@ -293,19 +311,44 @@ export default function FunilVendas() {
         description="Captação de leads e conversão por período."
         icon={BarChart3}
         actions={
-          <div className="w-full sm:w-[200px]">
-            <Select value={mesReferencia} onValueChange={setMesReferencia}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o mês" />
-              </SelectTrigger>
-              <SelectContent>
-                {mesesOptions.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="w-full sm:w-[200px]">
+              <Select value={mesReferencia} onValueChange={setMesReferencia}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o mês" />
+                </SelectTrigger>
+                <SelectContent>
+                  {mesesOptions.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* LANÇAR fica ao lado do seletor de mês (pedido do LEANDRO,
+                29/11/2026). Abre o MESMO modal de lançamento de Vendas:
+                Oportunidade (Follow-up) ou Venda Concretizada. */}
+            <Button
+              className="h-9 bg-amber-500 font-bold uppercase tracking-wider text-amber-950 hover:bg-amber-400"
+              onClick={async () => {
+                // Carrega dentistas e CRCs na primeira abertura, para o modal
+                // funcionar igual ao de Vendas.
+                if (dentistasLancar.length === 0) {
+                  const [{ data: d }, { data: c }] = await Promise.all([
+                    supabase.from('dentistas_avaliadores').select('*').order('nome'),
+                    supabase.from('crc_comercial').select('*').order('nome'),
+                  ])
+                  setDentistasLancar(d ?? [])
+                  setCrcsLancar(c ?? [])
+                }
+                setLancarAberto(true)
+              }}
+            >
+              <Plus className="mr-1.5 h-4 w-4" />
+              Lançar
+            </Button>
           </div>
         }
       />
@@ -346,6 +389,20 @@ export default function FunilVendas() {
           )}
         >
           Central de Conversão
+        </button>
+        {/* NOVA ABA (LEANDRO, 29/11/2026): entre Central de Conversão e
+            Vendas Concretizadas. Agrupa as oportunidades de todos os
+            períodos, abrindo no mês corrente. */}
+        <button
+          onClick={() => setView('oportunidades')}
+          className={cn(
+            'px-5 py-2.5 text-sm font-bold transition-all rounded-lg uppercase tracking-wider flex items-center gap-2',
+            view === 'oportunidades'
+              ? 'bg-amber-500 text-amber-950 shadow-md ring-1 ring-amber-500/50'
+              : 'text-slate-300 hover:text-white hover:bg-slate-800',
+          )}
+        >
+          Oportunidades de Vendas
         </button>
         <button
           onClick={() => setView('vendas_concretizadas')}
@@ -407,6 +464,8 @@ export default function FunilVendas() {
           leads={leadsMes}
           vendas={vendasMes}
         />
+      ) : view === 'oportunidades' ? (
+        <OportunidadesDeVendas mesReferencia={mesReferencia} />
       ) : view === 'vendas_concretizadas' ? (
         <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6 shadow-sm overflow-hidden">
           <VendasConcretizadasLista
@@ -436,6 +495,20 @@ export default function FunilVendas() {
           onOpenAgenda={() => setView('agenda')}
         />
       )}
+
+      {/* Modal de lançamento — o MESMO de Vendas, controlado pelo botão LANÇAR
+          do topo. Escolhe entre Oportunidade (Follow-up) e Venda Concretizada;
+          depois de salvar, recarrega a tela corrente. */}
+      <VendasModal
+        open={lancarAberto}
+        onOpenChange={setLancarAberto}
+        dentistas={dentistasLancar}
+        crcs={crcsLancar}
+        onSuccess={() => {
+          setLancarAberto(false)
+          fetchData(true)
+        }}
+      />
     </div>
   )
 }

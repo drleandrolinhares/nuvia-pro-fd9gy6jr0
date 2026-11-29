@@ -46,9 +46,22 @@ interface ModalProps {
   onClose: () => void
   onSave: () => void
   evento: Compromisso | null
+  /**
+   * Paciente já escolhido por quem abriu o modal (29/11/2026).
+   * A página de Oportunidades precisa abrir a agenda JÁ com o paciente
+   * daquela oportunidade, senão a CRC teria que buscar de novo à mão.
+   * Não é um `evento`: não existe compromisso ainda, é uma ação nova.
+   */
+  pacienteInicial?: { id?: string; nome?: string } | null
 }
 
-export function CompromissoComercialModal({ isOpen, onClose, onSave, evento }: ModalProps) {
+export function CompromissoComercialModal({
+  isOpen,
+  onClose,
+  onSave,
+  evento,
+  pacienteInicial,
+}: ModalProps) {
   const { user, profile } = useAuth() as any
   const { toast } = useToast()
 
@@ -199,8 +212,19 @@ export function CompromissoComercialModal({ isOpen, onClose, onSave, evento }: M
       setAgendaLogs([])
       setMostrarReagendamentoDireto(false)
       setMostrarCancelamento(false)
+
+      // Paciente já escolhido por quem abriu (Oportunidades de Vendas).
+      // Sem isso a CRC teria que procurar o paciente outra vez.
+      if (pacienteInicial?.nome) {
+        setSelectedPerson({
+          id: pacienteInicial.id ?? '',
+          nome: pacienteInicial.nome,
+          type: pacienteInicial.id ? 'paciente' : 'avulso',
+        })
+        setSearchQuery(pacienteInicial.nome)
+      }
     }
-  }, [evento])
+  }, [evento, pacienteInicial])
 
   useEffect(() => {
     const timer = setTimeout(() => {
