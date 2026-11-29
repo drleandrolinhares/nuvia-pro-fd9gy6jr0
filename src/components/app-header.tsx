@@ -128,6 +128,26 @@ const acharGrupo = (pathname: string) => {
   return null
 }
 
+/**
+ * Grupo provável quando `acharGrupo` não reconhece a rota.
+ *
+ * Defeito encontrado em 29/11/2026: em algumas telas o breadcrumb não achava o
+ * grupo, caía no `prettifySegment('comercial')` e escrevia "Comercial" — com
+ * rótulo diferente de "COMERCIAL" do menu, o clique abria um grupo que não
+ * existe e não fazia nada. Este fallback casa pelo primeiro segmento da URL,
+ * que é o mesmo critério do menu, e devolve o título EXATO do grupo.
+ */
+const grupoPorSegmento = (pathname: string) => {
+  const raiz = pathname.split('/').filter(Boolean)[0]
+  if (!raiz) return null
+  for (const group of navData as any[]) {
+    if (group.isDirectLink) continue
+    const itens: any[] = group.items ?? []
+    if (itens.some((item) => String(item.url).startsWith(`/${raiz}`))) return group
+  }
+  return null
+}
+
 /** Primeira página do grupo que este usuário realmente pode abrir. */
 const primeiraRotaDoGrupo = (
   group: any,
@@ -513,9 +533,11 @@ export function AppHeader() {
     EXTRA_ROUTE_TITLES[location.pathname] ||
     (segments.length ? prettifySegment(segments[segments.length - 1]) : 'Painel')
   const grupoAtual = acharGrupo(location.pathname)
-  const parentGroup = grupoAtual?.title ?? null
+  const grupoFallback = grupoAtual ? null : grupoPorSegmento(location.pathname)
+  const grupoResolvido = grupoAtual ?? grupoFallback
+  const parentGroup = grupoResolvido?.title ?? null
   const groupTitle = parentGroup || (segments.length ? prettifySegment(segments[0]) : null)
-  const rotaDoGrupo = grupoAtual ? primeiraRotaDoGrupo(grupoAtual, hasPermission) : null
+  const rotaDoGrupo = grupoResolvido ? primeiraRotaDoGrupo(grupoResolvido, hasPermission) : null
 
   const abrir = (url: string) => {
     navigate(url)
