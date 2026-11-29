@@ -463,13 +463,26 @@
    tinta clara nos descendentes, com `!important` para vencer a ponte.
    É declarativo e vale para telas futuras — basta marcar o container.
 ------------------------------------------------------------------- */
+/* O PRÓPRIO elemento também, não só os filhos. Se `sobre-escuro` e
+   `text-white` estão no MESMO nó (era o caso dos cards de venda), o seletor
+   descendente não pegava e a tinta continuava navy sobre o painel escuro. */
+.sobre-escuro.text-white,
+.sobre-escuro.text-slate-50,
+.sobre-escuro.text-slate-100,
+.sobre-escuro.text-slate-200,
 .sobre-escuro :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200) {
   color: #ffffff !important;
 }
-.sobre-escuro :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-white\/70) {
+.sobre-escuro.text-slate-300,
+.sobre-escuro.text-slate-400,
+.sobre-escuro.text-slate-500,
+.sobre-escuro :is(.text-slate-300, .text-slate-400, .text-slate-500) {
+  color: rgb(255 255 255 / 0.82) !important;
+}
+.sobre-escuro .text-white\/70 {
   color: rgb(255 255 255 / 0.78) !important;
 }
-.sobre-escuro :is(.text-white\/80) {
+.sobre-escuro .text-white\/80 {
   color: rgb(255 255 255 / 0.85) !important;
 }
 .sobre-escuro :is(.text-amber-200, .text-amber-300, .text-amber-400) {
@@ -480,6 +493,34 @@
 }
 .sobre-escuro :is(.text-red-200, .text-red-300) {
   color: #fecaca !important;
+}
+
+/*
+  TINTA CLARA HERDADA — `sobre-claro`/`sobre-escuro` para blocos inteiros.
+  Qualquer texto solto dentro de um container escuro recebe branco, mesmo
+  sem classe de cor. Evita o problema pela raiz: em vez de perseguir cada
+  `text-white` que a ponte legacy troca, a superfície declara a tinta.
+*/
+.sobre-escuro {
+  color: #ffffff;
+}
+.sobre-escuro p,
+.sobre-escuro span,
+.sobre-escuro h1,
+.sobre-escuro h2,
+.sobre-escuro h3,
+.sobre-escuro h4,
+.sobre-escuro td,
+.sobre-escuro th,
+.sobre-escuro strong,
+.sobre-escuro label {
+  color: inherit;
+}
+.sobre-escuro :is(.text-muted-foreground, .text-foreground) {
+  color: rgb(255 255 255 / 0.85) !important;
+}
+.sobre-escuro :is(.text-primary, .text-primary-foreground) {
+  color: #ffffff !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -29,25 +29,27 @@ function DashVenda({
   const brl = (v: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
   return (
-    <div className={cor}>
-      <div
-        className={
-          textoClaro
-            ? 'sobre-escuro rounded-lg px-3 py-2.5 text-white'
-            : 'rounded-lg px-3 py-2.5 text-foreground'
-        }
-      >
-        <p className="text-[9.5px] font-bold uppercase leading-tight tracking-wide opacity-85">
-          {rotulo}
-        </p>
-        <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums">
-          {qtd}
-          <span className="ml-1 text-[10px] font-semibold opacity-80">
-            {qtd === 1 ? 'venda' : 'vendas'}
-          </span>
-        </p>
-        <p className="mt-0.5 text-[11px] font-semibold tabular-nums opacity-90">{brl(valor)}</p>
-      </div>
+    /* Formato dos cards de funil (referência do LEANDRO, 29/11/2026):
+       caixa arredondada, rótulo pequeno em cima, número grande e o valor
+       embaixo, com respiro interno maior. As CORES são as mesmas de antes —
+       o pedido foi de formato e de contraste, não de paleta. */
+    <div
+      className={[
+        cor,
+        'rounded-xl px-3.5 py-3 shadow-card',
+        textoClaro ? 'sobre-escuro text-white' : 'text-foreground',
+      ].join(' ')}
+    >
+      <p className="text-[9.5px] font-bold uppercase leading-tight tracking-[0.07em] opacity-90">
+        {rotulo}
+      </p>
+      <p className="mt-1.5 flex items-baseline gap-1 leading-none">
+        <span className="text-[26px] font-extrabold tabular-nums">{qtd}</span>
+        <span className="text-[10px] font-semibold opacity-85">
+          {qtd === 1 ? 'venda' : 'vendas'}
+        </span>
+      </p>
+      <p className="mt-1 text-[12px] font-semibold tabular-nums opacity-95">{brl(valor)}</p>
     </div>
   )
 }
