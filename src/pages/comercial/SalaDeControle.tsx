@@ -807,26 +807,22 @@ function OQuePlanoDiz({
 }) {
   const dias = Math.max(1, entradas.diasUteis)
 
+  // Nenhum valor aqui repete o que a bússola (faturamento, leads, investido,
+  // deveria investir, falta) e a "Meta por período" já mostram. Cada número
+  // aparece UMA vez na página — regra fixada em 29/11/2026 olhando a tela.
   const metas = [
     {
-      tema: 'meta',
-      rotulo: 'No mês',
-      valor: brl(cf.faturamentoDesejado),
-      nota: 'faturamento desejado',
-      icone: Target,
-    },
-    {
       tema: 'vendas',
-      rotulo: 'Por semana',
+      rotulo: 'Vender por semana',
       valor: brl(cf.vendaSemanal),
       nota: 'mês ÷ 4 semanas',
       icone: CalendarDays,
     },
     {
       tema: 'vendas',
-      rotulo: 'Por dia útil',
+      rotulo: 'Vender por dia útil',
       valor: brl(cf.vendaDiaria),
-      nota: `${dias} dias úteis`,
+      nota: `mês ÷ ${dias} dias`,
       icone: CalendarDays,
     },
     {
@@ -835,6 +831,19 @@ function OQuePlanoDiz({
       valor: brl(cf.investimentoNecessario / dias),
       nota: 'mídia por dia útil',
       icone: Megaphone,
+    },
+    {
+      tema: 'conversao',
+      rotulo: 'Conversão total',
+      valor: pct(
+        (entradas.taxaAgendamento / 100) *
+          (entradas.taxaComparecimento / 100) *
+          (entradas.taxaFechamento / 100) *
+          100,
+        1,
+      ),
+      nota: 'de lead a tratamento',
+      icone: TrendingUp,
     },
   ]
 
@@ -848,14 +857,6 @@ function OQuePlanoDiz({
       alarme: cf.faltaLeads > 0.5,
     },
     {
-      tema: 'trafego',
-      rotulo: 'Investimento',
-      valor: brl(cf.investimentoNecessario),
-      nota: `${num(cf.leadsNecessarios)} × ${brl(entradas.cpl)}`,
-      icone: Megaphone,
-      alarme: cf.faltaInvestimento > 0.5,
-    },
-    {
       tema: 'conversao',
       rotulo: 'Tratamentos',
       valor: num(nec.fechamentos),
@@ -866,8 +867,16 @@ function OQuePlanoDiz({
       tema: 'agenda',
       rotulo: 'Avaliações',
       valor: num(nec.comparecimentos),
-      nota: `${num(nec.agendamentos)} agendamentos`,
+      nota: `na cadeira, no mês`,
       icone: CalendarCheck,
+    },
+    {
+      tema: 'agenda',
+      rotulo: 'Avaliações por dia',
+      valor: num(nec.comparecimentos / dias, 1),
+      nota: `para caber em ${dias} dias`,
+      icone: CalendarCheck,
+      alarme: nec.comparecimentos / dias > 8,
     },
   ]
 
