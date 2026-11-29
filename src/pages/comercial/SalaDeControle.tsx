@@ -1825,16 +1825,22 @@ function EditorPlano({
                 fechamento vale mais.
               </p>
 
+              {/* Duas leituras do MESMO fato:
+                  (a) com o ticket maior, a mesma meta exige MENOS fechamentos;
+                  (b) com o MESMO número de fechamentos, o ticket maior
+                      entrega mais dinheiro — é o exemplo do LEANDRO.
+                  Manter a coluna "Resultado" igual à meta nas três linhas não
+                  provava nada; por isso ela virou "os mesmos N fechamentos". */}
               <div className="overflow-hidden rounded-lg border border-secondary/60 bg-card">
-                <div className="grid grid-cols-3 gap-2 border-b border-border/60 bg-muted/40 px-2.5 py-1.5">
+                <div className="grid grid-cols-3 gap-1.5 border-b border-border/60 bg-muted/40 px-2.5 py-1.5">
                   <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
                     Cenário
                   </p>
                   <p className="text-right text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Fechamentos
+                    Fecham. p/ a meta
                   </p>
                   <p className="text-right text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Resultado
+                    Mesmos {num(fechamentos)} fecham.
                   </p>
                 </div>
                 {[
@@ -1849,13 +1855,13 @@ function EditorPlano({
                       key={c.rotulo}
                       className={
                         i % 2 === 0
-                          ? 'grid grid-cols-3 gap-2 px-2.5 py-1.5'
-                          : 'grid grid-cols-3 gap-2 border-t border-border/40 bg-muted/20 px-2.5 py-1.5'
+                          ? 'grid grid-cols-3 gap-1.5 px-2.5 py-1.5'
+                          : 'grid grid-cols-3 gap-1.5 border-t border-border/40 bg-muted/20 px-2.5 py-1.5'
                       }
                     >
-                      <p className="truncate text-[10.5px] font-semibold text-foreground">
+                      <p className="min-w-0 text-[10.5px] font-semibold leading-tight text-foreground">
                         {c.rotulo}
-                        <span className="ml-1 font-normal text-muted-foreground">
+                        <span className="ml-1 block font-normal text-muted-foreground">
                           {brl(ticketC)}
                         </span>
                       </p>
@@ -1863,7 +1869,7 @@ function EditorPlano({
                         {num(fechC)}
                       </p>
                       <p className="text-right text-[11px] font-bold tabular-nums text-gold-ink">
-                        {brl(fechC * ticketC)}
+                        {brl(fechamentos * ticketC)}
                       </p>
                     </div>
                   )
