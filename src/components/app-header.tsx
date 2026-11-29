@@ -636,11 +636,12 @@ export function AppHeader() {
                           detail: { grupo: groupTitle },
                         }),
                       )
-                      // 3. Só navega se ainda não estivermos na página mestre,
-                      //    para o clique não jogar a tela para outro lugar.
-                      if (rotaDoGrupo && rotaDoGrupo !== location.pathname) {
-                        navigate(rotaDoGrupo)
-                      }
+                      // 3. NÃO navega. O pedido é abrir o menu no grupo
+                      //    clicado — trocar de tela de surpresa tira o usuário
+                      //    do lugar onde ele estava trabalhando (visto em
+                      //    29/11/2026 clicando em COMERCIAL a partir de Fluxo
+                      //    de Caixa). Quem quer ir para a página mestre usa o
+                      //    item do menu.
                     }}
                     className="block max-w-[150px] truncate text-left font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
                   >
