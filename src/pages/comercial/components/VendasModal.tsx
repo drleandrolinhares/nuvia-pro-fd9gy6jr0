@@ -53,6 +53,8 @@ const initialForm = {
   forma_pagamento: 'Pix',
   destino_pagamento: 'SICOOB PF 16004-0',
   origem_id: '',
+  /** Canal PAGO (Tráfego Pago). Vazio = não veio de mídia paga. */
+  origem_venda_id: 'nenhum',
   observacoes: '',
   status: 'avaliacao_realizada',
   temperatura_lead: 'morno',
@@ -78,6 +80,8 @@ export function VendasModal({
   const [avaliadoresList, setAvaliadoresList] = useState<any[]>(dentistas || [])
   const [crcsList, setCrcsList] = useState<any[]>(crcs || [])
   const [origensList, setOrigensList] = useState<any[]>([])
+  /** Vocabulário da ORIGEM DA VENDA — canal pago, separado da indicação. */
+  const [origensVendaList, setOrigensVendaList] = useState<any[]>([])
 
   const [formData, setFormData] = useState(initialForm)
 
@@ -180,6 +184,16 @@ export function VendasModal({
         .order('ordem')
         .then(({ data }) => {
           if (data) setOrigensList(data)
+        })
+
+      // Origem da VENDA (canal pago). Tabela ausente não pode derrubar o modal.
+      supabase
+        .from('origem_venda')
+        .select('id, nome')
+        .eq('ativo', true)
+        .order('ordem')
+        .then(({ data, error }) => {
+          if (!error) setOrigensVendaList(data ?? [])
         })
 
       if (prefilledData) {
@@ -307,6 +321,12 @@ export function VendasModal({
         valor_entrada: formData.valor_entrada ? Number(formData.valor_entrada) : null,
         destino_fiscal: formData.destino_fiscal || null,
         origem_id: formData.origem_id,
+        // Canal pago também na oportunidade: a Sala de Controle precisa saber
+        // que o dinheiro em aberto veio de Tráfego Pago, não só o fechado.
+        origem_venda_id:
+          formData.origem_venda_id && formData.origem_venda_id !== 'nenhum'
+            ? formData.origem_venda_id
+            : null,
         observacoes: formData.observacoes,
         status:
           formData.tipo_lancamento === 'venda_concretizada'
@@ -346,11 +366,21 @@ export function VendasModal({
         if (vdError) throw vdError
 
         if (vd) {
+          /**
+           * AQUI é a ligação com a Sala de Controle (LEANDRO, 29/11/2026).
+           * Marcar "Tráfego Pago" no lançamento é o que faz a venda entrar no
+           * realizado da Sala — antes esse campo só existia na EDIÇÃO, então
+           * uma venda nova nunca alimentava nada automaticamente.
+           */
           await supabase
             .from('vendas_confirmadas')
             .update({
               data_original: formData.data_avaliacao,
               oportunidade_id: currentAvaliacaoId,
+              origem_venda_id:
+                formData.origem_venda_id && formData.origem_venda_id !== 'nenhum'
+                  ? formData.origem_venda_id
+                  : null,
             })
             .eq('id', vd.id)
         }
@@ -616,24 +646,56 @@ export function VendasModal({
               </div>
             </div>
 
-            <div className="grid gap-2">
-              <Label>Origem do Paciente *</Label>
-              <Select
-                value={formData.origem_id}
-                onValueChange={(v) => setFormData({ ...formData, origem_id: v })}
-                required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione a origem..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {origensList.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.nome}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            {/* ORIGEM DO PACIENTE = como ele chegou (indicação, Instagram, Google...).
+                ORIGEM DA VENDA = canal PAGO que produziu a venda. São coisas
+                diferentes e por isso são dois campos (LEANDRO, 29/11/2026). */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label>Origem do Paciente *</Label>
+                <Select
+                  value={formData.origem_id}
+                  onValueChange={(v) => setFormData({ ...formData, origem_id: v })}
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a origem..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {origensList.map((o) => (
+                      <SelectItem key={o.id} value={o.id}>
+                        {o.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Liga o lançamento à Sala de Controle: marcado como Tráfego
+                  Pago, o valor entra no "realizado" da Sala automaticamente,
+                  seja venda ou oportunidade ainda em aberto. */}
+              <div className="grid gap-2">
+                <Label>Origem da Venda</Label>
+                <Select
+                  value={formData.origem_venda_id}
+                  onValueChange={(v) => setFormData({ ...formData, origem_venda_id: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Nenhuma" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="nenhum">Nenhuma</SelectItem>
+                    {origensVendaList.map((o) => (
+                      <SelectItem key={o.id} value={o.id}>
+                        {o.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10.5px] leading-tight text-muted-foreground">
+                  <strong className="text-foreground">Tráfego Pago</strong> alimenta a Sala de
+                  Controle.
+                </p>
+              </div>
             </div>
           </div>
           <DialogFooter>
