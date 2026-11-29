@@ -724,7 +724,14 @@ function Bussola({
     cf.faturamentoDesejado > 0
       ? Math.min(100, (realizado.faturamento / cf.faturamentoDesejado) * 100)
       : 0
-  const tratamentos = entradas.ticket > 0 ? cf.faturamentoDesejado / entradas.ticket : 0
+  /**
+   * FECHAMENTOS, não "tratamentos" (correção do LEANDRO, 29/11/2026).
+   *
+   * A conta é a mesma — meta ÷ ticket —, mas o nome estava errado e escondia
+   * o que o número realmente é: quantidade de VENDAS a fazer. Um paciente pode
+   * fechar mais de um tratamento, então "tratamentos" não é unidade de venda.
+   */
+  const fechamentos = entradas.ticket > 0 ? cf.faturamentoDesejado / entradas.ticket : 0
 
   return (
     <div className="overflow-hidden rounded-xl border border-border shadow-card">
@@ -766,9 +773,9 @@ function Bussola({
             <div className="h-7 w-px bg-white/25" />
             <div>
               <p className="text-[9.5px] font-semibold uppercase tracking-wide opacity-70">
-                Tratamentos
+                Fechamentos
               </p>
-              <p className="text-[14px] font-bold tabular-nums">{num(tratamentos)}</p>
+              <p className="text-[14px] font-bold tabular-nums">{num(fechamentos)}</p>
             </div>
           </div>
 
@@ -802,7 +809,7 @@ function Bussola({
             {num(cf.leadsNecessarios)}
           </p>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
-            para faturar {brl(cf.faturamentoDesejado)} a {brl(entradas.ticket)} por tratamento e{' '}
+            para faturar {brl(cf.faturamentoDesejado)} a {brl(entradas.ticket)} por fechamento e{' '}
             {pct(
               (entradas.taxaAgendamento / 100) *
                 (entradas.taxaComparecimento / 100) *
@@ -976,7 +983,7 @@ function OQuePlanoDiz({
           100,
         1,
       ),
-      nota: 'de lead a tratamento',
+      nota: 'de lead a fechamento',
       icone: TrendingUp,
     },
   ]
@@ -992,7 +999,7 @@ function OQuePlanoDiz({
     },
     {
       tema: 'conversao',
-      rotulo: 'Tratamentos',
+      rotulo: 'Fechamentos',
       valor: num(nec.fechamentos),
       nota: `${pct(entradas.taxaFechamento)} de fechamento`,
       icone: Handshake,
@@ -1147,7 +1154,7 @@ function MetaPorPeriodo({
     },
     {
       tema: 'conversao',
-      rotulo: 'Tratamentos',
+      rotulo: 'Fechamentos',
       mes: nec.fechamentos,
       fmt: 'num',
       icone: Handshake,
@@ -1434,7 +1441,7 @@ function CaminhoDaMeta({
       mult: null as string | null,
     },
     {
-      rotulo: 'Tratamentos',
+      rotulo: 'Fechamentos',
       tema: 'conversao',
       meta: nec.fechamentos,
       feito: realizado.fechamentos,
@@ -1487,7 +1494,7 @@ function CaminhoDaMeta({
       <div className="mb-2.5 flex items-center gap-1.5">
         <Zap className="size-4 text-primary" />
         <h3 className="text-[13px] font-bold text-foreground">O caminho até a meta</h3>
-        <Ajuda texto="De cima para baixo: a meta define tratamentos, avaliações, agendamentos, leads e investimento. O realizado em fechamentos e faturamento vem das vendas concretizadas." />
+        <Ajuda texto="De cima para baixo: a meta define quantos fechamentos, quantas avaliações, quantos agendamentos, quantos leads e quanto investimento são necessários. O realizado em fechamentos e faturamento vem das vendas concretizadas." />
       </div>
 
       <div className="space-y-1">
@@ -1757,7 +1764,7 @@ function EditorPlano({
                 {numField(
                   'ticket',
                   'Ticket médio',
-                  'Valor médio de um tratamento fechado. Divide a meta em número de tratamentos.',
+                  'Valor médio de um FECHAMENTO (venda). Divide a meta em número de vendas necessárias — é a alavanca do resultado.',
                   'R$',
                   '100',
                 )}
@@ -1795,10 +1802,98 @@ function EditorPlano({
             </p>,
           )}
 
+          {/* ────────────────────────────────────────────────────────────
+              O TICKET MÉDIO É A ALAVANCA (pedido do LEANDRO, 29/11/2026)
+
+              O mesmo número de fechamentos entrega resultados muito
+              diferentes conforme o ticket. Por isso este bloco existe: ele
+              mostra, com os números DO PLANO DELE, quanto cada degrau de
+              ticket vale sem vender uma venda a mais.
+
+              A conta é sempre meta ÷ ticket: subir o ticket derruba o número
+              de fechamentos, de avaliações e de leads exigidos.
+              ──────────────────────────────────────────────────────────── */}
+          {bloco(
+            'vendas',
+            '4 · O ticket médio é a alavanca',
+            'Mesmo número de fechamentos, resultados diferentes',
+            TrendingUp,
+            <>
+              <p className="mb-2 text-[11px] leading-relaxed text-muted-foreground">
+                A meta dividida pelo ticket diz quantos <strong>fechamentos</strong> são
+                necessários. Quanto maior o ticket, menos venda cabe na mesma meta — e cada
+                fechamento vale mais.
+              </p>
+
+              <div className="overflow-hidden rounded-lg border border-secondary/60 bg-card">
+                <div className="grid grid-cols-3 gap-2 border-b border-border/60 bg-muted/40 px-2.5 py-1.5">
+                  <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Cenário
+                  </p>
+                  <p className="text-right text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Fechamentos
+                  </p>
+                  <p className="text-right text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                    Resultado
+                  </p>
+                </div>
+                {[
+                  { rotulo: 'Ticket atual', fator: 1 },
+                  { rotulo: '+50% no ticket', fator: 1.5 },
+                  { rotulo: 'Ticket dobrado', fator: 2 },
+                ].map((c, i) => {
+                  const ticketC = entradas.ticket * c.fator
+                  const fechC = ticketC > 0 ? cf.faturamentoDesejado / ticketC : 0
+                  return (
+                    <div
+                      key={c.rotulo}
+                      className={
+                        i % 2 === 0
+                          ? 'grid grid-cols-3 gap-2 px-2.5 py-1.5'
+                          : 'grid grid-cols-3 gap-2 border-t border-border/40 bg-muted/20 px-2.5 py-1.5'
+                      }
+                    >
+                      <p className="truncate text-[10.5px] font-semibold text-foreground">
+                        {c.rotulo}
+                        <span className="ml-1 font-normal text-muted-foreground">
+                          {brl(ticketC)}
+                        </span>
+                      </p>
+                      <p className="text-right text-[11px] font-bold tabular-nums text-foreground">
+                        {num(fechC)}
+                      </p>
+                      <p className="text-right text-[11px] font-bold tabular-nums text-gold-ink">
+                        {brl(fechC * ticketC)}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="mt-2 rounded-lg border border-destructive/30 bg-destructive/[0.06] px-2.5 py-2">
+                <p className="text-[10.5px] font-semibold leading-snug text-foreground">
+                  O seu exemplo:{' '}
+                  <span className="tabular-nums">10 fechamentos × R$ 1.000 = {brl(10000)}</span> — e{' '}
+                  <span className="tabular-nums">10 fechamentos × R$ 2.000 = {brl(20000)}</span>.
+                </p>
+                <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
+                  O dobro do resultado com o mesmo esforço comercial. O ticket não é detalhe do
+                  plano: é o multiplicador dele.
+                </p>
+              </div>
+            </>,
+            <p className="text-[10.5px] leading-relaxed text-foreground">
+              <strong>Por isso o ticket vem antes de qualquer meta de volume.</strong> Subir 10% no
+              ticket equivale a achar 10% mais leads — sem gastar mais em anúncio. Ao mesmo tempo, o
+              ticket precisa ser <strong>real</strong>: usar ticket acima do praticado faz o plano
+              prometer fechamentos que não acontecem.
+            </p>,
+          )}
+
           {bloco(
             'conversao',
-            '4 · Conversão',
-            'De 100 leads até o tratamento assinado',
+            '5 · Conversão',
+            'De 100 leads até o fechamento assinado',
             TrendingUp,
             <div className="grid gap-2.5 sm:grid-cols-3">
               {numField(
@@ -1836,7 +1931,7 @@ function EditorPlano({
 
           {bloco(
             'agenda',
-            '5 · Necessidade de agenda',
+            '6 · Necessidade de agenda',
             'O que a meta exige que a clínica atenda',
             CalendarCheck,
             <div className="grid gap-2 sm:grid-cols-3">
@@ -1876,7 +1971,7 @@ function EditorPlano({
                 { r: 'CAC', v: brl(ind.cac), a: ind.cacSobreTicket > 50 },
                 { r: 'Por dia', v: brl(cf.vendaDiaria), a: false },
                 { r: 'Por semana', v: brl(cf.vendaSemanal), a: false },
-                { r: 'Tratamentos', v: num(nec.fechamentos), a: false },
+                { r: 'Fechamentos', v: num(nec.fechamentos), a: false },
                 { r: 'Avaliações', v: num(nec.comparecimentos), a: false },
               ].map((i) => (
                 <div key={i.r} className="bg-card px-2.5 py-2">
