@@ -205,6 +205,16 @@ export default function SalaDeControle() {
   const [salvando, setSalvando] = useState(false)
   const [plano, setPlano] = useState<PlanoRow | null>(null)
   const [diarios, setDiarios] = useState<DiarioRow[]>([])
+  /**
+   * Vendas concretizadas marcadas com origem da venda "Tráfego Pago".
+   * É o elo que faltava (29/11/2026): marcar a venda em Vendas Concretizadas
+   * passa a refletir AQUI, sem ninguém digitar de novo. Séries e percentuais
+   * ficam no lançamento diário; o dinheiro que entra vem da venda real.
+   */
+  const [vendasTrafego, setVendasTrafego] = useState<{ qtd: number; valor: number }>({
+    qtd: 0,
+    valor: 0,
+  })
   const [vendas, setVendas] = useState<{ qtd: number; valor: number }>({ qtd: 0, valor: 0 })
   const [origemId, setOrigemId] = useState<string | null>(null)
   const [mes, setMes] = useState(mesISO(new Date()))
@@ -307,9 +317,53 @@ export default function SalaDeControle() {
     carregarOrigem()
   }, [carregarMeses, carregarOrigem])
 
+  /**
+   * Soma as vendas do mês marcadas com origem da venda "Tráfego Pago".
+   * Roda independente do plano existir: mesmo num mês sem bússola montada,
+   * o realizado do tráfego continua visível.
+   */
+  const carregarVendasTrafego = useCallback(async () => {
+    try {
+      const { data: origem } = await supabase
+        .from('origem_venda')
+        .select('id')
+        .eq('nome', 'Tráfego Pago')
+        .maybeSingle()
+
+      const origemId = (origem as { id: string } | null)?.id
+      if (!origemId) {
+        setVendasTrafego({ qtd: 0, valor: 0 })
+        return
+      }
+
+      const inicio = `${mes}-01`
+      const fim = `${mes}-${String(diasNoMes(mes)).padStart(2, '0')}`
+
+      const { data } = await supabase
+        .from('vendas_confirmadas')
+        .select('valor_tratamento')
+        .eq('origem_venda_id', origemId)
+        .gte('data_fechamento', inicio)
+        .lte('data_fechamento', fim)
+
+      const linhas = (data as { valor_tratamento: number | string }[] | null) ?? []
+      setVendasTrafego({
+        qtd: linhas.length,
+        valor: linhas.reduce((s, v) => s + Number(v.valor_tratamento ?? 0), 0),
+      })
+    } catch {
+      // Tabela/coluna ausente não pode derrubar a Sala de Controle.
+      setVendasTrafego({ qtd: 0, valor: 0 })
+    }
+  }, [mes])
+
   useEffect(() => {
     carregar()
   }, [carregar])
+
+  useEffect(() => {
+    carregarVendasTrafego()
+  }, [carregarVendasTrafego])
 
   useEffect(() => {
     carregarVendas(origemId, mes)
@@ -564,6 +618,23 @@ export default function SalaDeControle() {
               <Pencil className="mr-1.5 size-3.5" />
               Editar plano
             </Button>
+            {/* Realizado do Tráfego Pago, vindo de Vendas Concretizadas.
+                Não é campo: é leitura das vendas marcadas com origem
+                "Tráfego Pago" no mês selecionado. */}
+            <div className="ml-auto flex items-center gap-2 rounded-lg border border-[hsl(var(--info))]/40 bg-[hsl(var(--info))]/10 px-3 py-1.5">
+              <Megaphone className="size-3.5 text-[hsl(var(--info))]" />
+              <span className="text-[9.5px] font-bold uppercase tracking-wide text-muted-foreground">
+                Tráfego pago no mês
+              </span>
+              <span className="text-[13px] font-extrabold tabular-nums text-foreground">
+                {vendasTrafego.qtd} {vendasTrafego.qtd === 1 ? 'venda' : 'vendas'}
+              </span>
+              <span className="text-[12px] font-bold tabular-nums text-foreground">
+                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+                  vendasTrafego.valor,
+                )}
+              </span>
+            </div>
             <Button size="sm" onClick={() => setDiarioAberto(true)}>
               <CalendarCheck className="mr-1.5 size-3.5" />
               Lançar o dia

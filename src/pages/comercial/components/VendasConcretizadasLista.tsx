@@ -284,6 +284,11 @@ export function VendasConcretizadasLista({
         selectedVenda.dentista_avaliador !== 'nenhum' ? selectedVenda.dentista_avaliador : null
       const crc = selectedVenda.crc !== 'nenhum' ? selectedVenda.crc : null
       const origem = selectedVenda.origem_id !== 'nenhum' ? selectedVenda.origem_id : null
+      // Origem da VENDA (canal pago) — campo à parte de "Origem da Indicação".
+      const origemVenda =
+        selectedVenda.origem_venda_id && selectedVenda.origem_venda_id !== 'nenhum'
+          ? selectedVenda.origem_venda_id
+          : null
 
       const oldName = selectedVenda.original_nome
       const newName = selectedVenda.paciente_nome
@@ -306,10 +311,7 @@ export function VendasConcretizadasLista({
           destino_pagamento: selectedVenda.destino_pagamento,
           destino_fiscal: selectedVenda.destino_fiscal,
           origem_id: origem,
-          origem_venda_id:
-            selectedVenda.origem_venda_id && selectedVenda.origem_venda_id !== 'nenhum'
-              ? selectedVenda.origem_venda_id
-              : null,
+          origem_venda_id: origemVenda,
         })
         .eq('id', selectedVenda.id)
 
