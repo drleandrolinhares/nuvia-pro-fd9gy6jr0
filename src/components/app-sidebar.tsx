@@ -405,6 +405,22 @@ export function AppSidebar() {
     return {}
   })
 
+  /**
+   * O breadcrumb do cabeçalho pede a abertura de um grupo (29/11/2026).
+   * Aqui o menu obedece: abre a gaveta/expande o grupo e revela o item.
+   */
+  useEffect(() => {
+    const aoAbrirGrupo = (ev: Event) => {
+      const grupo = (ev as CustomEvent<{ grupo?: string }>).detail?.grupo
+      if (!grupo) return
+      setOpenGroups((prev) => ({ ...prev, [grupo]: true }))
+      if (isMobile) setOpenMobile(true)
+      else setOpen(true)
+    }
+    window.addEventListener('nuvia:abrir-grupo', aoAbrirGrupo as EventListener)
+    return () => window.removeEventListener('nuvia:abrir-grupo', aoAbrirGrupo as EventListener)
+  }, [isMobile, setOpenMobile, setOpen])
+
   const toggleGroup = (title: string, open: boolean) => {
     setOpenGroups((prev) => {
       const next = { ...prev, [title]: open }

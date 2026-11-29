@@ -574,13 +574,41 @@ export function AppHeader() {
                 </li>
                 <li className="hidden min-w-0 sm:block">
                   {rotaDoGrupo && rotaDoGrupo !== location.pathname ? (
-                    <Link
-                      to={rotaDoGrupo}
-                      title={`Ir para ${groupTitle}`}
-                      className="block truncate font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                    <button
+                      type="button"
+                      title={`Abrir o menu ${groupTitle}`}
+                      onClick={() => {
+                        /**
+                         * Pedido do LEANDRO (29/11/2026): clicar no grupo do
+                         * breadcrumb deve ABRIR O MENU naquele grupo, não só
+                         * navegar. O estado dos grupos vive no AppSidebar e é
+                         * persistido em localStorage com esta mesma chave —
+                         * escrever aqui é o caminho mais curto e não acopla os
+                         * dois componentes a um contexto novo.
+                         */
+                        try {
+                          const bruto = localStorage.getItem('nuvia_sidebar_open_groups')
+                          const atual = bruto ? JSON.parse(bruto) : {}
+                          localStorage.setItem(
+                            'nuvia_sidebar_open_groups',
+                            JSON.stringify({ ...atual, [groupTitle as string]: true }),
+                          )
+                        } catch {
+                          /* preferência não persistida — não impede a navegação */
+                        }
+                        // Leva ao menu da página mestre e recarrega a árvore
+                        // do menu para ele abrir já expandido.
+                        navigate(rotaDoGrupo, { state: { abrirGrupo: groupTitle } })
+                        window.dispatchEvent(
+                          new CustomEvent('nuvia:abrir-grupo', {
+                            detail: { grupo: groupTitle },
+                          }),
+                        )
+                      }}
+                      className="block max-w-[150px] truncate text-left font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
                     >
                       {groupTitle}
-                    </Link>
+                    </button>
                   ) : (
                     <span className="block truncate font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80">
                       {groupTitle}

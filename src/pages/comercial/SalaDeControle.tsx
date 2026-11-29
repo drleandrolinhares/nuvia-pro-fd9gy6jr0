@@ -536,6 +536,17 @@ export default function SalaDeControle() {
                 ))}
               </SelectContent>
             </Select>
+            {mes !== mesISO(hoje) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setMes(mesISO(hoje))}
+                title="Voltar ao mês atual"
+              >
+                <CalendarCheck className="mr-1.5 size-3.5" />
+                Mês atual
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => setEditorAberto(true)}>
               <Pencil className="mr-1.5 size-3.5" />
               Editar plano

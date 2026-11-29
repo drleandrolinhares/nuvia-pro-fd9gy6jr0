@@ -11,6 +11,46 @@ import {
 import { Button } from '@/components/ui/button'
 import { Edit2, Trash2, Loader2, Search, ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
+
+/** Cartão de total. Tinta branca garantida por `.sobre-escuro` (main.css). */
+function DashVenda({
+  rotulo,
+  qtd,
+  valor,
+  cor,
+  textoClaro,
+}: {
+  rotulo: string
+  qtd: number
+  valor: number
+  cor: string
+  textoClaro?: boolean
+}) {
+  const brl = (v: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
+  return (
+    <div className={cor}>
+      <div
+        className={
+          textoClaro
+            ? 'sobre-escuro rounded-lg px-3 py-2.5 text-white'
+            : 'rounded-lg px-3 py-2.5 text-foreground'
+        }
+      >
+        <p className="text-[9.5px] font-bold uppercase leading-tight tracking-wide opacity-85">
+          {rotulo}
+        </p>
+        <p className="mt-1 text-[20px] font-extrabold leading-none tabular-nums">
+          {qtd}
+          <span className="ml-1 text-[10px] font-semibold opacity-80">
+            {qtd === 1 ? 'venda' : 'vendas'}
+          </span>
+        </p>
+        <p className="mt-0.5 text-[11px] font-semibold tabular-nums opacity-90">{brl(valor)}</p>
+      </div>
+    </div>
+  )
+}
 import {
   Dialog,
   DialogContent,
@@ -50,6 +90,14 @@ export function VendasConcretizadasLista({
   const [dentistas, setDentistas] = useState<any[]>([])
   const [crcs, setCrcs] = useState<any[]>([])
   const [origens, setOrigens] = useState<any[]>([])
+  /**
+   * Vocabulário da ORIGEM DA VENDA — separado do de indicação.
+   * A tabela `origem_venda` é criada pela migration 20261129130000. Se ela
+   * ainda não existir, a consulta falha em silêncio e o select fica só com
+   * "Nenhum": nada quebra e o LEANDRO segue conseguindo editar as outras
+   * informações da venda.
+   */
+  const [origensVenda, setOrigensVenda] = useState<any[]>([])
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [selectedVenda, setSelectedVenda] = useState<any>(null)
   const [saving, setSaving] = useState(false)
@@ -177,6 +225,17 @@ export function VendasConcretizadasLista({
       .eq('ativo', true)
       .order('ordem')
       .then(({ data }) => setOrigens(data || []))
+
+    // Origem da VENDA (canal pago). Tabela pode não existir ainda — o
+    // `catch` e a ausência de erro visível deixam o resto da tela intacto.
+    supabase
+      .from('origem_venda')
+      .select('id, nome')
+      .eq('ativo', true)
+      .order('ordem')
+      .then(({ data, error }) => {
+        if (!error) setOrigensVenda(data || [])
+      })
   }, [])
 
   const handleEdit = (venda: any) => {
@@ -195,6 +254,7 @@ export function VendasConcretizadasLista({
       destino_pagamento: venda.destino_pagamento || 'SICOOB PF 16004-0',
       destino_fiscal: venda.destino_fiscal || 'PESSOA FISICA',
       origem_id: venda.origem_id || 'nenhum',
+      origem_venda_id: venda.origem_venda_id || 'nenhum',
     })
     setEditModalOpen(true)
   }
@@ -246,6 +306,10 @@ export function VendasConcretizadasLista({
           destino_pagamento: selectedVenda.destino_pagamento,
           destino_fiscal: selectedVenda.destino_fiscal,
           origem_id: origem,
+          origem_venda_id:
+            selectedVenda.origem_venda_id && selectedVenda.origem_venda_id !== 'nenhum'
+              ? selectedVenda.origem_venda_id
+              : null,
         })
         .eq('id', selectedVenda.id)
 
@@ -311,6 +375,29 @@ export function VendasConcretizadasLista({
 
   const formatCurrency = (val: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val)
+
+  /**
+   * Totais por avaliador.
+   *
+   * A tabela já traz `dentistas_avaliadores(nome)` do join, e o filtro de
+   * período do componente é o mesmo que alimenta o Dashboard — por isso a
+   * soma aqui bate com os outros números do sistema, sem consulta extra.
+   */
+  const totalVendas = vendas.reduce((s, v) => s + Number(v.valor_tratamento ?? 0), 0)
+
+  const porNome = (nome: string) => {
+    const doNome = vendas.filter((v) => {
+      const n =
+        v.dentistas_avaliadores?.nome ??
+        dentistas.find((d) => d.id === v.dentista_avaliador)?.nome ??
+        ''
+      return n.trim().toUpperCase() === nome.trim().toUpperCase()
+    })
+    return {
+      qtd: doNome.length,
+      valor: doNome.reduce((s, v) => s + Number(v.valor_tratamento ?? 0), 0),
+    }
+  }
   const formatDate = (d: string) => {
     if (!d) return '-'
     const [y, m, day] = d.substring(0, 10).split('-')
@@ -322,10 +409,46 @@ export function VendasConcretizadasLista({
       {/* Ponte com a Sala de Controle: é daqui que saem o faturamento e os
           fechamentos realizados dela, quando a origem é Tráfego Pago.
           Só navegação — nenhuma regra de venda ou comissão é tocada. */}
+      {/* ── DASH DE VENDAS POR AVALIADOR ─────────────────────────────
+          Mesma fonte e mesmo filtro de período da tabela abaixo, para que
+          os totais batam com o Dashboard e com todo o resto do sistema.
+          Calculado no cliente a partir de `vendas`, que já é exatamente o
+          resultado filtrado que a tabela exibe. */}
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <DashVenda
+          rotulo="Vendas totais"
+          qtd={vendas.length}
+          valor={totalVendas}
+          cor="bg-primary"
+          textoClaro
+        />
+        <DashVenda
+          rotulo="Dr. Leandro de Souza"
+          qtd={porNome('Dr. Leandro Linhares').qtd}
+          valor={porNome('Dr. Leandro Linhares').valor}
+          cor="bg-info"
+          textoClaro
+        />
+        <DashVenda
+          rotulo="Dra. Stephani Bitti"
+          qtd={porNome('STEPHANI BITTI SALAZAR').qtd}
+          valor={porNome('STEPHANI BITTI SALAZAR').valor}
+          cor="bg-[hsl(var(--gold-ink))]"
+          textoClaro
+        />
+        <DashVenda
+          rotulo="Vendas diretas"
+          qtd={porNome('CONVERSÃO DIRETA').qtd}
+          valor={porNome('CONVERSÃO DIRETA').valor}
+          cor="bg-success"
+          textoClaro
+        />
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          Vendas com origem <strong className="text-foreground">Tráfego Pago</strong> alimentam
-          automaticamente o realizado da Sala de Controle Comercial.
+          Vendas com origem da venda <strong className="text-foreground">Tráfego Pago</strong>{' '}
+          alimentam automaticamente o realizado da Sala de Controle Comercial.
         </p>
         <Link
           to="/comercial/sala-de-controle"
@@ -597,6 +720,35 @@ export function VendasConcretizadasLista({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* ORIGEM DA VENDA — campo próprio (29/11/2026).
+                Não se mistura com "Origem da Indicação": aquela diz como o
+                paciente chegou; esta diz qual canal PAGO produziu a venda.
+                Marcar "Tráfego Pago" aqui é o que faz a venda aparecer na
+                Sala de Controle Comercial. */}
+            <div className="grid gap-2">
+              <Label>Origem da Venda</Label>
+              <Select
+                value={selectedVenda?.origem_venda_id || 'nenhum'}
+                onValueChange={(v) => setSelectedVenda({ ...selectedVenda, origem_venda_id: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Nenhum" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="nenhum">Nenhum</SelectItem>
+                  {origensVenda.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>
+                      {o.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[10.5px] leading-tight text-muted-foreground">
+                Só a origem <strong className="text-foreground">Tráfego Pago</strong> lança a venda
+                na Sala de Controle. As vendas antigas ficam sem marcação até serem revisadas.
+              </p>
             </div>
           </div>
           <DialogFooter>
