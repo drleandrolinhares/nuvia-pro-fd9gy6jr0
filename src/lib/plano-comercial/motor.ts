@@ -1,29 +1,25 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Motor da Sala de Controle Comercial
+// Motor da Sala de Controle Comercial — a bússola do gestor
 //
-// PRINCÍPIO (29/11/2026, definido pelo LEANDRO):
-//   A META DE FATURAMENTO É A SOBERANA. Ela é digitada à mão e nada mais
-//   a altera. Todo o resto se organiza para responder uma pergunta só:
-//   "quantos leads eu preciso para chegar nesse faturamento?".
+// PRINCÍPIO (29/11/2026, LEANDRO):
+//   A META DE FATURAMENTO É A SOBERANA. Entra à mão, nada a altera.
+//   LEADS NECESSÁRIOS é sempre CALCULADO — nunca preenchido.
 //
-// Duas cadeias paralelas, e o confronto entre elas é o diagnóstico:
+// Duas cadeias e o confronto entre elas:
 //
-//   NECESSIDADE (de trás para frente, derivada da meta)
-//     faturamento desejado ÷ ticket = fechamentos necessários
-//       ÷ taxa de fechamento        = comparecimentos necessários
-//       ÷ taxa de comparecimento    = agendamentos necessários
-//       ÷ taxa de agendamento       = LEADS NECESSÁRIOS
+//   NECESSIDADE (de trás para frente, a partir da meta)
+//     faturamento ÷ ticket = fechamentos
+//       ÷ taxa de fechamento      = comparecimentos
+//       ÷ taxa de comparecimento  = agendamentos
+//       ÷ taxa de agendamento     = LEADS NECESSÁRIOS
 //
-//   DISPONIBILIDADE (da frente para trás, o que a verba compra)
-//     investimento ÷ custo do lead  = LEADS POSSÍVEIS
-//       × agendamento × comparecimento × fechamento
-//       × ticket                    = faturamento alcançável
+//   DISPONIBILIDADE (o que a verba compra)
+//     investimento ÷ custo do lead = LEADS POSSÍVEIS
+//       × taxas × ticket           = faturamento alcançável
 //
-//   Se leads possíveis < leads necessários, a conta NÃO fecha — e a tela
-//   diz exatamente quanto falta.
-//
-// Nada aqui é preenchido à mão além do faturamento desejado, das taxas,
-// do ticket, do investimento e do CPL. Leads é sempre CONSEQUÊNCIA.
+// Margem bruta e capacidade de agenda foram REMOVIDAS da conta em
+// 29/11/2026: não são prioridade desta tela. O que importa é necessidade
+// de investimento, de leads, de agenda e de venda por dia/semana.
 // ─────────────────────────────────────────────────────────────────────────
 
 export type PlanoEntradas = {
@@ -35,17 +31,13 @@ export type PlanoEntradas = {
   cpl: number
   /** Valor médio de um tratamento fechado. */
   ticket: number
-  /** Margem bruta em %. */
-  margemBrutaPct: number
+  /** Dias úteis de atendimento no mês. */
+  diasUteis: number
   taxaAgendamento: number // %
   taxaComparecimento: number // %
   taxaFechamento: number // %
-  /** Quantas avaliações a clínica consegue atender por mês (teto operacional). */
-  capacidadeAvaliacoes: number
-  diasUteis: number
 }
 
-/** A cascata é sempre um conjunto de números; a origem varia. */
 export type Cascata = {
   investimento: number
   leads: number
@@ -57,10 +49,7 @@ export type Cascata = {
 
 const safe = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0)
 
-/**
- * NECESSIDADE: partindo do faturamento desejado, quantos leads são precisos.
- * É a cadeia de trás para frente — a que responde a pergunta do gestor.
- */
+/** NECESSIDADE: do faturamento desejado para trás, quantos leads são precisos. */
 export function cascataNecessaria(e: PlanoEntradas): Cascata {
   const ticket = safe(e.ticket)
   const tA = safe(e.taxaAgendamento) / 100
@@ -73,21 +62,21 @@ export function cascataNecessaria(e: PlanoEntradas): Cascata {
   const agendamentos = tC > 0 ? comparecimentos / tC : 0
   const leads = tA > 0 ? agendamentos / tA : 0
 
-  // O investimento exibido aqui é o que SERIA necessário para comprar
-  // esses leads. O investimento real do plano é comparado depois.
-  const investimento = leads * safe(e.cpl)
-
-  return { investimento, leads, agendamentos, comparecimentos, fechamentos, faturamento }
+  return {
+    investimento: leads * safe(e.cpl),
+    leads,
+    agendamentos,
+    comparecimentos,
+    fechamentos,
+    faturamento,
+  }
 }
 
-/**
- * DISPONIBILIDADE: com a verba e o custo do lead, aonde a operação chega.
- */
+/** DISPONIBILIDADE: com a verba e o custo do lead, aonde a operação chega. */
 export function cascataDisponivel(e: PlanoEntradas): Cascata {
   const investimento = safe(e.investimento)
   const cpl = safe(e.cpl)
-  const leads = cpl > 0 ? investimento / cpl : 0
-  return cascataDeLeads(leads, e, investimento)
+  return cascataDeLeads(cpl > 0 ? investimento / cpl : 0, e, investimento)
 }
 
 /** Cascata a partir de uma quantidade de leads. */
@@ -115,19 +104,23 @@ export function cascataDeLeads(
   }
 }
 
-/** Quantos leads a verba compra. Atalho usado pelos cards de destaque. */
-export function leadsPossiveis(e: PlanoEntradas): number {
-  const cpl = safe(e.cpl)
-  return cpl > 0 ? safe(e.investimento) / cpl : 0
-}
+export const leadsPossiveis = (e: PlanoEntradas) =>
+  safe(e.cpl) > 0 ? safe(e.investimento) / safe(e.cpl) : 0
 
-/** Quantos leads a meta exige. Atalho usado pelos cards de destaque. */
-export function leadsNecessarios(e: PlanoEntradas): number {
-  return cascataNecessaria(e).leads
-}
+export const leadsNecessarios = (e: PlanoEntradas) => cascataNecessaria(e).leads
+
+/** Quanto é preciso INVESTIR para comprar os leads que a meta exige. */
+export const investimentoNecessario = (e: PlanoEntradas) => leadsNecessarios(e) * safe(e.cpl)
+
+/** Meta por dia útil: quanto precisa ser vendido em um único dia. */
+export const vendaDiaria = (e: PlanoEntradas) =>
+  safe(e.diasUteis) > 0 ? safe(e.faturamentoDesejado) / safe(e.diasUteis) : 0
+
+/** Meta por semana: o mês dividido em 4 semanas. */
+export const vendaSemanal = (e: PlanoEntradas) => safe(e.faturamentoDesejado) / 4
 
 // ─────────────────────────────────────────────────────────────────────────
-// O confronto — é aqui que a tela ganha valor
+// O confronto — o veredito da bússola
 // ─────────────────────────────────────────────────────────────────────────
 
 export type Situacao = 'fecha' | 'apertado' | 'nao_fecha' | 'incompleto'
@@ -135,14 +128,16 @@ export type Situacao = 'fecha' | 'apertado' | 'nao_fecha' | 'incompleto'
 export type Confronto = {
   leadsNecessarios: number
   leadsPossiveis: number
-  faltaLeads: number // positivo = falta; negativo = sobra
-  percentualCobertura: number // % — possíveis ÷ necessários
+  faltaLeads: number
+  percentualCobertura: number
   investimentoNecessario: number
   investimentoDisponivel: number
   faltaInvestimento: number
   faturamentoDesejado: number
   faturamentoAlcancavel: number
   gapFaturamento: number
+  vendaDiaria: number
+  vendaSemanal: number
   situacao: Situacao
   situacaoTexto: string
 }
@@ -155,20 +150,20 @@ export function confrontar(e: PlanoEntradas): Confronto {
   const cobertura = nec.leads > 0 ? (disp.leads / nec.leads) * 100 : 0
   const faltaInvestimento = nec.investimento - safe(e.investimento)
 
+  const temDados = safe(e.faturamentoDesejado) > 0 && safe(e.ticket) > 0 && safe(e.cpl) > 0
+
   let situacao: Situacao = 'fecha'
   let situacaoTexto = 'A verba compra os leads que a meta exige.'
-
-  const temDados = safe(e.faturamentoDesejado) > 0 && safe(e.ticket) > 0 && safe(e.cpl) > 0
 
   if (!temDados) {
     situacao = 'incompleto'
     situacaoTexto = 'Faltam dados: informe faturamento desejado, ticket médio e custo do lead.'
   } else if (cobertura < 85) {
     situacao = 'nao_fecha'
-    situacaoTexto = `Não fecha. Faltam ${Math.round(faltaLeads)} leads e ${Math.round(faltaInvestimento)} reais de mídia para a meta de ${e.faturamentoDesejado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`
+    situacaoTexto = `Faltam ${Math.round(faltaLeads)} leads e ${brl(faltaInvestimento)} de mídia para chegar em ${brl(safe(e.faturamentoDesejado))}.`
   } else if (cobertura < 100) {
     situacao = 'apertado'
-    situacaoTexto = `Aperta. A verba cobre ${Math.round(cobertura)}% dos leads necessários — qualquer falta de comparecimento derruba a meta.`
+    situacaoTexto = `A verba cobre ${Math.round(cobertura)}% dos leads necessários. Qualquer falta de comparecimento derruba a meta.`
   }
 
   return {
@@ -182,13 +177,15 @@ export function confrontar(e: PlanoEntradas): Confronto {
     faturamentoDesejado: safe(e.faturamentoDesejado),
     faturamentoAlcancavel: disp.faturamento,
     gapFaturamento: safe(e.faturamentoDesejado) - disp.faturamento,
+    vendaDiaria: vendaDiaria(e),
+    vendaSemanal: vendaSemanal(e),
     situacao,
     situacaoTexto,
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Indicadores
+// Indicadores (sem margem — removida em 29/11/2026)
 // ─────────────────────────────────────────────────────────────────────────
 
 export type Indicadores = {
@@ -198,23 +195,15 @@ export type Indicadores = {
   roas: number
   midiaSobreFaturamento: number
   conversaoTotal: number
-  margemBruta: number
-  lucroDepoisMidia: number
   leadsPorDia: number
   fechamentosPorDia: number
+  /** Quanto do ticket médio é consumido só para adquirir um cliente. */
+  cacSobreTicket: number
 }
 
-/**
- * Indicadores calculados sobre a cascata que de fato vai acontecer —
- * ou seja, a DISPONÍVEL (o que a verba compra), não o desejo.
- * Para comparar com a meta, use `confrontar`.
- */
 export function indicadores(c: Cascata, e: PlanoEntradas): Indicadores {
   const inv = c.investimento
-  const margemPct = safe(e.margemBrutaPct) / 100
   const dias = Math.max(1, safe(e.diasUteis) || 22)
-
-  const margemBruta = c.faturamento * margemPct
   const cac = c.fechamentos > 0 ? inv / c.fechamentos : 0
 
   return {
@@ -228,10 +217,9 @@ export function indicadores(c: Cascata, e: PlanoEntradas): Indicadores {
       (safe(e.taxaComparecimento) / 100) *
       (safe(e.taxaFechamento) / 100) *
       100,
-    margemBruta,
-    lucroDepoisMidia: margemBruta - inv,
     leadsPorDia: c.leads / dias,
     fechamentosPorDia: c.fechamentos / dias,
+    cacSobreTicket: safe(e.ticket) > 0 ? (cac / safe(e.ticket)) * 100 : 0,
   }
 }
 
@@ -249,8 +237,7 @@ export type Alerta = {
 }
 
 export type Diagnostico = {
-  ocupacaoCapacidade: number
-  gargalo: 'verba' | 'capacidade' | 'conversao' | 'custo' | 'nenhum'
+  gargalo: 'verba' | 'conversao' | 'custo' | 'nenhum'
   gargaloTexto: string
   alertas: Alerta[]
 }
@@ -262,10 +249,7 @@ export function diagnosticar(e: PlanoEntradas): Diagnostico {
   const cf = confrontar(e)
   const ind = indicadores(disp, e)
 
-  const cap = safe(e.capacidadeAvaliacoes)
-  const ocupacao = cap > 0 ? (nec.comparecimentos / cap) * 100 : 0
-  const margemPct = safe(e.margemBrutaPct) / 100
-  const brlLocal = (v: number) =>
+  const curto = (v: number) =>
     new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL',
@@ -275,15 +259,14 @@ export function diagnosticar(e: PlanoEntradas): Diagnostico {
   let gargalo: Diagnostico['gargalo'] = 'nenhum'
   let gargaloTexto = 'A conta fecha: a verba compra os leads que a meta exige.'
 
-  // 1. A verba não compra os leads — o gap mais importante
   if (cf.situacao === 'nao_fecha') {
     gargalo = 'verba'
-    gargaloTexto = `Para faturar ${brlLocal(cf.faturamentoDesejado)} são precisos ${Math.round(cf.leadsNecessarios)} leads. Com ${brlLocal(e.investimento)} a ${brlLocal(e.cpl)} cada, a verba compra ${Math.round(cf.leadsPossiveis)}. Faltam ${Math.round(cf.faltaLeads)} leads — o equivalente a ${brlLocal(cf.faltaInvestimento)} a mais de mídia.`
+    gargaloTexto = `A meta de ${curto(cf.faturamentoDesejado)} exige ${Math.round(cf.leadsNecessarios)} leads. Com ${curto(cf.investimentoDisponivel)} a ${curto(e.cpl)} por lead, a verba compra ${Math.round(cf.leadsPossiveis)}. Faltam ${Math.round(cf.faltaLeads)} leads — ${curto(cf.faltaInvestimento)} de mídia.`
     alertas.push({
       nivel: 'critico',
       titulo: 'A verba não sustenta a meta',
-      texto: `Faltam ${Math.round(cf.faltaLeads)} leads (${Math.round(cf.percentualCobertura)}% de cobertura). Sem eles o mês fecha em ${brlLocal(cf.faturamentoAlcancavel)}, ${brlLocal(cf.gapFaturamento)} abaixo do desejado.`,
-      acao: `Três saídas: subir a verba em ${brlLocal(cf.faltaInvestimento)}, baixar o custo do lead, ou reduzir a meta para ${brlLocal(cf.faturamentoAlcancavel)}.`,
+      texto: `Faltam ${Math.round(cf.faltaLeads)} leads (${Math.round(cf.percentualCobertura)}% de cobertura). Do jeito que está, o mês fecha em ${curto(cf.faturamentoAlcancavel)} — ${curto(cf.gapFaturamento)} abaixo do desejado.`,
+      acao: `Subir a verba em ${curto(cf.faltaInvestimento)}, baixar o custo do lead, ou revisar a meta para ${curto(cf.faturamentoAlcancavel)}.`,
     })
   } else if (cf.situacao === 'apertado') {
     gargalo = 'verba'
@@ -291,31 +274,11 @@ export function diagnosticar(e: PlanoEntradas): Diagnostico {
     alertas.push({
       nivel: 'atencao',
       titulo: 'Margem apertada na verba',
-      texto: `Cobertura de ${Math.round(cf.percentualCobertura)}%. Faltam ${Math.round(cf.faltaLeads)} leads para ter folga.`,
-      acao: `Adicionar ${brlLocal(cf.faltaInvestimento)} de mídia ou melhorar o comparecimento para compensar.`,
+      texto: `Cobertura de ${Math.round(cf.percentualCobertura)}%. Faltam ${Math.round(cf.faltaLeads)} leads para haver folga.`,
+      acao: `Adicionar ${curto(cf.faltaInvestimento)} de mídia ou melhorar o comparecimento para compensar.`,
     })
   }
 
-  // 2. Capacidade — agora é NECESSIDADE, não "capacidade"
-  if (cap > 0 && ocupacao > 100) {
-    if (gargalo === 'nenhum') gargalo = 'capacidade'
-    gargaloTexto = `A agenda é o gargalo: a meta exige ${Math.round(nec.comparecimentos)} avaliações e a clínica atende ${Math.round(cap)}. Faltam ${Math.round(nec.comparecimentos - cap)} vagas.`
-    alertas.push({
-      nivel: 'critico',
-      titulo: 'A agenda não comporta a meta',
-      texto: `A meta exige ${Math.round(nec.comparecimentos)} avaliações por mês; a capacidade é ${Math.round(cap)}. Nem verba nem conversão resolvem isso — falta cadeira.`,
-      acao: 'Abrir horários, contratar profissional ou subir o ticket médio para precisar de menos avaliações.',
-    })
-  } else if (cap > 0 && ocupacao > 85) {
-    alertas.push({
-      nivel: 'atencao',
-      titulo: 'Agenda quase lotada',
-      texto: `${Math.round(nec.comparecimentos)} avaliações para ${Math.round(cap)} de capacidade (${Math.round(ocupacao)}%).`,
-      acao: 'Reduzir falta de comparecimento libera vaga sem gastar mais em mídia.',
-    })
-  }
-
-  // 3. Comparecimento
   if (safe(e.taxaComparecimento) < 50 && nec.agendamentos > 0) {
     alertas.push({
       nivel: 'atencao',
@@ -325,7 +288,6 @@ export function diagnosticar(e: PlanoEntradas): Diagnostico {
     })
   }
 
-  // 4. Fechamento
   if (safe(e.taxaFechamento) < 25 && nec.comparecimentos > 0) {
     alertas.push({
       nivel: 'atencao',
@@ -335,39 +297,24 @@ export function diagnosticar(e: PlanoEntradas): Diagnostico {
     })
   }
 
-  // 5. CAC contra margem
-  const margemPorCliente = safe(e.ticket) * margemPct
-  if (ind.cac > 0 && margemPorCliente > 0) {
-    const pctMargem = (ind.cac / margemPorCliente) * 100
-    if (pctMargem > 50) {
-      if (gargalo === 'nenhum') gargalo = 'custo'
-      alertas.push({
-        nivel: 'critico',
-        titulo: 'Custo de aquisição come a margem',
-        texto: `Cada cliente custa ${brlLocal(ind.cac)} e deixa ${brlLocal(margemPorCliente)} de margem bruta — ${pctMargem.toFixed(0)}% consumido só para adquirir.`,
-        acao: 'Baixar o CPL, subir o ticket ou aumentar o fechamento. Investir mais aqui piora o resultado.',
-      })
-    } else if (pctMargem > 35) {
-      alertas.push({
-        nivel: 'atencao',
-        titulo: 'CAC no teto',
-        texto: `${pctMargem.toFixed(0)}% da margem bruta vai para aquisição (${brlLocal(ind.cac)} de ${brlLocal(margemPorCliente)}).`,
-        acao: 'Segure o custo do lead antes de escalar verba.',
-      })
-    }
-  }
-
-  // 6. Prejuízo
-  if (ind.lucroDepoisMidia < 0 && disp.faturamento > 0) {
+  if (ind.cacSobreTicket > 50 && ind.cac > 0) {
+    if (gargalo === 'nenhum') gargalo = 'custo'
     alertas.push({
       nivel: 'critico',
-      titulo: 'Mês no prejuízo',
-      texto: `Margem bruta de ${brlLocal(ind.margemBruta)} não cobre ${brlLocal(e.investimento)} de mídia.`,
-      acao: 'Cortar verba ou mudar o mix de oferta antes de continuar investindo.',
+      titulo: 'Custo de aquisição alto demais',
+      texto: `Cada cliente custa ${curto(ind.cac)} — ${ind.cacSobreTicket.toFixed(0)}% do ticket médio de ${curto(e.ticket)}.`,
+      acao: 'Baixar o custo do lead ou subir o ticket antes de escalar verba.',
+    })
+  } else if (ind.cacSobreTicket > 30 && ind.cac > 0) {
+    alertas.push({
+      nivel: 'atencao',
+      titulo: 'Custo de aquisição no limite',
+      texto: `${ind.cacSobreTicket.toFixed(0)}% do ticket médio vai para adquirir o cliente (${curto(ind.cac)} de ${curto(e.ticket)}).`,
+      acao: 'Segure o custo do lead antes de aumentar a verba.',
     })
   }
 
-  return { ocupacaoCapacidade: ocupacao, gargalo, gargaloTexto, alertas }
+  return { gargalo, gargaloTexto, alertas }
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -381,14 +328,11 @@ export type Simulacao = {
   investimentoNecessario: number
   cobertura: number
   situacao: Situacao
-  /** Quanto A MAIS de faturamento o cenário alcança com a verba atual. */
-  deltaFaturamento: number
 }
 
 /**
- * Cada alavanca muda UMA coisa e recalcula a necessidade da mesma meta.
- * A leitura é: "se eu melhorar isso, quantos leads a menos eu preciso?"
- * — ou seja, quanto a meta fica mais barata de atingir.
+ * Cada alavanca muda UMA variável e recalcula quantos leads a MESMA meta
+ * passa a exigir. É a leitura de "o que deixa a meta mais barata".
  */
 export function simular(e: PlanoEntradas): Simulacao[] {
   const out: Simulacao[] = []
@@ -402,7 +346,6 @@ export function simular(e: PlanoEntradas): Simulacao[] {
       investimentoNecessario: cf.investimentoNecessario,
       cobertura: cf.percentualCobertura,
       situacao: cf.situacao,
-      deltaFaturamento: cf.faturamentoAlcancavel - confrontar(e).faturamentoAlcancavel,
     })
   }
 
@@ -428,16 +371,13 @@ export function simular(e: PlanoEntradas): Simulacao[] {
   return out
 }
 
-/**
- * Sensibilidade do custo do lead: quanto a meta custa em cada faixa.
- */
+/** Sensibilidade do custo do lead: quanto a meta custa em cada faixa. */
 export function sensibilidadeCpl(
   e: PlanoEntradas,
   valores: number[] = [10, 15, 20, 25, 30, 40, 50],
 ) {
   return valores.map((cpl) => {
-    const novo = { ...e, cpl }
-    const cf = confrontar(novo)
+    const cf = confrontar({ ...e, cpl })
     return {
       cpl,
       investimentoNecessario: cf.investimentoNecessario,
@@ -475,7 +415,6 @@ export function calcularRitmo(
   realizado: Cascata,
   diasNoMes: number,
   diaAtual: number,
-  _diasUteisNoMes: number,
 ): Ritmo {
   const dias = Math.max(1, diasNoMes)
   const dia = Math.min(Math.max(1, diaAtual), dias)
@@ -512,12 +451,13 @@ export function calcularRitmo(
     faturamento: realizado.faturamento * fator,
   }
 
+  const semLancamento = realizado.leads === 0 && realizado.faturamento === 0
   const pior = Math.min(progresso.leads, progresso.agendamentos, progresso.faturamento)
+
   let status: Ritmo['status'] = 'no_ritmo'
   let statusTexto = 'No ritmo do plano.'
 
-  if (pior === 0 && realizado.leads === 0 && realizado.faturamento === 0) {
-    status = 'no_ritmo'
+  if (semLancamento) {
     statusTexto = 'Nenhum lançamento ainda neste mês.'
   } else if (pior >= 110) {
     status = 'adiantado'

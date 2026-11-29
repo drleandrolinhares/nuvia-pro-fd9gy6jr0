@@ -43,10 +43,7 @@ function Ajuda({ texto }: { texto: string }) {
   )
 }
 
-/**
- * Cada alavanca muda UMA variável e recalcula QUANTOS LEADS A META EXIGE.
- * A leitura é: melhorar isso deixa a meta mais barata de atingir.
- */
+/** Cada alavanca muda UMA variável e recalcula quantos leads a MESMA meta exige. */
 export function CenarioLab({
   entradas,
   simulacoes,
@@ -92,7 +89,7 @@ export function CenarioLab({
               <h3 className="text-[14px] font-bold text-foreground">
                 Se eu mexer aqui, quantos leads preciso?
               </h3>
-              <Ajuda texto="Cada linha altera uma única variável e recalcula quantos leads a MESMA meta passa a exigir. A coluna da esquerda mostra a economia de leads — e portanto de verba. Quanto menor, mais fácil fechar o mês." />
+              <Ajuda texto="Cada linha altera uma única variável e recalcula quantos leads a MESMA meta passa a exigir. A coluna de leads mostra a economia — e portanto de verba necessária. Quanto menor, mais fácil fechar o mês." />
             </div>
             <Badge variant="outline" className="shrink-0 text-[10px]">
               meta fixa
