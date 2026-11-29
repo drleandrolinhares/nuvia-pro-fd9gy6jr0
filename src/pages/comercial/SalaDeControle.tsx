@@ -193,6 +193,10 @@ export default function SalaDeControle() {
   const [editorAberto, setEditorAberto] = useState(false)
   const [diarioAberto, setDiarioAberto] = useState(false)
   const [rascunho, setRascunho] = useState<PlanoEntradas | null>(null)
+  // Quando as tabelas ainda não foram criadas no Supabase, a tela precisa
+  // DIZER isso — senão parece que o plano está vazio, e o usuário preenche
+  // tudo para descobrir no "salvar" que nada existe do outro lado.
+  const [schemaPendente, setSchemaPendente] = useState<string | null>(null)
 
   const carregarMeses = useCallback(async () => {
     const { data } = await supabase
@@ -214,7 +218,22 @@ export default function SalaDeControle() {
         .eq('mes', mes)
         .maybeSingle()
 
-      if (error) throw error
+      if (error) {
+        // PGRST205 / 42P01: a tabela não existe neste banco.
+        if (
+          error.code === 'PGRST205' ||
+          error.code === '42P01' ||
+          /does not exist|schema cache/i.test(error.message ?? '')
+        ) {
+          setSchemaPendente(error.message ?? 'Tabela ausente')
+          setPlano(null)
+          setDiarios([])
+          return
+        }
+        throw error
+      }
+
+      setSchemaPendente(null)
 
       if (!p) {
         setPlano(null)
@@ -395,6 +414,51 @@ export default function SalaDeControle() {
         </div>
         <Skeleton className="h-64 w-full" />
       </div>
+    )
+  }
+
+  // Tabelas ausentes: aviso explícito, com o SQL à mão.
+  if (schemaPendente) {
+    return (
+      <TooltipProvider delayDuration={150}>
+        <div className="space-y-5">
+          <PageHeader
+            eyebrow="COMERCIAL"
+            title="Sala de Controle Comercial"
+            description="Quanto você quer faturar, quantos leads isso exige e se a verba de mídia paga essa conta."
+            icon={Gauge}
+          />
+          <div className="app-card rounded-xl border border-destructive/30 bg-card p-6">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-destructive/10">
+                <AlertTriangle className="size-5 text-destructive" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-bold text-foreground">
+                  Falta criar as tabelas no banco
+                </h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                  A tela está pronta, mas as tabelas <code>plano_comercial</code> e{' '}
+                  <code>plano_comercial_diario</code> ainda não existem neste Supabase. Rode as duas
+                  migrações no SQL Editor do projeto e recarregue a página.
+                </p>
+                <p className="mt-2 rounded-md bg-muted px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">
+                  {schemaPendente}
+                </p>
+                <div className="mt-3 space-y-1.5 text-[12px] text-muted-foreground">
+                  <p className="font-semibold text-foreground">Ordem dos arquivos:</p>
+                  <p className="font-mono text-[11px]">
+                    1. supabase/migrations/20261119090000_create_plano_comercial.sql
+                  </p>
+                  <p className="font-mono text-[11px]">
+                    2. supabase/migrations/20261129100000_add_faturamento_desejado.sql
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </TooltipProvider>
     )
   }
 
