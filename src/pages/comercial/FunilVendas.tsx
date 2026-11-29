@@ -24,17 +24,35 @@ import { Plus } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { cn } from '@/lib/utils'
 
+/** Abas válidas — usadas para ler ?aba= vindo dos atalhos da home. */
+const ABAS_VALIDAS = [
+  'kanban',
+  'dashboard',
+  'configuracoes',
+  'semaforo',
+  'agenda',
+  'vendas_concretizadas',
+  'oportunidades',
+] as const
+
+type AbaFunil = (typeof ABAS_VALIDAS)[number]
+
 export default function FunilVendas() {
   const { hasPermission } = useAuth()
-  const [view, setView] = useState<
-    | 'kanban'
-    | 'dashboard'
-    | 'configuracoes'
-    | 'semaforo'
-    | 'agenda'
-    | 'vendas_concretizadas'
-    | 'oportunidades'
-  >('dashboard')
+  const [view, setView] = useState<AbaFunil>('dashboard')
+
+  /**
+   * Atalho da home → aba certa (LEANDRO, 29/11/2026).
+   * O card "Vendas Concretizadas" da página inicial aponta para
+   * /comercial/funil?aba=vendas_concretizadas. Sem isto o Funil sempre
+   * abriria no Dashboard e o atalho mentiria sobre o que entrega.
+   */
+  useEffect(() => {
+    const aba = new URLSearchParams(window.location.search).get('aba')
+    if (aba && (ABAS_VALIDAS as readonly string[]).includes(aba)) {
+      setView(aba as AbaFunil)
+    }
+  }, [])
 
   /**
    * LANÇAR no topo (pedido do LEANDRO, 29/11/2026).

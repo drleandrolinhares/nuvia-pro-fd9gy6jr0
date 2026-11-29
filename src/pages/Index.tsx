@@ -177,11 +177,14 @@ const ACESSOS_RAPIDOS: {
   permission?: string[]
 }[] = [
   {
-    titulo: 'Agenda',
-    descricao: 'Pacientes, agenda do dia e confirmações',
-    url: '/comercial/pacientes',
+    // LEANDRO (29/11/2026): aqui era "Agenda", apontando para a lista de
+    // pacientes. Na home o atalho agora abre a aba Vendas Concretizadas do
+    // Funil (?aba=vendas_concretizadas), que é onde o fechamento é lançado.
+    titulo: 'Vendas Concretizadas',
+    descricao: 'Fechamentos do período por avaliador',
+    url: '/comercial/funil?aba=vendas_concretizadas',
     icon: CalendarDays,
-    permission: ['Acessar Pacientes'],
+    permission: ['Acessar Funil de Vendas'],
   },
   {
     titulo: 'Funil de vendas',
@@ -226,8 +229,9 @@ const ACESSOS_RAPIDOS: {
     permission: ['Acessar Pedidos'],
   },
   {
-    titulo: 'Ficha de evolução',
-    descricao: 'Execução dos tratamentos (FET)',
+    // LEANDRO (29/11/2026): no sistema o nome é FET — aqui também.
+    titulo: 'FET',
+    descricao: 'Ficha de evolução, execução dos tratamentos',
     url: '/operacional/fet',
     icon: FileText,
     permission: ['Acessar FET'],
@@ -240,11 +244,13 @@ const ACESSOS_RAPIDOS: {
     permission: ['Acessar Manutenções'],
   },
   {
-    titulo: 'Pessoas',
-    descricao: 'Ponto, treinamentos e comunicados',
-    url: '/intranet/performance',
-    icon: GraduationCap,
-    permission: ['Acessar Performance'],
+    // LEANDRO (29/11/2026): era "Pessoas" e levava para PERFORMANCE DA
+    // EQUIPE. O atalho agora vai direto ao CONTROLE DE PONTO.
+    titulo: 'Controle de Ponto',
+    descricao: 'Entradas, saídas e espelho de ponto',
+    url: '/administrativo/ponto',
+    icon: Clock,
+    permission: ['Acessar Controle de Ponto'],
   },
 ]
 
