@@ -413,7 +413,21 @@ export function AppSidebar() {
     const aoAbrirGrupo = (ev: Event) => {
       const grupo = (ev as CustomEvent<{ grupo?: string }>).detail?.grupo
       if (!grupo) return
-      setOpenGroups((prev) => ({ ...prev, [grupo]: true }))
+      /**
+       * `openGroups` é a fonte da verdade do `open` de cada Collapsible
+       * (`open={openGroups[group.title] ?? groupActive}`), então gravar aqui já
+       * abre o grupo. Também persiste, para sobreviver à navegação — o
+       * AppSidebar lê essa mesma chave no estado inicial.
+       */
+      setOpenGroups((prev) => {
+        const proximo = { ...prev, [grupo]: true }
+        try {
+          localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(proximo))
+        } catch {
+          /* preferência não persistida */
+        }
+        return proximo
+      })
       if (isMobile) setOpenMobile(true)
       else setOpen(true)
     }

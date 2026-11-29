@@ -14,7 +14,7 @@ import {
   LayoutGrid,
   FileText,
 } from 'lucide-react'
-import { SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
 import { useClock } from '@/hooks/use-clock'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -151,6 +151,17 @@ export function AppHeader() {
   const location = useLocation()
   const navigate = useNavigate()
   const { hasPermission, user } = useAuth()
+  /**
+   * Estado real da gaveta. Antes o clique no grupo mexia só em localStorage e
+   * num evento — e não abria nada, porque com o menu recolhido o conteúdo dos
+   * grupos nem é montado. Foi o defeito que o LEANDRO viu em 29/11/2026.
+   */
+  const { open: menuAberto, setOpen: abrirMenu, isMobile, setOpenMobile, openMobile } = useSidebar()
+  const [isOpen, setIsOpen] = useState(menuAberto)
+
+  useEffect(() => {
+    setIsOpen(menuAberto || (isMobile && openMobile))
+  }, [menuAberto, isMobile, openMobile])
   const [calculadoraOpen, setCalculadoraOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [naoLidas, setNaoLidas] = useState(0)
@@ -573,47 +584,46 @@ export function AppHeader() {
                   <ChevronRight className="size-3.5" />
                 </li>
                 <li className="hidden min-w-0 sm:block">
-                  {rotaDoGrupo && rotaDoGrupo !== location.pathname ? (
-                    <button
-                      type="button"
-                      title={`Abrir o menu ${groupTitle}`}
-                      onClick={() => {
-                        /**
-                         * Pedido do LEANDRO (29/11/2026): clicar no grupo do
-                         * breadcrumb deve ABRIR O MENU naquele grupo, não só
-                         * navegar. O estado dos grupos vive no AppSidebar e é
-                         * persistido em localStorage com esta mesma chave —
-                         * escrever aqui é o caminho mais curto e não acopla os
-                         * dois componentes a um contexto novo.
-                         */
-                        try {
-                          const bruto = localStorage.getItem('nuvia_sidebar_open_groups')
-                          const atual = bruto ? JSON.parse(bruto) : {}
-                          localStorage.setItem(
-                            'nuvia_sidebar_open_groups',
-                            JSON.stringify({ ...atual, [groupTitle as string]: true }),
-                          )
-                        } catch {
-                          /* preferência não persistida — não impede a navegação */
-                        }
-                        // Leva ao menu da página mestre e recarrega a árvore
-                        // do menu para ele abrir já expandido.
-                        navigate(rotaDoGrupo, { state: { abrirGrupo: groupTitle } })
-                        window.dispatchEvent(
-                          new CustomEvent('nuvia:abrir-grupo', {
-                            detail: { grupo: groupTitle },
-                          }),
+                  {/* O grupo é SEMPRE clicável — inclusive quando já estamos na
+                      página mestre dele. Era esse o defeito: com
+                      `rotaDoGrupo !== location.pathname`, o clique morria na
+                      própria página destino da navegação anterior (29/11/2026).
+                      Agora clicar só abre o menu, e a navegação para a página
+                      mestre acontece apenas se ainda não estivermos nela. */}
+                  <button
+                    type="button"
+                    title={`Abrir o menu ${groupTitle}`}
+                    onClick={() => {
+                      // 1. Persiste a preferência: o menu nasce aberto no grupo.
+                      try {
+                        const bruto = localStorage.getItem('nuvia_sidebar_open_groups')
+                        const atual = bruto ? JSON.parse(bruto) : {}
+                        localStorage.setItem(
+                          'nuvia_sidebar_open_groups',
+                          JSON.stringify({ ...atual, [groupTitle as string]: true }),
                         )
-                      }}
-                      className="block max-w-[150px] truncate text-left font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                    >
-                      {groupTitle}
-                    </button>
-                  ) : (
-                    <span className="block truncate font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80">
-                      {groupTitle}
-                    </span>
-                  )}
+                      } catch {
+                        /* preferência não persistida — não impede a abertura */
+                      }
+                      // 2. Abre a gaveta se estiver recolhida (desktop) e
+                      //    pede ao menu que expanda o grupo.
+                      if (isMobile) setOpenMobile(true)
+                      else abrirMenu(true)
+                      window.dispatchEvent(
+                        new CustomEvent('nuvia:abrir-grupo', {
+                          detail: { grupo: groupTitle },
+                        }),
+                      )
+                      // 3. Só navega se ainda não estivermos na página mestre,
+                      //    para o clique não jogar a tela para outro lugar.
+                      if (rotaDoGrupo && rotaDoGrupo !== location.pathname) {
+                        navigate(rotaDoGrupo)
+                      }
+                    }}
+                    className="block max-w-[150px] truncate text-left font-medium uppercase tracking-[0.08em] text-[11px] text-muted-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  >
+                    {groupTitle}
+                  </button>
                 </li>
               </>
             )}
