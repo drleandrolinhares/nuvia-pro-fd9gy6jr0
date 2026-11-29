@@ -1840,7 +1840,7 @@ function EditorPlano({
                     Fecham. p/ a meta
                   </p>
                   <p className="text-right text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Mesmos {num(fechamentos)} fecham.
+                    Mesmos {num(e.ticket > 0 ? e.faturamentoDesejado / e.ticket : 0)} fecham.
                   </p>
                 </div>
                 {[
@@ -1869,7 +1869,7 @@ function EditorPlano({
                         {num(fechC)}
                       </p>
                       <p className="text-right text-[11px] font-bold tabular-nums text-gold-ink">
-                        {brl(fechamentos * ticketC)}
+                        {brl((e.ticket > 0 ? e.faturamentoDesejado / e.ticket : 0) * ticketC)}
                       </p>
                     </div>
                   )
