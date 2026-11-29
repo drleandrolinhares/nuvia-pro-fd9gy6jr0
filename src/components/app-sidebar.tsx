@@ -152,13 +152,6 @@ export const navData = [
         permission: ['Acessar Gestão de Vendas PJ'],
       },
       {
-        // Era o projeto separado Skip 74164.
-        title: 'FLUXO DE CAIXA',
-        url: '/financeiro/fluxo-caixa',
-        icon: Wallet,
-        permission: ['Ver Fluxo de Caixa'],
-      },
-      {
         // O plano do mês, o ritmo diário e onde mexer. Alimentado à mão;
         // a ideia é que a equipe olhe aqui todo dia antes de abrir o Meta.
         title: 'SALA DE CONTROLE',
@@ -198,6 +191,15 @@ export const navData = [
         url: '/financeiro/fiscal',
         icon: Landmark,
         permission: ['Acessar Gestão Fiscal'],
+      },
+      {
+        // Era o projeto separado Skip 74164. Estava no grupo COMERCIAL, o que
+        // fazia o breadcrumb de /financeiro/fluxo-caixa mostrar "COMERCIAL" —
+        // corrigido em 29/11/2026: a tela é de caixa, o grupo é Financeiro.
+        title: 'FLUXO DE CAIXA',
+        url: '/financeiro/fluxo-caixa',
+        icon: Wallet,
+        permission: ['Ver Fluxo de Caixa'],
       },
       {
         title: 'INADIMPLÊNCIA',
