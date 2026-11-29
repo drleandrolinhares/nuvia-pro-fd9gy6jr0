@@ -140,12 +140,28 @@ const acharGrupo = (pathname: string) => {
 const grupoPorSegmento = (pathname: string) => {
   const raiz = pathname.split('/').filter(Boolean)[0]
   if (!raiz) return null
+
+  const candidatos: any[] = []
   for (const group of navData as any[]) {
     if (group.isDirectLink) continue
     const itens: any[] = group.items ?? []
-    if (itens.some((item) => String(item.url).startsWith(`/${raiz}`))) return group
+    if (itens.some((item) => String(item.url).startsWith(`/${raiz}`))) candidatos.push(group)
   }
-  return null
+  if (candidatos.length === 0) return null
+
+  /**
+   * Há telas repetidas em dois grupos (RATEIO ENTRE EMPRESAS está em COMERCIAL
+   * e em FINANCEIRO apontando para /financeiro/vendas-pj). Pegar o primeiro
+   * candidato fazia /financeiro/vendas-pj dizer "COMERCIAL" no breadcrumb.
+   * Aqui vence o grupo que tem um item cuja URL começa exatamente pela raiz da
+   * página — ou seja, o grupo dono de fato.
+   */
+  const dono = candidatos.find((g) =>
+    (g.items ?? []).some(
+      (item: any) => String(item.url) === pathname || String(item.url).startsWith(`/${raiz}/`),
+    ),
+  )
+  return dono ?? candidatos[0]
 }
 
 /** Primeira página do grupo que este usuário realmente pode abrir. */
