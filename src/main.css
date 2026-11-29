@@ -447,6 +447,41 @@
   }
 }
 
+/* ------------------------------------------------------------------
+   TINTA CLARA SOBRE SUPERFÍCIE ESCURA — garantia (29/11/2026)
+
+   `legacy-bridge.css` remapeia `.text-white` para `--foreground` (navy
+   escuro) em TODO o conteúdo. Isso existe porque as telas antigas eram
+   escritas para fundo escuro e precisavam virar tema claro.
+
+   O problema: quando a superfície é de fato escura (navy da marca, um
+   painel vermelho de alerta, um cabeçalho verde), `.text-white` também
+   vira navy e o texto desaparece — medido nos prints de 29/11/2026 na
+   Sala de Controle: números cinza-escuros sobre o painel navy da meta.
+
+   Solução: qualquer container com a classe `sobre-escuro` restaura a
+   tinta clara nos descendentes, com `!important` para vencer a ponte.
+   É declarativo e vale para telas futuras — basta marcar o container.
+------------------------------------------------------------------- */
+.sobre-escuro :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200) {
+  color: #ffffff !important;
+}
+.sobre-escuro :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-white\/70) {
+  color: rgb(255 255 255 / 0.78) !important;
+}
+.sobre-escuro :is(.text-white\/80) {
+  color: rgb(255 255 255 / 0.85) !important;
+}
+.sobre-escuro :is(.text-amber-200, .text-amber-300, .text-amber-400) {
+  color: #fde68a !important;
+}
+.sobre-escuro :is(.text-emerald-200, .text-emerald-300) {
+  color: #a7f3d0 !important;
+}
+.sobre-escuro :is(.text-red-200, .text-red-300) {
+  color: #fecaca !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

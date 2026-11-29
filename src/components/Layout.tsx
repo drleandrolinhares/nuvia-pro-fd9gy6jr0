@@ -111,6 +111,10 @@ export default function Layout() {
     location.pathname.includes('/precificacao') ||
     location.pathname.includes('/intranet/onboarding') ||
     location.pathname.includes('/intranet/treinamentos') ||
+    // A Sala de Controle é um painel de leitura: precisa da largura toda.
+    // Com o teto de 1560px sobrava faixa morta dos dois lados e a página
+    // ficava estreita, empurrando tudo para baixo (29/11/2026).
+    location.pathname.includes('/comercial/sala-de-controle') ||
     isLaboratorios ||
     isViewer
   const isChat = location.pathname.startsWith('/chat')

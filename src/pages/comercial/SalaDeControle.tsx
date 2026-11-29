@@ -106,45 +106,51 @@ const TEMAS: Record<string, TemaBloco> = {
     rodape: 'bg-white/10 text-white',
     chip: 'bg-white/15 text-white',
   },
+  // ── Os demais blocos usam a paleta de tokens do sistema.
+  // Sky, violet e emerald do Tailwind NÃO estão no legacy-bridge nem no
+  // tema: `text-sky-950` não existe no CSS gerado e o navegador cai no
+  // preto herdado — foi o que aconteceu no print de 29/11/2026 (letras
+  // escuras nas faixas). `--info`, `--warning`, `--accent` e `--success`
+  // estão definidos em main.css e são seguros.
   trafego: {
     nome: 'Tráfego pago',
-    borda: 'border-sky-300',
-    fundo: 'bg-sky-50',
-    tinta: 'text-sky-950',
-    iconeBg: 'bg-sky-600 text-white',
-    barra: 'bg-sky-200',
-    rodape: 'bg-sky-100/80 text-sky-950',
-    chip: 'bg-sky-600 text-white',
+    borda: 'border-info/35',
+    fundo: 'bg-info/[0.06]',
+    tinta: 'text-foreground',
+    iconeBg: 'bg-info text-white',
+    barra: 'bg-info/25',
+    rodape: 'bg-info/10 text-foreground',
+    chip: 'bg-info text-white',
   },
   vendas: {
     nome: 'Valor e vendas',
-    borda: 'border-amber-300',
-    fundo: 'bg-amber-50',
-    tinta: 'text-amber-950',
-    iconeBg: 'bg-amber-500 text-white',
-    barra: 'bg-amber-200',
-    rodape: 'bg-amber-100/80 text-amber-950',
-    chip: 'bg-amber-500 text-white',
+    borda: 'border-secondary/60',
+    fundo: 'bg-accent',
+    tinta: 'text-foreground',
+    iconeBg: 'bg-gold-ink text-white',
+    barra: 'bg-secondary/45',
+    rodape: 'bg-secondary/20 text-foreground',
+    chip: 'bg-gold-ink text-white',
   },
   conversao: {
     nome: 'Conversão',
-    borda: 'border-violet-300',
-    fundo: 'bg-violet-50',
-    tinta: 'text-violet-950',
-    iconeBg: 'bg-violet-600 text-white',
-    barra: 'bg-violet-200',
-    rodape: 'bg-violet-100/80 text-violet-950',
-    chip: 'bg-violet-600 text-white',
+    borda: 'border-primary/25',
+    fundo: 'bg-primary/[0.04]',
+    tinta: 'text-foreground',
+    iconeBg: 'bg-primary text-white',
+    barra: 'bg-primary/25',
+    rodape: 'bg-primary/[0.07] text-foreground',
+    chip: 'bg-primary text-white',
   },
   agenda: {
     nome: 'Agenda',
-    borda: 'border-emerald-300',
-    fundo: 'bg-emerald-50',
-    tinta: 'text-emerald-950',
-    iconeBg: 'bg-emerald-600 text-white',
-    barra: 'bg-emerald-200',
-    rodape: 'bg-emerald-100/80 text-emerald-950',
-    chip: 'bg-emerald-600 text-white',
+    borda: 'border-success/35',
+    fundo: 'bg-success/[0.06]',
+    tinta: 'text-foreground',
+    iconeBg: 'bg-success text-white',
+    barra: 'bg-success/25',
+    rodape: 'bg-success/10 text-foreground',
+    chip: 'bg-success text-white',
   },
 }
 
@@ -659,7 +665,9 @@ function Bussola({
     <div className="overflow-hidden rounded-xl border border-border shadow-card">
       <div className="grid lg:grid-cols-[1fr_1fr]">
         {/* META */}
-        <div className={cn('relative px-6 py-6 text-white sm:px-7 sm:py-7', cores.painel)}>
+        <div
+          className={cn('sobre-escuro relative px-6 py-6 text-white sm:px-7 sm:py-7', cores.painel)}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <span className="grid size-7 place-items-center rounded-md bg-white/15">
               <Target className="size-4" />
@@ -794,7 +802,12 @@ function Bussola({
       </div>
 
       {/* faixa de veredito */}
-      <div className={cn('flex items-center gap-2 px-6 py-2.5 text-white sm:px-7', cores.faixa)}>
+      <div
+        className={cn(
+          'sobre-escuro flex items-center gap-2 px-6 py-2.5 text-white sm:px-7',
+          cores.faixa,
+        )}
+      >
         {cf.situacao === 'fecha' ? (
           <CheckCircle2 className="size-4 shrink-0" />
         ) : (
@@ -996,7 +1009,7 @@ function AlertaConta({
     >
       <div
         className={cn(
-          'flex flex-wrap items-center gap-2.5 px-5 py-3 text-white',
+          'sobre-escuro flex flex-wrap items-center gap-2.5 px-5 py-3 text-white',
           apertado ? 'bg-amber-600' : 'bg-destructive',
         )}
       >
