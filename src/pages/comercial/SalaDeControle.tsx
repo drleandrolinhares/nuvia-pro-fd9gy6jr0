@@ -648,6 +648,96 @@ export default function SalaDeControle() {
           </div>
         </div>
 
+        {/* ────────────────────────────────────────────────────────────────
+            TICKET MÉDIO EM DESTAQUE (pedido do LEANDRO, 29/11/2026)
+
+            "Preciso que o ticket médio configurado sempre apareça nesta tela;
+             se eu mudar, o apresentado muda também; e preciso que as pessoas
+             tenham clareza do ticket médio."
+
+            Ler `entradas.ticket`, que vem do plano salvo daquele mês: mudar no
+            "Editar plano" e salvar reflete aqui na hora, sem outro lugar para
+            atualizar. Fica no topo, antes da bússola, porque é o número que
+            multiplica todo o resto.
+            ──────────────────────────────────────────────────────────────── */}
+        <div className="overflow-hidden rounded-xl border-2 border-gold-ink/40 bg-card shadow-card">
+          <div className="grid gap-0 md:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
+            <div className="bg-gold-ink px-4 py-3 text-white sobre-escuro">
+              <div className="flex items-center gap-1.5">
+                <CircleDollarSign className="size-3.5 opacity-85" />
+                <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] opacity-85">
+                  Ticket médio do plano
+                </span>
+              </div>
+              <p className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular-nums">
+                {brl(entradas.ticket)}
+              </p>
+              <p className="mt-1 text-[10px] leading-tight opacity-85">cada fechamento vale isto</p>
+            </div>
+
+            <div className="grid gap-2 px-4 py-3 sm:grid-cols-3">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Fechamentos p/ a meta
+                </p>
+                <p className="mt-0.5 text-[17px] font-extrabold tabular-nums text-foreground">
+                  {num(fechamentos)}
+                </p>
+                <p className="text-[9.5px] leading-tight text-muted-foreground">
+                  {brl(cf.faturamentoDesejado)} ÷ {brl(entradas.ticket)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Se o ticket subir 10%
+                </p>
+                <p className="mt-0.5 text-[17px] font-extrabold tabular-nums text-success">
+                  {num(entradas.ticket > 0 ? cf.faturamentoDesejado / (entradas.ticket * 1.1) : 0)}
+                </p>
+                <p className="text-[9.5px] leading-tight text-muted-foreground">
+                  {num(
+                    Math.max(
+                      0,
+                      fechamentos -
+                        (entradas.ticket > 0
+                          ? cf.faturamentoDesejado / (entradas.ticket * 1.1)
+                          : 0),
+                    ),
+                  )}{' '}
+                  fechamentos a menos
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Mesmos {num(fechamentos)} fecham., +10%
+                </p>
+                <p className="mt-0.5 text-[17px] font-extrabold tabular-nums text-gold-ink">
+                  {brl(fechamentos * entradas.ticket * 1.1)}
+                </p>
+                <p className="text-[9.5px] leading-tight text-muted-foreground">
+                  +{brl(fechamentos * entradas.ticket * 0.1)} sem vender mais
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 bg-muted/40 px-4 py-1.5">
+            <p className="text-[10px] leading-tight text-muted-foreground">
+              O ticket médio multiplica o resultado:{' '}
+              <strong className="text-foreground">mesmo número de fechamentos</strong> com ticket
+              maior entrega mais dinheiro.
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-1.5 text-[10px]"
+              onClick={() => setEditorAberto(true)}
+            >
+              <Pencil className="mr-1 size-3" />
+              Alterar ticket
+            </Button>
+          </div>
+        </div>
+
         <Bussola
           cf={cf}
           entradas={entradas}
@@ -1844,11 +1934,19 @@ function EditorPlano({
                   </p>
                 </div>
                 {[
-                  { rotulo: 'Ticket atual', fator: 1 },
+                  { rotulo: 'Ticket do plano', fator: 1 },
                   { rotulo: '+50% no ticket', fator: 1.5 },
                   { rotulo: 'Ticket dobrado', fator: 2 },
                 ].map((c, i) => {
-                  const ticketC = entradas.ticket * c.fator
+                  /**
+                   * `e.ticket` é o que está sendo DIGITADO agora; `entradas.ticket`
+                   * é o valor salvo que veio do painel. Usar o do painel fazia a
+                   * tabela ignorar o que o usuário acabou de digitar — o bug que
+                   * o LEANDRO viu em 29/11/2026, com a linha "Ticket atual"
+                   * mostrando R$ 8.000 enquanto o campo dizia outro valor.
+                   */
+                  const ticketBase = e.ticket > 0 ? e.ticket : entradas.ticket
+                  const ticketC = ticketBase * c.fator
                   const fechC = ticketC > 0 ? cf.faturamentoDesejado / ticketC : 0
                   return (
                     <div
