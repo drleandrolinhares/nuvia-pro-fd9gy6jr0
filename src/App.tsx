@@ -49,6 +49,7 @@ const Treinamentos = carregar(() => import('./pages/intranet/Treinamentos'))
 const Negociacao = carregar(() => import('./pages/comercial/Negociacao'))
 const Vendas = carregar(() => import('./pages/comercial/Vendas'))
 const CrcPerformance = carregar(() => import('./pages/comercial/CrcPerformance'))
+const SalaDeControle = carregar(() => import('./pages/comercial/SalaDeControle'))
 const FunilVendas = carregar(() => import('./pages/comercial/FunilVendas'))
 const Pacientes = carregar(() => import('./pages/comercial/Pacientes'))
 const ControleComissoes = carregar(() => import('./pages/comercial/ControleComissoes'))
@@ -684,6 +685,14 @@ const AppRoutes = () => {
             element={
               <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
                 <CrcPerformance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/comercial/sala-de-controle"
+            element={
+              <ProtectedRoute allowedPermissions={['Acessar Gestão de Vendas']}>
+                <SalaDeControle />
               </ProtectedRoute>
             }
           />

@@ -11,6 +11,7 @@ import {
   FileBarChart,
   FileText,
   Fingerprint,
+  Gauge,
   Handshake,
   Landmark,
   CircleDollarSign,
@@ -156,6 +157,14 @@ export const navData = [
         url: '/financeiro/fluxo-caixa',
         icon: Wallet,
         permission: ['Ver Fluxo de Caixa'],
+      },
+      {
+        // O plano do mês, o ritmo diário e onde mexer. Alimentado à mão;
+        // a ideia é que a equipe olhe aqui todo dia antes de abrir o Meta.
+        title: 'SALA DE CONTROLE',
+        url: '/comercial/sala-de-controle',
+        icon: Gauge,
+        permission: ['Acessar Gestão de Vendas'],
       },
       {
         title: 'PERFORMANCE CRC',
