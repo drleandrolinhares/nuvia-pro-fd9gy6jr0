@@ -477,6 +477,19 @@ export default function SalaDeControle() {
                     ))}
                   </SelectContent>
                 </Select>
+                {/* Mesmo botão da tela principal: ao olhar outro mês, um clique
+                    volta para o mês corrente. */}
+                {mes !== mesISO(hoje) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setMes(mesISO(hoje))}
+                    title="Voltar ao mês atual"
+                  >
+                    <CalendarCheck className="mr-1.5 size-3.5" />
+                    Mês atual
+                  </Button>
+                )}
                 <Button size="sm" onClick={() => setEditorAberto(true)}>
                   <Sparkles className="mr-1.5 size-3.5" />
                   Montar a bússola
