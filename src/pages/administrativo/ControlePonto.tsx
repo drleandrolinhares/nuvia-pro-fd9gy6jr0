@@ -49,6 +49,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/use-auth'
 import { contemBusca } from '@/lib/busca'
+import { normalizarLinhaDia } from '@/lib/ponto-momentos'
 import { RankingGraficos } from '@/components/ponto/ranking-graficos'
 import {
   COR_STATUS,
@@ -338,7 +339,18 @@ export default function ControlePonto() {
       setCarregandoDia(true)
       try {
         const r = await relatorioDoDia(d, unidade)
-        setDia(r)
+        // O banco devolve `previstos` preenchido e `momentos` vazio; montar
+        // aqui é o que faz a tabela aparecer (ver src/lib/ponto-momentos.ts).
+        if (r?.linhas) {
+          const escalaPadrao = escalas.find((e) => e.padrao) || escalas[0]
+          const opts = {
+            tolerancia_min: escalaPadrao?.tolerancia_min ?? 10,
+            antecedencia_min: escalaPadrao?.antecedencia_esperada_min ?? 5,
+          }
+          setDia({ ...r, linhas: r.linhas.map((l) => normalizarLinhaDia(l, opts)) })
+        } else {
+          setDia(r)
+        }
       } catch (e: any) {
         toast({
           title: 'Não consegui montar o dia',
@@ -349,7 +361,8 @@ export default function ControlePonto() {
         setCarregandoDia(false)
       }
     },
-    [toast, unidade],
+    // `escalas` entra na lista porque a tolerância usada no semáforo vem dela
+    [toast, unidade, escalas],
   )
 
   useEffect(() => {
@@ -947,12 +960,31 @@ export default function ControlePonto() {
                                         </span>
                                       )}
                                     </TableCell>
-                                    {ms.length === 4 ? (
-                                      ms.map((m) => (
-                                        <TableCell key={m.i} className="p-1.5 align-top">
-                                          <CelulaMomento m={m} />
-                                        </TableCell>
-                                      ))
+                                    {/* Antes o teste era `ms.length === 4`. Como o
+                                        banco devolvia `momentos: []` mesmo com
+                                        os 4 horários em `previstos`, a tabela
+                                        inteira era trocada pela frase de erro.
+                                        Agora só cai no aviso quando de fato não
+                                        existe previsão nenhuma. */}
+                                    {ms.length > 0 ? (
+                                      <>
+                                        {ms.map((m) => (
+                                          <TableCell key={m.i} className="p-1.5 align-top">
+                                            <CelulaMomento m={m} />
+                                          </TableCell>
+                                        ))}
+                                        {ms.length < 4 &&
+                                          Array.from({ length: 4 - ms.length }).map((_, k) => (
+                                            <TableCell
+                                              key={`vazio-${k}`}
+                                              className="p-1.5 align-top"
+                                            >
+                                              <span className="text-[11px] text-muted-foreground">
+                                                —
+                                              </span>
+                                            </TableCell>
+                                          ))}
+                                      </>
                                     ) : (
                                       <TableCell
                                         colSpan={4}
