@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Users,
   Search,
+  Grid3x3,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -25,6 +26,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { CargoDialog } from './CargoDialog'
 import { PermissoesEditorDialog } from './PermissoesEditorDialog'
+import { PermissoesPorFuncao } from './PermissoesPorFuncao'
 import { getUsuarios } from '@/services/usuarios'
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase/client'
@@ -189,7 +191,7 @@ export function PermissoesTab() {
 
       <CardContent>
         <Tabs defaultValue="cargos" className="w-full">
-          <TabsList className="mb-4 grid w-full grid-cols-2">
+          <TabsList className="mb-4 grid w-full grid-cols-3">
             <TabsTrigger value="cargos" className="uppercase tracking-wider text-xs font-bold">
               <Shield className="size-4 mr-2" /> Padrão por cargo
               <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px]">
@@ -202,6 +204,12 @@ export function PermissoesTab() {
                 {comExcecao}
               </Badge>
             </TabsTrigger>
+            {/* SEGUNDO CAMINHO (LEANDRO, 30/11/2026): escolher a FUNÇÃO e
+                marcar/desmarcar vários usuários de uma vez. As duas abas
+                acima continuam exatamente como estavam. */}
+            <TabsTrigger value="por-funcao" className="uppercase tracking-wider text-xs font-bold">
+              <Grid3x3 className="size-4 mr-2" /> Por função
+            </TabsTrigger>
           </TabsList>
 
           <div className="relative mb-4">
@@ -213,6 +221,11 @@ export function PermissoesTab() {
               className="h-9 pl-9 text-[13px]"
             />
           </div>
+
+          {/* ===== SEGUNDO CAMINHO: por função (escolho a função, vejo todos) ===== */}
+          <TabsContent value="por-funcao">
+            <PermissoesPorFuncao />
+          </TabsContent>
 
           {/* ---------- PADRÃO POR CARGO ---------- */}
           <TabsContent value="cargos" className="space-y-3">
