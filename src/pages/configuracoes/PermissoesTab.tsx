@@ -40,6 +40,7 @@ export function PermissoesTab() {
   const [loading, setLoading] = useState(true)
   const [partialError, setPartialError] = useState(false)
   const [busca, setBusca] = useState('')
+  const [abaAtual, setAbaAtual] = useState('cargos')
   const { toast } = useToast()
 
   const [cargoDialogOpen, setCargoDialogOpen] = useState(false)
@@ -190,7 +191,7 @@ export function PermissoesTab() {
       </CardHeader>
 
       <CardContent>
-        <Tabs defaultValue="cargos" className="w-full">
+        <Tabs value={abaAtual} onValueChange={setAbaAtual} className="w-full">
           <TabsList className="mb-4 grid w-full grid-cols-3">
             <TabsTrigger value="cargos" className="uppercase tracking-wider text-xs font-bold">
               <Shield className="size-4 mr-2" /> Padrão por cargo
@@ -212,15 +213,21 @@ export function PermissoesTab() {
             </TabsTrigger>
           </TabsList>
 
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar cargo, pessoa ou e-mail..."
-              className="h-9 pl-9 text-[13px]"
-            />
-          </div>
+          {/* Esta barra só filtra as abas de CARGO e de PESSOA. Na aba
+              "Por função" ela não tem efeito — e por isso o LEANDRO digitou
+              "sala de" aqui e não aconteceu nada (30/11). Passa a aparecer
+              apenas nas outras duas abas. */}
+          {abaAtual !== 'por-funcao' && (
+            <div className="relative mb-4">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar cargo, pessoa ou e-mail..."
+                className="h-9 pl-9 text-[13px]"
+              />
+            </div>
+          )}
 
           {/* ===== SEGUNDO CAMINHO: por função (escolho a função, vejo todos) ===== */}
           <TabsContent value="por-funcao">

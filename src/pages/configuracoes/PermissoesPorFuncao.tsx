@@ -23,7 +23,18 @@ import {
   Zap,
   Eye,
   EyeOff,
+  Check,
+  ChevronsUpDown,
 } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import {
@@ -58,6 +69,7 @@ export function PermissoesPorFuncao() {
   const [salvandoId, setSalvandoId] = useState<string | null>(null)
 
   const [funcaoId, setFuncaoId] = useState<string>('')
+  const [comboAberto, setComboAberto] = useState(false)
   const [tipoFiltro, setTipoFiltro] = useState<'todas' | 'pagina' | 'acao'>('todas')
   const [moduloFiltro, setModuloFiltro] = useState<string>('todos')
   const [busca, setBusca] = useState('')
@@ -261,26 +273,73 @@ export function PermissoesPorFuncao() {
                 <Grid3x3 className="size-3.5" />
                 Função (página ou ação)
               </label>
-              <Select value={funcaoId} onValueChange={setFuncaoId}>
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Escolha a função…" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[320px]">
-                  {funcoesFiltradas.map((f) => (
-                    <SelectItem key={f.id} value={f.id}>
-                      <span className="flex items-center gap-2">
-                        {f.tipo === 'acao' ? (
+              {/* SELETOR PESQUISÁVEL (LEANDRO, 30/11/2026).
+                  Antes era um Select comum: não aceitava digitar e, com 105
+                  funções, achar "Sala de Controle" era rolar a lista inteira.
+                  Agora é um combobox que filtra ao digitar. */}
+              <Popover open={comboAberto} onOpenChange={setComboAberto}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={comboAberto}
+                    className="h-9 w-full justify-between font-normal"
+                  >
+                    {funcao ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        {funcao.tipo === 'acao' ? (
                           <Zap className="size-3.5 shrink-0 text-amber-600" />
                         ) : (
                           <FileText className="size-3.5 shrink-0 text-sky-600" />
                         )}
-                        <span className="font-medium">{f.nome}</span>
-                        <span className="text-[11px] text-muted-foreground">{f.modulo ?? '—'}</span>
+                        <span className="truncate font-medium">{funcao.nome}</span>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {funcao.modulo ?? '—'}
+                        </span>
                       </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    ) : (
+                      <span className="text-muted-foreground">Escolha a função…</span>
+                    )}
+                    <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Digite para achar a função… ex.: sala" />
+                    <CommandList>
+                      <CommandEmpty>Nenhuma função encontrada.</CommandEmpty>
+                      <CommandGroup className="max-h-[300px] overflow-y-auto">
+                        {funcoesFiltradas.map((f) => (
+                          <CommandItem
+                            key={f.id}
+                            value={`${f.nome} ${f.modulo ?? ''} ${f.tipo}`}
+                            onSelect={() => {
+                              setFuncaoId(f.id)
+                              setComboAberto(false)
+                            }}
+                          >
+                            {f.tipo === 'acao' ? (
+                              <Zap className="size-3.5 shrink-0 text-amber-600" />
+                            ) : (
+                              <FileText className="size-3.5 shrink-0 text-sky-600" />
+                            )}
+                            <span className="font-medium">{f.nome}</span>
+                            <span className="ml-auto text-[11px] text-muted-foreground">
+                              {f.modulo ?? '—'}
+                            </span>
+                            <Check
+                              className={cn(
+                                'ml-1 size-4',
+                                funcaoId === f.id ? 'opacity-100' : 'opacity-0',
+                              )}
+                            />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="flex gap-2">
