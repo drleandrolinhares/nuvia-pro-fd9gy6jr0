@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -22,6 +21,8 @@ import {
   Grid3x3,
   FileText,
   Zap,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -30,7 +31,6 @@ import {
   estadoDaLinha,
   liberada,
   aplicarEmMassa,
-  vemDoCargo,
   ROTULO_ESTADO,
   type MatrizDados,
   type UsuarioLinha,
@@ -41,24 +41,29 @@ import {
 /**
  * PERMISSÕES POR FUNÇÃO — o segundo caminho (LEANDRO, 30/11/2026)
  *
- * O caminho por pessoa continua exatamente como está. Aqui é o inverso:
- * escolho "Sala de Controle" e vejo, de uma vez, quem tem e quem não tem —
- * e marco ou desmarco vários de uma vez.
+ * O caminho por pessoa (as duas abas anteriores) continua exatamente igual.
+ * Aqui é o inverso: escolho a FUNÇÃO e vejo todos os usuários de uma vez.
  *
- * Por que a marca é tri-estado: a permissão pode vir do CARGO. Se eu
- * simplesmente gravasse "sim/não" por pessoa, uma pessoa que herda do cargo
- * apareceria como exceção e a tela mentiria sobre a origem.
+ * Ajustes pedidos em 30/11:
+ *  1) contas inativas ficam ESCONDIDAS por padrão (há muitas de teste), com
+ *     um botão para mostrá-las quando ele quiser conferir;
+ *  2) a marca é o próprio CHECKBOX da linha — marcado = tem acesso. Ele liga
+ *     e desliga pessoa por pessoa, na hora, e escolhe o que manter.
  */
 export function PermissoesPorFuncao() {
   const { toast } = useToast()
   const [dados, setDados] = useState<MatrizDados | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
+  const [salvandoId, setSalvandoId] = useState<string | null>(null)
 
   const [funcaoId, setFuncaoId] = useState<string>('')
   const [tipoFiltro, setTipoFiltro] = useState<'todas' | 'pagina' | 'acao'>('todas')
   const [moduloFiltro, setModuloFiltro] = useState<string>('todos')
   const [busca, setBusca] = useState('')
+  /** inativos começam escondidos: a base tem muitas contas de teste */
+  const [mostrarInativos, setMostrarInativos] = useState(false)
+  /** seleção para as ações em massa (separada da marca de permissão) */
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
 
   const load = async () => {
@@ -78,6 +83,8 @@ export function PermissoesPorFuncao() {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const ehAtivo = (u: UsuarioLinha) => (u.status ?? 'ativo').toLowerCase() === 'ativo'
 
   const funcao = useMemo(
     () => dados?.funcoes.find((f) => f.id === funcaoId) ?? null,
@@ -100,31 +107,86 @@ export function PermissoesPorFuncao() {
     )
   }, [dados, tipoFiltro, moduloFiltro])
 
-  /** Usuários filtrados pela busca, mas a contagem sempre olha todos. */
-  const usuariosVisiveis = useMemo(() => {
+  const inativosTotal = useMemo(
+    () => (dados ? dados.usuarios.filter((u) => !ehAtivo(u)).length : 0),
+    [dados],
+  )
+
+  /** Base de contagem: só ativos, a menos que ele peça para ver todos. */
+  const usuariosBase = useMemo(() => {
     if (!dados) return []
+    return mostrarInativos ? dados.usuarios : dados.usuarios.filter(ehAtivo)
+  }, [dados, mostrarInativos])
+
+  const usuariosVisiveis = useMemo(() => {
     const b = busca.trim().toLowerCase()
-    if (!b) return dados.usuarios
-    return dados.usuarios.filter(
+    if (!b) return usuariosBase
+    return usuariosBase.filter(
       (u) =>
         u.nome.toLowerCase().includes(b) ||
         (u.email ?? '').toLowerCase().includes(b) ||
-        (u.cargo_nome ?? '').toLowerCase().includes(b),
+        (u.cargo_nome ?? '').toLowerCase().includes(b) ||
+        (u.cargo_secundario_nome ?? '').toLowerCase().includes(b),
     )
-  }, [dados, busca])
+  }, [usuariosBase, busca])
 
   const resumo = useMemo(() => {
     if (!dados || !funcao) return { tem: 0, nao: 0, total: 0, admins: 0 }
     let tem = 0
     let admins = 0
-    dados.usuarios.forEach((u) => {
+    usuariosBase.forEach((u) => {
       const e = estadoDaLinha(u, funcao.id, dados)
       if (e === 'admin') admins++
       else if (liberada(e)) tem++
     })
-    const total = dados.usuarios.length - admins
+    const total = usuariosBase.length - admins
     return { tem, nao: total - tem, total, admins }
-  }, [dados, funcao])
+  }, [dados, funcao, usuariosBase])
+
+  const recarregar = async () => {
+    const nova = await carregarMatriz()
+    setDados(nova)
+    return nova
+  }
+
+  /**
+   * Ligar/desligar UMA pessoa na hora. É o "mostre desmarcado e eu escolho":
+   * clicou no checkbox, mudou a permissão daquela pessoa e só dela.
+   */
+  const alternarPessoa = async (u: UsuarioLinha) => {
+    if (!dados || !funcao || salvando || salvandoId) return
+    const estado = estadoDaLinha(u, funcao.id, dados)
+    if (estado === 'admin') return
+
+    const acao: AcaoEmMassa = liberada(estado) ? 'bloquear' : 'liberar'
+    setSalvandoId(u.id)
+    try {
+      const copia: MatrizDados = {
+        ...dados,
+        porCargo: new Map(dados.porCargo),
+        concedidas: new Map([...dados.concedidas].map(([k, v]) => [k, new Set(v)])),
+        negadas: new Map([...dados.negadas].map(([k, v]) => [k, new Set(v)])),
+      }
+      const r = await aplicarEmMassa([u.id], funcao.id, acao, copia)
+      await recarregar()
+      if (r.falhas.length > 0) {
+        toast({
+          title: 'Não foi possível salvar',
+          description: `${u.nome}: ${r.falhas[0].motivo}`,
+          variant: 'destructive',
+        })
+      } else {
+        toast({
+          title: acao === 'liberar' ? 'Acesso liberado' : 'Acesso bloqueado',
+          description: `${u.nome} · ${funcao.nome}`,
+        })
+      }
+    } catch (e: any) {
+      toast({ title: 'Erro ao salvar', description: e.message, variant: 'destructive' })
+    } finally {
+      setSalvandoId(null)
+    }
+  }
 
   const toggleUm = (id: string) => {
     setSelecionados((prev) => {
@@ -145,7 +207,6 @@ export function PermissoesPorFuncao() {
     if (!dados || !funcao || selecionados.size === 0) return
     setSalvando(true)
     try {
-      // Trabalha numa cópia para refletir na tela sem recarregar tudo.
       const copia: MatrizDados = {
         ...dados,
         porCargo: new Map(dados.porCargo),
@@ -153,14 +214,11 @@ export function PermissoesPorFuncao() {
         negadas: new Map([...dados.negadas].map(([k, v]) => [k, new Set(v)])),
       }
       const r = await aplicarEmMassa([...selecionados], funcao.id, acao, copia)
-
-      // Quem foi salvo precisa da lista real do banco de novo; recarrego.
-      const nova = await carregarMatriz()
-      setDados(nova)
+      await recarregar()
       setSelecionados(new Set())
 
       const rotulo =
-        acao === 'liberar' ? 'liberada' : acao === 'bloquear' ? 'bloqueada' : 'volta ao padrão'
+        acao === 'liberar' ? 'liberada' : acao === 'bloquear' ? 'bloqueada' : 'de volta ao cargo'
       if (r.falhas.length === 0) {
         toast({
           title: `${r.ok} ${r.ok === 1 ? 'pessoa' : 'pessoas'} com a função ${rotulo}`,
@@ -307,9 +365,34 @@ export function PermissoesPorFuncao() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar pessoa, e-mail ou cargo…"
-            className="h-8 w-[240px] pl-8 text-[12px]"
+            className="h-8 w-[220px] pl-8 text-[12px]"
           />
         </div>
+
+        {/* Esconder inativos — a base tem muitas contas de teste */}
+        {inativosTotal > 0 && (
+          <Button
+            variant={mostrarInativos ? 'secondary' : 'outline'}
+            size="sm"
+            className="h-8 text-[11px] font-bold uppercase"
+            onClick={() => {
+              setMostrarInativos((v) => !v)
+              setSelecionados(new Set())
+            }}
+            title={
+              mostrarInativos ? 'Esconder as contas inativas' : 'Mostrar também as contas inativas'
+            }
+          >
+            {mostrarInativos ? (
+              <EyeOff className="mr-1.5 size-3.5" />
+            ) : (
+              <Eye className="mr-1.5 size-3.5" />
+            )}
+            {mostrarInativos
+              ? `Esconder inativos (${inativosTotal})`
+              : `Mostrar inativos (${inativosTotal})`}
+          </Button>
+        )}
 
         <Button
           variant="outline"
@@ -318,7 +401,7 @@ export function PermissoesPorFuncao() {
           onClick={selecionarTodosVisiveis}
         >
           <Users className="mr-1.5 size-3.5" />
-          Todos visíveis
+          Selecionar visíveis
         </Button>
         {selecionados.size > 0 && (
           <Button
@@ -384,33 +467,68 @@ export function PermissoesPorFuncao() {
               </div>
             )}
             {usuariosVisiveis.map((u) => {
-              const estado = funcao ? estadoDaLinha(u, funcao.id, dados!) : ('sem' as EstadoLinha)
+              const estado: EstadoLinha = funcao ? estadoDaLinha(u, funcao.id, dados!) : 'sem'
               const rot = ROTULO_ESTADO[estado]
-              const cargoDa = funcao ? vemDoCargo(u, funcao.id, dados!.porCargo) : false
+              const temAcesso = liberada(estado)
               const marcado = selecionados.has(u.id)
+              const salvandoEste = salvandoId === u.id
 
               return (
                 <div
                   key={u.id}
+                  onClick={() => {
+                    if (u.isAdmin || salvandoEste) return
+                    toggleUm(u.id)
+                  }}
                   className={cn(
-                    'flex items-center gap-3 px-3 py-2.5 transition-colors',
-                    marcado && 'bg-amber-500/8',
-                    u.isAdmin && 'opacity-90',
+                    'flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40',
+                    'border-l-2',
+                    marcado ? 'border-amber-500 bg-amber-500/8 pl-2.5' : 'border-transparent',
+                    !ehAtivo(u) && 'opacity-60',
                   )}
+                  title={
+                    u.isAdmin
+                      ? 'Administrador tem acesso total'
+                      : 'Clique na linha para selecionar em massa'
+                  }
                 >
-                  <Checkbox
-                    checked={marcado}
-                    disabled={u.isAdmin}
-                    onCheckedChange={() => toggleUm(u.id)}
-                    aria-label={`Selecionar ${u.nome}`}
-                  />
+                  {/* A MARCA É O CHECKBOX: marcado = tem acesso. Clicar
+                      liga/desliga só esta pessoa, na hora. */}
+                  <span
+                    className="flex items-center"
+                    onClick={(e) => e.stopPropagation()}
+                    title={
+                      u.isAdmin
+                        ? 'Administrador: acesso total pelo banco'
+                        : temAcesso
+                          ? 'Clique para bloquear esta função'
+                          : 'Clique para liberar esta função'
+                    }
+                  >
+                    {salvandoEste ? (
+                      <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    ) : (
+                      <Checkbox
+                        checked={
+                          u.isAdmin ? true : estado === 'bloqueada' ? 'indeterminate' : temAcesso
+                        }
+                        disabled={u.isAdmin || salvando}
+                        onCheckedChange={() => alternarPessoa(u)}
+                        aria-label={`${u.nome} — ${temAcesso ? 'tem' : 'não tem'} acesso`}
+                        className={cn(
+                          estado === 'bloqueada' &&
+                            'border-red-500 data-[state=indeterminate]:bg-red-500 data-[state=indeterminate]:text-white',
+                        )}
+                      />
+                    )}
+                  </span>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span className="text-[13px] font-bold uppercase tracking-wide">
                         {u.nome}
                       </span>
-                      {u.status && u.status.toLowerCase() !== 'ativo' && (
+                      {!ehAtivo(u) && (
                         <Badge variant="secondary" className="h-4 px-1 text-[9px] uppercase">
                           {u.status}
                         </Badge>
@@ -429,15 +547,6 @@ export function PermissoesPorFuncao() {
                   >
                     {rot.texto}
                   </Badge>
-
-                  {/* "via cargo" só quando o cargo é a ÚNICA origem. Se a
-                      pessoa tem exceção própria, o selo já diz isso e as
-                      duas marcas juntas pareciam defeito. */}
-                  {cargoDa && estado === 'cargo' && (
-                    <span className="hidden shrink-0 text-[10px] uppercase tracking-wider text-muted-foreground sm:block">
-                      via cargo
-                    </span>
-                  )}
                 </div>
               )
             })}
@@ -446,10 +555,12 @@ export function PermissoesPorFuncao() {
       </Card>
 
       <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-        <b className="text-foreground">Como funciona:</b> a marca vem do <b>cargo</b> da pessoa.
-        Liberar cria uma exceção quando o cargo não dá; bloquear vence o cargo; voltar ao cargo
-        remove as duas exceções. Administradores têm acesso total e não são alterados aqui. O
-        caminho por pessoa, em “Exceções por pessoa”, continua igual.
+        <b className="text-foreground">Como funciona:</b> o <b>quadradinho</b> é a marca — cheio
+        quer dizer que a pessoa tem a função, vazio que não tem. Clicar nele liga ou desliga só
+        aquela pessoa, na hora; se mudar de ideia, clique de novo. O risco no quadradinho (—)
+        significa bloqueio explícito, que vence o cargo. Clicar na <b>linha</b> (fora do
+        quadradinho) seleciona para aplicar em massa. Administradores têm acesso total e não são
+        alterados aqui. O caminho por pessoa, em “Exceções por pessoa”, continua igual.
       </p>
     </div>
   )
