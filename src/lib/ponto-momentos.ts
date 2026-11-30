@@ -1,36 +1,42 @@
 /**
  * ============ MOMENTOS DO DIA — montagem no app ============
  *
- * PROBLEMA QUE ISTO RESOLVE (LEANDRO, 30/11/2026)
- * ──────────────────────────────────────────────────────────────────────
- * Na aba "Como foi o dia" aparecia "Sem horário previsto no Genyo para este
- * dia" para TODO MUNDO — inclusive para quem tinha batido ponto e tinha
- * 04:44 trabalhadas. A investigação mostrou:
+ * REGRA DEFINIDA PELO LEANDRO (30/11/2026), lida do Genyo:
  *
- *   • o banco (RPC `ponto_relatorio_dia`) devolve `previstos` com os 4
- *     horários corretos (ex.: 07:52, 11:30, 13:00, 18:10) e as `marcacoes`;
- *   • mas devolve `momentos: []` (vazio) — a montagem dos 4 momentos dentro
- *     daquela função está quebrada;
- *   • a tela usava `momentos.length === 4` como teste, então caía sempre no
- *     texto de erro. O teste estava errado: `previstos` já tinha os 4.
+ *   "sempre temos marcações de horários com a letra E entre parênteses, que
+ *    significa ENTRADA: a primeira é a entrada da manhã e a segunda a entrada
+ *    da tarde. E o S sendo de saída: o primeiro registro é a saída da manhã e
+ *    o segundo é a saída da tarde."
  *
- * Correção: montar os momentos AQUI, a partir de `previstos` + `marcacoes`,
- * que já vêm certos. O banco não foi alterado.
+ * Ou seja, os 4 momentos são, nesta ordem:
  *
- * ============ COMO CADA MARCAÇÃO É ATRIBUÍDA ============
+ *   1. ENTRADA manhã   (E nº 1)
+ *   2. SAÍDA   manhã   (S nº 1)
+ *   3. ENTRADA tarde   (E nº 2)
+ *   4. SAÍDA   tarde   (S nº 2)
  *
- * `marcacoes` vem em ordem cronológica e pode ter menos de 4 batidas (foi o
- * caso da Ana Clara: 3 marcações para 4 horários). A atribuição usa,
- * primeiro, o que o nome do horário diz (manhã cedo/tarde = entrada, manhã
- * tarde/tarde da tarde = saída) e depois a proximidade:
+ * ══════════ POR QUE A VERSÃO ANTERIOR ERRAVA ══════════
  *
- *   1) entrada manhã   → a 1ª marcação do dia
- *   2) saída manhã     → a 1ª marcação do dia depois da entrada manhã
- *   3) entrada tarde   → a 1ª marcação do dia depois da saída manhã
- *   4) saída tarde     → a ÚLTIMA marcação do dia
+ * Eu montava os momentos ADIVINHANDO pela posição do horário (1ª marcação =
+ * entrada, última = saída da tarde) e IGNORAVA o campo `tipos` que o Genyo já
+ * manda junto de cada marcação (["IN","OUT","IN","OUT"]). Resultado: quando a
+ * pessoa esquecia uma batida, tudo deslizava uma casa e a tela mostrava um
+ * horário no lugar errado — exatamente a "inconsistência de leitura" relatada.
  *
- * Marcação que não achar par fica como não batida — é informação real, não
- * erro de tela. Assim os 4 quadros sempre aparecem, com "—" onde faltou.
+ * Agora a atribuição usa o TIPO, que é o dado real:
+ *   - anda-se a lista na ordem cronológica;
+ *   - cada marcação vai para o PRIMEIRO momento livre cujo tipo combina;
+ *   - o que não combina não é empurrado para outro lugar: fica sem bater.
+ *
+ * Casos reais do dia 30/11/2026 (conferidos na folha do Genyo):
+ *   Jandy  IN 07:24, OUT 12:30          -> 1ª e 2ª batidas; tarde sem registro
+ *   Ana    IN 07:24, OUT 12:08, IN 13:27 -> 1ª, 2ª e 3ª
+ *   Saída já às 08:08 (primeiro evento OUT) -> saída da manhã, sem entrada
+ *
+ * O Genyo pode não ter a marcação ainda (a pessoa bateu e o sistema não
+ * sincronizou). Isso NÃO se resolve aqui: é problema de atualização — por
+ * isso o relatório carrega o carimbo do último sync e força atualização
+ * quando o dado está velho.
  */
 
 import type { Momento, LinhaDia } from '@/services/ponto'
@@ -46,21 +52,28 @@ export function paraMinutos(t?: string | null): number | null {
   return h * 60 + min
 }
 
-/** minutos -> "HH:MM" */
-export function paraHHMM(min: number): string {
-  const a = Math.abs(Math.round(min))
-  return `${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`
-}
+/** Nomes oficiais das 4 batidas, na ordem do dia de trabalho. */
+export const NOMES_MOMENTOS = ['Entrada manhã', 'Saída manhã', 'Entrada tarde', 'Saída tarde']
 
 /**
- * Nomes oficiais das 4 batidas do dia.
- * A ordem é a do dia de trabalho: manhã entra, manhã sai, tarde entra, tarde sai.
+ * Tipo esperado de cada momento.
+ * 'IN' vem do (E) do Genyo, 'OUT' vem do (S).
  */
-export const NOMES_MOMENTOS = ['Entrada manhã', 'Saída manhã', 'Entrada tarde', 'Saída tarde']
+export const TIPO_DO_MOMENTO: ('IN' | 'OUT')[] = ['IN', 'OUT', 'IN', 'OUT']
+
+/** Normaliza o que o banco manda: aceita 'IN'/'OUT', 'E'/'S', 'ENTRADA'/'SAIDA'. */
+export function normalizarTipo(t?: string | null): 'IN' | 'OUT' | null {
+  if (!t) return null
+  const s = String(t).trim().toUpperCase()
+  if (s === 'IN' || s === 'E' || s.startsWith('ENTRADA') || s === 'I') return 'IN'
+  if (s === 'OUT' || s === 'S' || s.startsWith('SAIDA') || s.startsWith('SAÍDA') || s === 'O')
+    return 'OUT'
+  return null
+}
 
 /** Tolerância padrão (min) quando a pessoa não tem escala cadastrada. */
 const TOLERANCIA_PADRAO = 10
-/** Quanto antes do horário ainda conta como "no previsto". */
+/** Antecedência esperada (min) — a mesma régua do card "ANTES DAS 5 MIN". */
 const ANTECEDENCIA_PADRAO = 5
 
 export type OpcoesMomentos = {
@@ -69,22 +82,17 @@ export type OpcoesMomentos = {
 }
 
 /**
- * Classifica o farol de um momento.
- *   sem marcação        → nao_bateu
- *   até `antecedencia` antes → verde (chegou antes, dentro do esperado)
- *   até `tolerancia` depois  → verde
- *   até 2× tolerância        → amarelo (ressalva)
- *   além disso               → vermelho
+ * Farol de um momento.
+ *   sem marcação                     → nao_bateu
+ *   mais de `antecedencia` antes     → amarelo (mesma régua do card ANTES DAS 5 MIN)
+ *   até `tolerancia` depois          → verde
+ *   até 2× tolerância                → amarelo
+ *   além disso                       → vermelho
  */
 export function farolDoMomento(dif: number | null, opts: OpcoesMomentos = {}): Momento['farol'] {
   if (dif === null) return 'nao_bateu'
   const tol = opts.tolerancia_min ?? TOLERANCIA_PADRAO
   const ant = opts.antecedencia_min ?? ANTECEDENCIA_PADRAO
-  // CHEGAR ANTES: a antecedência esperada é o limite. Mais cedo que isso é
-  // ressalva (amarelo) — a mesma régua do card "ANTES DAS 5 MIN", que conta
-  // quem bate fora da antecedência. Antes eu exigia 2× tolerância para marcar
-  // amarelo, e o teste com dado real (Ana Clara, -28 min) pegou a divergência
-  // entre a tabela e o card. Agora as duas concordam.
   if (dif < -ant) return 'amarelo'
   if (dif <= tol) return 'verde'
   if (dif <= tol * 2) return 'amarelo'
@@ -92,74 +100,64 @@ export function farolDoMomento(dif: number | null, opts: OpcoesMomentos = {}): M
 }
 
 /**
- * Monta os 4 momentos de uma linha do relatório.
+ * Monta os 4 momentos usando o TIPO de cada marcação.
  *
- * Regra de atribuição (documentada no topo do arquivo):
- *   entrada manhã = 1ª marcação
- *   saída manhã   = 1ª marcação depois da entrada manhã
- *   entrada tarde = 1ª marcação depois da saída manhã
- *   saída tarde   = ÚLTIMA marcação (se sobrar alguma)
- *
- * Devolve sempre 4 itens — a tela não deve mais esconder a tabela.
+ * @param previstos horários previstos do dia (4, do Genyo)
+ * @param marcacoes horários batidos, em ordem
+ * @param tipos     tipo de cada marcação ('IN'/'OUT'), na mesma ordem
  */
 export function montarMomentos(
   previstos: string[] | null | undefined,
   marcacoes: string[] | null | undefined,
+  tipos?: (string | null)[] | null,
   opts: OpcoesMomentos = {},
 ): Momento[] {
   const prev = (previstos ?? []).filter(Boolean)
   if (prev.length === 0) return []
 
-  const marcas = (marcacoes ?? [])
-    .filter(Boolean)
-    .map((m) => ({ texto: String(m).slice(0, 5), min: paraMinutos(m) }))
-    .filter((m) => m.min !== null)
-    .sort((a, b) => (a.min as number) - (b.min as number)) as { texto: string; min: number }[]
+  const marcas = (marcacoes ?? []).filter(Boolean).map((m, idx) => ({
+    texto: String(m).slice(0, 5),
+    min: paraMinutos(m),
+    tipo: normalizarTipo(tipos?.[idx]),
+  }))
 
-  // Índice da marcação a usar em cada momento; -1 = não bateu.
-  const usado = new Set<number>()
-  const escolhido: number[] = [-1, -1, -1, -1]
+  // Atribuição por tipo: cada marcação vai para o primeiro momento livre
+  // cujo tipo esperado combine com o dela. Sem tipo, cai no posicional
+  // (comportamento antigo) para não perder dado de base antiga.
+  const slotDe: number[] = new Array(marcas.length).fill(-1)
+  let cursor = 0
 
-  const pegar = (predicado: (m: { min: number }, idx: number) => boolean): number => {
-    for (let i = 0; i < marcas.length; i++) {
-      if (usado.has(i)) continue
-      if (predicado(marcas[i], i)) {
-        usado.add(i)
-        return i
+  marcas.forEach((m, idx) => {
+    if (m.min === null) return
+    const alvo = m.tipo ?? TIPO_DO_MOMENTO[cursor] ?? null
+    if (!alvo) return
+    // procura o primeiro momento livre a partir do cursor com esse tipo
+    let achou = -1
+    for (let s = cursor; s < TIPO_DO_MOMENTO.length; s++) {
+      if (TIPO_DO_MOMENTO[s] === alvo) {
+        achou = s
+        break
       }
     }
-    return -1
-  }
-
-  if (marcas.length > 0) {
-    // 1) entrada manhã = primeira marcação
-    escolhido[0] = 0
-    usado.add(0)
-
-    // 2) saída manhã = primeira depois da entrada
-    if (prev.length > 1) escolhido[1] = pegar((m) => m.min > marcas[0].min)
-
-    // 3) entrada tarde = primeira depois da saída manhã
-    const baseTarde = escolhido[1] >= 0 ? marcas[escolhido[1]].min : marcas[0].min
-    if (prev.length > 2) escolhido[2] = pegar((m) => m.min > baseTarde)
-
-    // 4) saída tarde = última marcação que sobrou (a mais recente do dia)
-    if (prev.length > 3) {
-      for (let i = marcas.length - 1; i >= 0; i--) {
-        if (!usado.has(i)) {
-          escolhido[3] = i
-          usado.add(i)
+    if (achou === -1) {
+      // não há mais momento desse tipo à frente: tenta do começo
+      for (let s = 0; s < TIPO_DO_MOMENTO.length; s++) {
+        if (TIPO_DO_MOMENTO[s] === alvo && !slotDe.includes(s)) {
+          achou = s
           break
         }
       }
     }
-  }
+    if (achou === -1) return
+    slotDe[idx] = achou
+    cursor = achou + 1
+  })
 
   return prev.slice(0, 4).map((horarioPrevisto, i) => {
-    const idx = escolhido[i] ?? -1
+    const idx = slotDe.indexOf(i)
     const marca = idx >= 0 ? marcas[idx] : null
     const p = paraMinutos(horarioPrevisto)
-    const dif = marca && p !== null ? marca.min - p : null
+    const dif = marca && marca.min !== null && p !== null ? marca.min - p : null
     return {
       i,
       nome: NOMES_MOMENTOS[i] ?? `Momento ${i + 1}`,
@@ -171,14 +169,28 @@ export function montarMomentos(
   })
 }
 
+/** Linha do relatório + o que veio do Genyo junto (tipos). */
+export type LinhaComTipos = LinhaDia & { tipos?: (string | null)[] | null }
+
 /**
- * Deixa a linha pronta para a tela: se o banco devolveu `momentos` vazio mas
- * há `previstos`, monta aqui. Se não há previsão nenhuma, devolve a linha
- * como veio (é o caso legítimo de "sem horário previsto").
+ * Deixa a linha pronta para a tela: sempre tenta montar os 4 momentos a
+ * partir de `previstos` + `marcacoes` + `tipos`. Só fica sem momentos quando
+ * não existe previsão nenhuma — aí sim é o caso legítimo de
+ * "sem horário previsto".
  */
-export function normalizarLinhaDia(linha: LinhaDia, opts: OpcoesMomentos = {}): LinhaDia {
-  const temMomentos = Array.isArray(linha.momentos) && linha.momentos.length > 0
+export function normalizarLinhaDia(linha: LinhaComTipos, opts: OpcoesMomentos = {}): LinhaDia {
   const temPrevistos = Array.isArray(linha.previstos) && linha.previstos.length > 0
-  if (temMomentos || !temPrevistos) return linha
-  return { ...linha, momentos: montarMomentos(linha.previstos, linha.marcacoes, opts) }
+  if (!temPrevistos) return linha
+
+  const montados = montarMomentos(linha.previstos, linha.marcacoes, linha.tipos, opts)
+  if (montados.length === 0) return linha
+
+  // Se o banco já mandou momentos completos E eles concordam com os tipos,
+  // respeita o banco. Caso contrário, a montagem por tipo é a verdadeira.
+  const doBanco = Array.isArray(linha.momentos) ? linha.momentos : []
+  const bancoConfere =
+    doBanco.length === montados.length &&
+    doBanco.every((m, i) => String(m.marca ?? '') === String(montados[i].marca ?? ''))
+
+  return { ...linha, momentos: bancoConfere ? doBanco : montados }
 }

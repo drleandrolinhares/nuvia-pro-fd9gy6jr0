@@ -230,6 +230,8 @@ export default function ControlePonto() {
   const [dataDia, setDataDia] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [dia, setDia] = useState<RelatorioDia | null>(null)
   const [carregandoDia, setCarregandoDia] = useState(false)
+  /** true enquanto o dia está sendo atualizado por estar com dado velho */
+  const [diaVelho, setDiaVelho] = useState(false)
 
   const [carregando, setCarregando] = useState(true)
   const [atualizando, setAtualizando] = useState(false)
@@ -350,6 +352,27 @@ export default function ControlePonto() {
           setDia({ ...r, linhas: r.linhas.map((l) => normalizarLinhaDia(l, opts)) })
         } else {
           setDia(r)
+        }
+
+        /**
+         * Se o dia é HOJE e a última sincronização é antiga, avisamos na tela
+         * e atualizamos sozinhos. Foi o caso da entrada da tarde da Jandy:
+         * o Genyo tinha o registro e a página mostrava leitura anterior.
+         */
+        if (d === new Date().toISOString().slice(0, 10) && podeAtualizar) {
+          const carimbo = r?.sincronizado_em ? new Date(r.sincronizado_em).getTime() : 0
+          const minutos = carimbo ? (Date.now() - carimbo) / 60000 : Infinity
+          if (minutos > 30) {
+            setDiaVelho(true)
+            await sincronizar(d, d).catch(() => null)
+            await carregar()
+            await carregarDia(d)
+            setDiaVelho(false)
+          } else {
+            setDiaVelho(false)
+          }
+        } else {
+          setDiaVelho(false)
         }
       } catch (e: any) {
         toast({

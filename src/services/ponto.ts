@@ -371,6 +371,8 @@ export type LinhaDia = {
   farol_dia: 'verde' | 'amarelo' | 'vermelho' | 'folga' | null
   momentos: Momento[]
   marcacoes: string[]
+  /** tipo de cada marcação, na mesma ordem: 'IN' (entrada) / 'OUT' (saída) */
+  tipos?: (string | null)[] | null
   previstos: string[] | null
   minutos_trabalhados: number
   sem_jornada: boolean
@@ -389,6 +391,8 @@ export type ResumoMomento = {
 
 export type RelatorioDia = {
   data: string
+  /** quando o ponto foi sincronizado pela última vez (carimbo do dado) */
+  sincronizado_em?: string | null
   resumo: {
     esperados: number
     bateram: number
@@ -437,7 +441,19 @@ export async function relatorioDoDia(
     p_unidade: unidade,
   })
   if (error) throw error
-  return (r as unknown as RelatorioDia) || null
+  const rel = (r as unknown as RelatorioDia) || null
+  if (!rel) return null
+
+  /**
+   * Carimbo do dado (LEANDRO, 30/11/2026).
+   * A RPC não devolve quando o ponto foi sincronizado, e era exatamente aí
+   * que a inconsistência aparecia: a pessoa batia a entrada da tarde, o Genyo
+   * tinha o registro, mas a tela mostrava dado da sincronização anterior.
+   * Aqui a gente anexa o carimbo e, se a leitura for de hoje, informa a hora
+   * do último sync para a tela poder avisar (e oferecer atualizar).
+   */
+  const ultima = await ultimaSincronizacao()
+  return { ...rel, sincronizado_em: ultima?.concluido_em ?? ultima?.iniciado_em ?? null }
 }
 
 /** Resumo do periodo por colaborador, dentro da unidade (so ativos). */
