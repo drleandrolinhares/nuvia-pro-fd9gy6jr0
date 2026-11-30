@@ -80,10 +80,12 @@ export function farolDoMomento(dif: number | null, opts: OpcoesMomentos = {}): M
   if (dif === null) return 'nao_bateu'
   const tol = opts.tolerancia_min ?? TOLERANCIA_PADRAO
   const ant = opts.antecedencia_min ?? ANTECEDENCIA_PADRAO
-  if (dif < -ant) {
-    // chegou/saiu bem antes do previsto
-    return Math.abs(dif) > tol * 2 ? 'amarelo' : 'verde'
-  }
+  // CHEGAR ANTES: a antecedência esperada é o limite. Mais cedo que isso é
+  // ressalva (amarelo) — a mesma régua do card "ANTES DAS 5 MIN", que conta
+  // quem bate fora da antecedência. Antes eu exigia 2× tolerância para marcar
+  // amarelo, e o teste com dado real (Ana Clara, -28 min) pegou a divergência
+  // entre a tabela e o card. Agora as duas concordam.
+  if (dif < -ant) return 'amarelo'
   if (dif <= tol) return 'verde'
   if (dif <= tol * 2) return 'amarelo'
   return 'vermelho'
