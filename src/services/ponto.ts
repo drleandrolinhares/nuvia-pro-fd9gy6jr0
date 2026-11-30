@@ -453,7 +453,49 @@ export async function relatorioDoDia(
    * do último sync para a tela poder avisar (e oferecer atualizar).
    */
   const ultima = await ultimaSincronizacao()
-  return { ...rel, sincronizado_em: ultima?.concluido_em ?? ultima?.iniciado_em ?? null }
+
+  /**
+   * A RPC `ponto_relatorio_dia` NÃO devolve o tipo de cada marcação
+   * (`tipos`), e sem ele a tela só podia adivinhar pela posição — foi
+   * exatamente o que gerou a leitura trocada da Jandy (30/11/2026).
+   * A tabela `ponto_jornadas` guarda `tipos` (IN/OUT) por pessoa e dia,
+   * então buscamos lá e casamos pelo nome do colaborador.
+   */
+  let comTipos = rel
+  try {
+    const [jorn, cols] = await Promise.all([
+      supabase.from('ponto_jornadas').select('colaborador_id, marcacoes, tipos').eq('data', data),
+      supabase.from('ponto_colaboradores').select('id, nome').eq('unidade', unidade),
+    ])
+    const nomePorId = new Map<string, string>()
+    for (const c of (cols.data ?? []) as any[]) {
+      nomePorId.set(
+        c.id,
+        String(c.nome ?? '')
+          .trim()
+          .toUpperCase(),
+      )
+    }
+    const tiposPorNome = new Map<string, (string | null)[] | null>()
+    for (const j of (jorn.data ?? []) as any[]) {
+      const nome = nomePorId.get(j.colaborador_id)
+      if (nome) tiposPorNome.set(nome, j.tipos ?? null)
+    }
+    comTipos = {
+      ...rel,
+      linhas: rel.linhas.map((l) => {
+        const chave = String(l.colaborador ?? '')
+          .trim()
+          .toUpperCase()
+        const t = tiposPorNome.get(chave)
+        return t ? { ...l, tipos: t } : l
+      }),
+    }
+  } catch {
+    /* se a leitura falhar, segue sem tipos (a tela cai no posicional) */
+  }
+
+  return { ...comTipos, sincronizado_em: ultima?.concluido_em ?? ultima?.iniciado_em ?? null }
 }
 
 /** Resumo do periodo por colaborador, dentro da unidade (so ativos). */
