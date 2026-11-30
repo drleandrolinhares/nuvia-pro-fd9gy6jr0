@@ -430,7 +430,10 @@ export function PermissoesPorFuncao() {
                     {rot.texto}
                   </Badge>
 
-                  {cargoDa && estado !== 'admin' && (
+                  {/* "via cargo" só quando o cargo é a ÚNICA origem. Se a
+                      pessoa tem exceção própria, o selo já diz isso e as
+                      duas marcas juntas pareciam defeito. */}
+                  {cargoDa && estado === 'cargo' && (
                     <span className="hidden shrink-0 text-[10px] uppercase tracking-wider text-muted-foreground sm:block">
                       via cargo
                     </span>
