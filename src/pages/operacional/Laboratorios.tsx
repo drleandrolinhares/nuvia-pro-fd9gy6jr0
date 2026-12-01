@@ -996,7 +996,7 @@ export default function Laboratorios() {
       {/* Grade tipo Excel */}
       <div className="rounded-xl border border-slate-800 bg-slate-900 shadow-xl overflow-hidden w-full">
         <div className="w-full">
-          <table className="w-full table-fixed border-collapse text-left text-xs">
+          <table className="lab-grade-tabela w-full table-fixed border-collapse text-left text-xs">
             {/* Cabeçalho tipo Planilha */}
             <thead>
               <tr className="bg-slate-800/90 text-slate-300 border-b border-slate-700 font-bold uppercase tracking-wider text-[11px]">

@@ -1,13 +1,14 @@
 /*
   Contraste da GRADE DE TRABALHOS (/operacional/laboratorios).
   A ponte de cor legada (src/styles/legacy-bridge.css) deixa o cabeçalho
-  da tabela navy e remapeia text-amber-*/
-text-red-*/text-emerald-* para
-  tintas escuras de papel claro — tinta escura sobre faixa navy e sobre
-  badges vermelhos/verdes escuros ficava ilegível (prints de 01/12/2026).
+  da tabela navy e remapeia as tintas amber/red/emerald para tintas
+  escuras de papel claro — tinta escura sobre faixa navy e sobre badges
+  vermelhos/verdes escuros ficava ilegível (prints de 01/12/2026).
   Mesma técnica das superfícies do Invisalign e do funil: escopo próprio
   na classe .lab-grade-tabela, fundos OPACOS e tinta clara com !important.
   Só cor/contraste: nada de layout, dados ou comportamento.
+  (v0.0.1431+: a classe .lab-grade-tabela é aplicada no <table> da grade
+  em Laboratorios.tsx — sem ela nenhum seletor deste arquivo alcança.)
 */
 
 /* ---------------------------------------------------------------
@@ -76,25 +77,10 @@ text-red-*/text-emerald-* para
 
 /* ---------------------------------------------------------------
    4. LINHA EM ALERTA (tarja piscante) — o botão CONFIRMAR COM LAB usa
-   bg-rose-500 + text-white; a ponte remapeia .text-white para tinta
-   escura exceto em bg-red-*/
-emerald-*,
-e
-  rose
-  não
-  está
-  na
-  lista.
-  Branco
-  fica
-  branco
-  sobre
-  o
-  rose
-  cheio.
-  -----------------------------------------------------------------
-  */
-  .lab-grade-tabela
-  :is(.bg-rose-500, .bg-rose-600):is(.text-white) {
+   bg-rose-500 + text-white; a ponte remapeia text-white para tinta
+   escura e rose não está na lista de exceções. Branco fica branco
+   sobre o rose cheio.
+----------------------------------------------------------------- */
+.lab-grade-tabela :is(.bg-rose-500, .bg-rose-600):is(.text-white) {
   color: #fff !important;
 }
