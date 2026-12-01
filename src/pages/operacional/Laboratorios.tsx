@@ -78,6 +78,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { exportarLaboratoriosPdf } from '@/services/laboratorios-pdf'
 import { contemBusca } from '@/lib/busca'
+import './laboratorios-modal.css'
 
 type SortColumn = 'data_envio' | 'data_previsao_entrega' | 'dias_uteis' | 'dias_atraso'
 type SortDirection = 'asc' | 'desc'
@@ -1444,13 +1445,13 @@ export default function Laboratorios() {
 
       {/* Modal de Inserção / Edição */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="bg-slate-900 border-slate-800 text-slate-100 sm:max-w-lg">
+        <DialogContent className="lab-novo-trabalho-dialog bg-slate-900 border-slate-800 text-slate-100 sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold uppercase tracking-wider text-amber-500 flex items-center gap-2">
               <FlaskConical className="w-5 h-5" />
               {editando ? 'Editar Trabalho de Laboratório' : 'Novo Trabalho de Laboratório'}
             </DialogTitle>
-            <DialogDescription className="text-slate-400 text-xs">
+            <DialogDescription className="lab-texto-claro text-slate-400 text-xs">
               Preencha os dados do caso. Os dias úteis e status de entrega são calculados
               automaticamente.
             </DialogDescription>
@@ -1551,8 +1552,8 @@ export default function Laboratorios() {
                 />
               </div>
 
-              <div className="p-2.5 rounded bg-slate-950 border border-slate-800 text-[11px] text-slate-400">
-                <span className="font-semibold text-slate-300 block mb-0.5">
+              <div className="lab-caixa-escura p-2.5 rounded bg-slate-950 border border-slate-800 text-[11px] text-slate-400">
+                <span className="lab-texto-destaque font-semibold text-slate-300 block mb-0.5">
                   Dias úteis calculados:
                 </span>
                 {calcularDiasUteis(formData.data_envio, formData.data_previsao_entrega) !== null ? (
@@ -1561,7 +1562,9 @@ export default function Laboratorios() {
                     úteis
                   </span>
                 ) : (
-                  <span className="text-slate-500 italic">Defina as datas para calcular</span>
+                  <span className="lab-texto-claro text-slate-500 italic">
+                    Defina as datas para calcular
+                  </span>
                 )}
               </div>
             </div>

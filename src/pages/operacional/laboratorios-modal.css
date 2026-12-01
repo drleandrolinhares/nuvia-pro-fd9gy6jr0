@@ -1,0 +1,24 @@
+/*
+  Modal NOVO TRABALHO DE LABORATÓRIO (/operacional/laboratorios).
+  Fundo navy escuro: rótulos e textos auxiliares precisam de tinta clara.
+  A ponte de cor legada (legacy-bridge.css) remapeia text-slate-* e bg-slate-*
+  dentro de diálogos, então estas regras têm escopo próprio e !important.
+  Os campos (inputs/select) continuam com o visual atual: só o texto fora deles muda.
+*/
+.lab-novo-trabalho-dialog label {
+  color: #e2e8f0 !important;
+}
+
+.lab-novo-trabalho-dialog .lab-texto-claro {
+  color: #cbd5e1 !important;
+}
+
+.lab-novo-trabalho-dialog .lab-texto-destaque {
+  color: #f8fafc !important;
+}
+
+/* Caixa "Dias úteis calculados": superfície navy opaca para o texto claro ler bem. */
+.lab-novo-trabalho-dialog .lab-caixa-escura {
+  background-color: #0d1a33 !important;
+  border-color: #1e3a6e !important;
+}
