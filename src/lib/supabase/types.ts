@@ -1,14 +1,82 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: '14.5'
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
+      _backup_permissoes_20261126: {
+        Row: {
+          ativo: boolean | null
+          backup_em: string | null
+          critica: boolean | null
+          descricao: string | null
+          id: string | null
+          modulo: string | null
+          nome: string | null
+          ordem: number | null
+          parent_slug: string | null
+          slug: string | null
+          tipo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean | null
+          backup_em?: string | null
+          critica?: boolean | null
+          descricao?: string | null
+          id?: string | null
+          modulo?: string | null
+          nome?: string | null
+          ordem?: number | null
+          parent_slug?: string | null
+          slug?: string | null
+          tipo?: string | null
+        }
+        Update: {
+          ativo?: boolean | null
+          backup_em?: string | null
+          critica?: boolean | null
+          descricao?: string | null
+          id?: string | null
+          modulo?: string | null
+          nome?: string | null
+          ordem?: number | null
+          parent_slug?: string | null
+          slug?: string | null
+          tipo?: string | null
+        }
+        Relationships: []
+      }
+      _backup_vinculos_20261126: {
+        Row: {
+          permissao_id: string | null
+          ref_id: string | null
+          tipo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          permissao_id?: string | null
+          ref_id?: string | null
+          tipo?: string | null
+        }
+        Update: {
+          permissao_id?: string | null
+          ref_id?: string | null
+          tipo?: string | null
+        }
+        Relationships: []
+      }
       _dup_mapa2: {
         Row: {
           criado_em: string | null
@@ -20,6 +88,7 @@ export type Database = {
           status: string | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_avaliacao?: string | null
@@ -42,6 +111,83 @@ export type Database = {
         }
         Relationships: []
       }
+      alerta_disparos: {
+        Row: {
+          assunto: string
+          chave: string
+          criado_em: string
+          destinatarios: string[]
+          erro: string | null
+          escopo: string
+          id: string
+          referencia_id: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assunto: string
+          chave: string
+          criado_em?: string
+          destinatarios: string[]
+          erro?: string | null
+          escopo: string
+          id?: string
+          referencia_id?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Update: {
+          assunto?: string
+          chave?: string
+          criado_em?: string
+          destinatarios?: string[]
+          erro?: string | null
+          escopo?: string
+          id?: string
+          referencia_id?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      alerta_emails: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          criado_por: string | null
+          email: string
+          escopo: string
+          id: string
+          nome: string | null
+          referencia_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          email: string
+          escopo: string
+          id?: string
+          nome?: string | null
+          referencia_id?: string | null
+          tenant_id?: string
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          email?: string
+          escopo?: string
+          id?: string
+          nome?: string | null
+          referencia_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       auditoria_acesso: {
         Row: {
           acao: string
@@ -54,6 +200,7 @@ export type Database = {
           tenant_id: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string | null
@@ -78,11 +225,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'auditoria_acesso_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "auditoria_acesso_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -97,6 +244,7 @@ export type Database = {
           usuario_id: string
           valido: boolean
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           id?: string
@@ -119,25 +267,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'auditoria_tarefas_rotina_tarefa_id_fkey'
-            columns: ['tarefa_id']
+            foreignKeyName: "auditoria_tarefas_rotina_tarefa_id_fkey"
+            columns: ["tarefa_id"]
             isOneToOne: false
-            referencedRelation: 'tarefas_rotina'
-            referencedColumns: ['id']
+            referencedRelation: "tarefas_rotina"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'auditoria_tarefas_rotina_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "auditoria_tarefas_rotina_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'auditoria_tarefas_rotina_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "auditoria_tarefas_rotina_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -157,6 +305,7 @@ export type Database = {
           tipo: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           data: string
@@ -189,18 +338,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'ausencias_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "ausencias_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'ausencias_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "ausencias_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -218,6 +367,7 @@ export type Database = {
           observacoes: string | null
           observacoes_fechamento: string | null
           origem_id: string | null
+          origem_venda_id: string | null
           paciente_id: string
           proxima_data_contato: string | null
           status: string | null
@@ -227,6 +377,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           clinicorp_treatment_id?: number | null
@@ -240,6 +391,7 @@ export type Database = {
           observacoes?: string | null
           observacoes_fechamento?: string | null
           origem_id?: string | null
+          origem_venda_id?: string | null
           paciente_id: string
           proxima_data_contato?: string | null
           status?: string | null
@@ -262,6 +414,7 @@ export type Database = {
           observacoes?: string | null
           observacoes_fechamento?: string | null
           origem_id?: string | null
+          origem_venda_id?: string | null
           paciente_id?: string
           proxima_data_contato?: string | null
           status?: string | null
@@ -273,39 +426,46 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'avaliacoes_crc_comercial_id_fkey'
-            columns: ['crc_comercial_id']
+            foreignKeyName: "avaliacoes_crc_comercial_id_fkey"
+            columns: ["crc_comercial_id"]
             isOneToOne: false
-            referencedRelation: 'crc_comercial'
-            referencedColumns: ['id']
+            referencedRelation: "crc_comercial"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'avaliacoes_dentista_avaliador_id_fkey'
-            columns: ['dentista_avaliador_id']
+            foreignKeyName: "avaliacoes_dentista_avaliador_id_fkey"
+            columns: ["dentista_avaliador_id"]
             isOneToOne: false
-            referencedRelation: 'dentistas_avaliadores'
-            referencedColumns: ['id']
+            referencedRelation: "dentistas_avaliadores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'avaliacoes_origem_id_fkey'
-            columns: ['origem_id']
+            foreignKeyName: "avaliacoes_origem_id_fkey"
+            columns: ["origem_id"]
             isOneToOne: false
-            referencedRelation: 'funil_origens'
-            referencedColumns: ['id']
+            referencedRelation: "funil_origens"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'avaliacoes_paciente_id_fkey'
-            columns: ['paciente_id']
+            foreignKeyName: "avaliacoes_origem_venda_id_fkey"
+            columns: ["origem_venda_id"]
             isOneToOne: false
-            referencedRelation: 'pacientes'
-            referencedColumns: ['id']
+            referencedRelation: "origem_venda"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'avaliacoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "avaliacoes_paciente_id_fkey"
+            columns: ["paciente_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "avaliacoes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -331,6 +491,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_comercial_id?: string | null
@@ -397,6 +558,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_comercial_id?: string | null
@@ -463,6 +625,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           avaliacao_id?: string | null
@@ -529,6 +692,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           avaliacao_id?: string | null
@@ -595,6 +759,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_comercial_id?: string | null
@@ -661,6 +826,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           avaliacao_id?: string | null
@@ -728,6 +894,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           avaliacao_id?: string | null
@@ -797,6 +964,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_comercial_id?: string | null
@@ -865,6 +1033,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_comercial_id?: string | null
@@ -937,6 +1106,7 @@ export type Database = {
           valor_entrada: number | null
           valor_tratamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc?: string | null
@@ -1015,6 +1185,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_comercial_id?: string | null
@@ -1081,6 +1252,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           avaliacao_id?: string | null
@@ -1148,6 +1320,7 @@ export type Database = {
           valor_entrada: number | null
           valor_orcamento: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           clinicorp_treatment_id?: number | null
@@ -1216,6 +1389,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           avaliacao_id?: string | null
@@ -1269,6 +1443,7 @@ export type Database = {
           data_referencia: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           conferido?: boolean
           conferido_em?: string | null
@@ -1287,18 +1462,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'caixa_diario_fechamentos_conferido_por_fkey'
-            columns: ['conferido_por']
+            foreignKeyName: "caixa_diario_fechamentos_conferido_por_fkey"
+            columns: ["conferido_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'caixa_diario_fechamentos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "caixa_diario_fechamentos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1312,6 +1487,7 @@ export type Database = {
           ordem: number | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           campo_id?: string | null
@@ -1332,25 +1508,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'campo_configuracao_campo_id_fkey'
-            columns: ['campo_id']
+            foreignKeyName: "campo_configuracao_campo_id_fkey"
+            columns: ["campo_id"]
             isOneToOne: false
-            referencedRelation: 'campos_personalizados'
-            referencedColumns: ['id']
+            referencedRelation: "campos_personalizados"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'campo_configuracao_especialidade_id_fkey'
-            columns: ['especialidade_id']
+            foreignKeyName: "campo_configuracao_especialidade_id_fkey"
+            columns: ["especialidade_id"]
             isOneToOne: false
-            referencedRelation: 'especialidades'
-            referencedColumns: ['id']
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'campo_configuracao_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "campo_configuracao_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1363,6 +1539,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           campo_id: string
           data_criacao?: string | null
@@ -1381,25 +1558,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'campo_opcoes_campo_id_fkey'
-            columns: ['campo_id']
+            foreignKeyName: "campo_opcoes_campo_id_fkey"
+            columns: ["campo_id"]
             isOneToOne: false
-            referencedRelation: 'campos_personalizados'
-            referencedColumns: ['id']
+            referencedRelation: "campos_personalizados"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'campo_opcoes_especialidade_id_fkey'
-            columns: ['especialidade_id']
+            foreignKeyName: "campo_opcoes_especialidade_id_fkey"
+            columns: ["especialidade_id"]
             isOneToOne: false
-            referencedRelation: 'especialidades'
-            referencedColumns: ['id']
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'campo_opcoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "campo_opcoes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1413,6 +1590,7 @@ export type Database = {
           tenant_id: string | null
           tipo: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           descricao?: string | null
@@ -1433,11 +1611,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'campos_personalizados_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "campos_personalizados_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1448,6 +1626,7 @@ export type Database = {
           permissao_id: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cargo_id: string
           criado_em?: string | null
@@ -1462,18 +1641,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'cargo_permissoes_cargo_id_fkey'
-            columns: ['cargo_id']
+            foreignKeyName: "cargo_permissoes_cargo_id_fkey"
+            columns: ["cargo_id"]
             isOneToOne: false
-            referencedRelation: 'cargos'
-            referencedColumns: ['id']
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'cargo_permissoes_permissao_id_fkey'
-            columns: ['permissao_id']
+            foreignKeyName: "cargo_permissoes_permissao_id_fkey"
+            columns: ["permissao_id"]
             isOneToOne: false
-            referencedRelation: 'permissoes'
-            referencedColumns: ['id']
+            referencedRelation: "permissoes"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1485,6 +1664,7 @@ export type Database = {
           setor: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           descricao?: string | null
           id?: string
@@ -1501,11 +1681,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'cargos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "cargos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1522,6 +1702,7 @@ export type Database = {
           usuario_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           descricao: string
@@ -1548,34 +1729,62 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'carteira_transacoes_origem_id_fkey'
-            columns: ['origem_id']
+            foreignKeyName: "carteira_transacoes_origem_id_fkey"
+            columns: ["origem_id"]
             isOneToOne: false
-            referencedRelation: 'performance_bonificacao'
-            referencedColumns: ['id']
+            referencedRelation: "performance_bonificacao"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'carteira_transacoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "carteira_transacoes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'carteira_transacoes_transacao_original_id_fkey'
-            columns: ['transacao_original_id']
+            foreignKeyName: "carteira_transacoes_transacao_original_id_fkey"
+            columns: ["transacao_original_id"]
             isOneToOne: false
-            referencedRelation: 'carteira_transacoes'
-            referencedColumns: ['id']
+            referencedRelation: "carteira_transacoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'carteira_transacoes_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "carteira_transacoes_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
+      }
+      categorias_compra: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          id: string
+          nome: string
+          ordem: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          nome: string
+          ordem?: number
+          tenant_id?: string
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          tenant_id?: string
+        }
+        Relationships: []
       }
       chat_conversas: {
         Row: {
@@ -1583,14 +1792,17 @@ export type Database = {
           criado_por: string | null
           id: string
           nome: string | null
+          par_key: string | null
           tenant_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           criado_por?: string | null
           id?: string
           nome?: string | null
+          par_key?: string | null
           tenant_id?: string | null
           tipo: string
         }
@@ -1599,23 +1811,24 @@ export type Database = {
           criado_por?: string | null
           id?: string
           nome?: string | null
+          par_key?: string | null
           tenant_id?: string | null
           tipo?: string
         }
         Relationships: [
           {
-            foreignKeyName: 'chat_conversas_criado_por_fkey'
-            columns: ['criado_por']
+            foreignKeyName: "chat_conversas_criado_por_fkey"
+            columns: ["criado_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'chat_conversas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "chat_conversas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1624,59 +1837,72 @@ export type Database = {
           conteudo: string
           conversa_id: string | null
           criado_em: string
+          criado_por: string | null
+          editada: boolean
           id: string
           remetente_id: string | null
+          remetente_nome: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           conteudo: string
           conversa_id?: string | null
           criado_em?: string
+          criado_por?: string | null
+          editada?: boolean
           id?: string
           remetente_id?: string | null
+          remetente_nome?: string | null
           tenant_id?: string | null
         }
         Update: {
           conteudo?: string
           conversa_id?: string | null
           criado_em?: string
+          criado_por?: string | null
+          editada?: boolean
           id?: string
           remetente_id?: string | null
+          remetente_nome?: string | null
           tenant_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: 'chat_mensagens_conversa_id_fkey'
-            columns: ['conversa_id']
+            foreignKeyName: "chat_mensagens_conversa_id_fkey"
+            columns: ["conversa_id"]
             isOneToOne: false
-            referencedRelation: 'chat_conversas'
-            referencedColumns: ['id']
+            referencedRelation: "chat_conversas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'chat_mensagens_remetente_id_fkey'
-            columns: ['remetente_id']
+            foreignKeyName: "chat_mensagens_remetente_id_fkey"
+            columns: ["remetente_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'chat_mensagens_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "chat_mensagens_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
       chat_participantes: {
         Row: {
+          arquivada_em: string | null
           conversa_id: string
           criado_em: string
           tenant_id: string | null
           ultima_leitura: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
+          arquivada_em?: string | null
           conversa_id: string
           criado_em?: string
           tenant_id?: string | null
@@ -1684,6 +1910,7 @@ export type Database = {
           usuario_id: string
         }
         Update: {
+          arquivada_em?: string | null
           conversa_id?: string
           criado_em?: string
           tenant_id?: string | null
@@ -1692,25 +1919,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'chat_participantes_conversa_id_fkey'
-            columns: ['conversa_id']
+            foreignKeyName: "chat_participantes_conversa_id_fkey"
+            columns: ["conversa_id"]
             isOneToOne: false
-            referencedRelation: 'chat_conversas'
-            referencedColumns: ['id']
+            referencedRelation: "chat_conversas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'chat_participantes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "chat_participantes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'chat_participantes_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "chat_participantes_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1723,6 +1950,7 @@ export type Database = {
           token: string
           usuario: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           criado_em?: string
@@ -1760,6 +1988,7 @@ export type Database = {
           mes_referencia: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           aprovadas_clinicorp_qtd?: number | null
           aprovadas_clinicorp_valor?: number | null
@@ -1811,6 +2040,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           agencia?: string | null
           banco?: string | null
@@ -1837,18 +2067,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'colaboradores_detalhes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "colaboradores_detalhes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'colaboradores_detalhes_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "colaboradores_detalhes_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: true
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1868,6 +2098,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           ajuste_id?: string | null
@@ -1900,32 +2131,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'comissao_ajuste_logs_ajuste_id_fkey'
-            columns: ['ajuste_id']
+            foreignKeyName: "comissao_ajuste_logs_ajuste_id_fkey"
+            columns: ["ajuste_id"]
             isOneToOne: false
-            referencedRelation: 'comissao_ajustes'
-            referencedColumns: ['id']
+            referencedRelation: "comissao_ajustes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajuste_logs_comissao_id_fkey'
-            columns: ['comissao_id']
+            foreignKeyName: "comissao_ajuste_logs_comissao_id_fkey"
+            columns: ["comissao_id"]
             isOneToOne: false
-            referencedRelation: 'vendas_confirmadas'
-            referencedColumns: ['id']
+            referencedRelation: "vendas_confirmadas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajuste_logs_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "comissao_ajuste_logs_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajuste_logs_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "comissao_ajuste_logs_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1947,6 +2178,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           cancelado_em?: string | null
@@ -1983,39 +2215,39 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'comissao_ajustes_cancelado_por_fkey'
-            columns: ['cancelado_por']
+            foreignKeyName: "comissao_ajustes_cancelado_por_fkey"
+            columns: ["cancelado_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajustes_comissao_id_fkey'
-            columns: ['comissao_id']
+            foreignKeyName: "comissao_ajustes_comissao_id_fkey"
+            columns: ["comissao_id"]
             isOneToOne: false
-            referencedRelation: 'vendas_confirmadas'
-            referencedColumns: ['id']
+            referencedRelation: "vendas_confirmadas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajustes_pago_por_fkey'
-            columns: ['pago_por']
+            foreignKeyName: "comissao_ajustes_pago_por_fkey"
+            columns: ["pago_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajustes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "comissao_ajustes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'comissao_ajustes_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "comissao_ajustes_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2024,30 +2256,39 @@ export type Database = {
           compra_id: string
           data_criacao: string | null
           data_validade: string | null
+          embalagem_descricao: string | null
           estoque_adicionado: number | null
           id: string
           itens_embalagem: number | null
+          marca_snapshot: string | null
           numero_armario: string | null
           observacoes: string | null
           produto_id: string
+          produto_nome_snapshot: string | null
           qtd_comprada: number
+          quantidade_por_embalagem: number | null
           referencia_consumo: string | null
           sala_id: string | null
           tenant_id: string | null
           valor_total: number
           valor_unitario: number
         }
+        ComputedFields: never
         Insert: {
           compra_id: string
           data_criacao?: string | null
           data_validade?: string | null
+          embalagem_descricao?: string | null
           estoque_adicionado?: number | null
           id?: string
           itens_embalagem?: number | null
+          marca_snapshot?: string | null
           numero_armario?: string | null
           observacoes?: string | null
           produto_id: string
+          produto_nome_snapshot?: string | null
           qtd_comprada?: number
+          quantidade_por_embalagem?: number | null
           referencia_consumo?: string | null
           sala_id?: string | null
           tenant_id?: string | null
@@ -2058,13 +2299,17 @@ export type Database = {
           compra_id?: string
           data_criacao?: string | null
           data_validade?: string | null
+          embalagem_descricao?: string | null
           estoque_adicionado?: number | null
           id?: string
           itens_embalagem?: number | null
+          marca_snapshot?: string | null
           numero_armario?: string | null
           observacoes?: string | null
           produto_id?: string
+          produto_nome_snapshot?: string | null
           qtd_comprada?: number
+          quantidade_por_embalagem?: number | null
           referencia_consumo?: string | null
           sala_id?: string | null
           tenant_id?: string | null
@@ -2073,32 +2318,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'compra_itens_compra_id_fkey'
-            columns: ['compra_id']
+            foreignKeyName: "compra_itens_compra_id_fkey"
+            columns: ["compra_id"]
             isOneToOne: false
-            referencedRelation: 'compras'
-            referencedColumns: ['id']
+            referencedRelation: "compras"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compra_itens_produto_id_fkey'
-            columns: ['produto_id']
+            foreignKeyName: "compra_itens_produto_id_fkey"
+            columns: ["produto_id"]
             isOneToOne: false
-            referencedRelation: 'produtos'
-            referencedColumns: ['id']
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compra_itens_sala_id_fkey'
-            columns: ['sala_id']
+            foreignKeyName: "compra_itens_sala_id_fkey"
+            columns: ["sala_id"]
             isOneToOne: false
-            referencedRelation: 'salas'
-            referencedColumns: ['id']
+            referencedRelation: "salas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compra_itens_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "compra_itens_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2114,6 +2359,7 @@ export type Database = {
           tenant_id: string | null
           valor_total_compra: number
         }
+        ComputedFields: never
         Insert: {
           data: string
           data_criacao?: string | null
@@ -2138,25 +2384,154 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'compras_fornecedor_id_fkey'
-            columns: ['fornecedor_id']
+            foreignKeyName: "compras_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
             isOneToOne: false
-            referencedRelation: 'fornecedores'
-            referencedColumns: ['id']
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compras_sala_id_fkey'
-            columns: ['sala_id']
+            foreignKeyName: "compras_sala_id_fkey"
+            columns: ["sala_id"]
             isOneToOne: false
-            referencedRelation: 'salas'
-            referencedColumns: ['id']
+            referencedRelation: "salas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compras_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "compras_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compras_cotacoes: {
+        Row: {
+          criado_em: string
+          criado_por: string | null
+          direcionamento_id: string | null
+          escolhida: boolean
+          fornecedor_nome: string
+          id: string
+          observacoes: string | null
+          tenant_id: string
+          valor_unitario: number
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          criado_por?: string | null
+          direcionamento_id?: string | null
+          escolhida?: boolean
+          fornecedor_nome: string
+          id?: string
+          observacoes?: string | null
+          tenant_id?: string
+          valor_unitario: number
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string | null
+          direcionamento_id?: string | null
+          escolhida?: boolean
+          fornecedor_nome?: string
+          id?: string
+          observacoes?: string | null
+          tenant_id?: string
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compras_cotacoes_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_cotacoes_direcionamento_id_fkey"
+            columns: ["direcionamento_id"]
+            isOneToOne: false
+            referencedRelation: "compras_direcionamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compras_direcionamentos: {
+        Row: {
+          cancelado_em: string | null
+          cancelado_motivo: string | null
+          cancelado_por: string | null
+          criado_em: string
+          criado_por: string | null
+          descricao: string
+          id: string
+          observacoes: string | null
+          pedido_item_id: string | null
+          prioridade: string
+          produto_id: string | null
+          quantidade: number
+          status: string
+          sugerido_para: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          descricao: string
+          id?: string
+          observacoes?: string | null
+          pedido_item_id?: string | null
+          prioridade?: string
+          produto_id?: string | null
+          quantidade: number
+          status?: string
+          sugerido_para?: string | null
+          tenant_id?: string
+        }
+        Update: {
+          cancelado_em?: string | null
+          cancelado_motivo?: string | null
+          cancelado_por?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          descricao?: string
+          id?: string
+          observacoes?: string | null
+          pedido_item_id?: string | null
+          prioridade?: string
+          produto_id?: string | null
+          quantidade?: number
+          status?: string
+          sugerido_para?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compras_direcionamentos_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_direcionamentos_pedido_item_id_fkey"
+            columns: ["pedido_item_id"]
+            isOneToOne: false
+            referencedRelation: "pedido_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_direcionamentos_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2186,9 +2561,10 @@ export type Database = {
           setor: string | null
           status_acao: string | null
           tenant_id: string | null
-          tipo_compromisso: Database['public']['Enums']['tipo_compromisso_enum']
+          tipo_compromisso: Database["public"]["Enums"]["tipo_compromisso_enum"]
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           arquivado?: boolean
           atualizado_em?: string
@@ -2214,7 +2590,7 @@ export type Database = {
           setor?: string | null
           status_acao?: string | null
           tenant_id?: string | null
-          tipo_compromisso: Database['public']['Enums']['tipo_compromisso_enum']
+          tipo_compromisso: Database["public"]["Enums"]["tipo_compromisso_enum"]
           usuario_id: string
         }
         Update: {
@@ -2242,58 +2618,58 @@ export type Database = {
           setor?: string | null
           status_acao?: string | null
           tenant_id?: string | null
-          tipo_compromisso?: Database['public']['Enums']['tipo_compromisso_enum']
+          tipo_compromisso?: Database["public"]["Enums"]["tipo_compromisso_enum"]
           usuario_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: 'compromissos_cancelado_por_fkey'
-            columns: ['cancelado_por']
+            foreignKeyName: "compromissos_cancelado_por_fkey"
+            columns: ["cancelado_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compromissos_concluido_por_fkey'
-            columns: ['concluido_por']
+            foreignKeyName: "compromissos_concluido_por_fkey"
+            columns: ["concluido_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compromissos_desfecho_fk'
-            columns: ['desfecho_codigo']
+            foreignKeyName: "compromissos_desfecho_fk"
+            columns: ["desfecho_codigo"]
             isOneToOne: false
-            referencedRelation: 'desfechos_comerciais'
-            referencedColumns: ['codigo']
+            referencedRelation: "desfechos_comerciais"
+            referencedColumns: ["codigo"]
           },
           {
-            foreignKeyName: 'compromissos_lead_id_fkey'
-            columns: ['lead_id']
+            foreignKeyName: "compromissos_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: 'funil_leads'
-            referencedColumns: ['id']
+            referencedRelation: "funil_leads"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compromissos_paciente_id_fkey'
-            columns: ['paciente_id']
+            foreignKeyName: "compromissos_paciente_id_fkey"
+            columns: ["paciente_id"]
             isOneToOne: false
-            referencedRelation: 'pacientes'
-            referencedColumns: ['id']
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compromissos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "compromissos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'compromissos_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "compromissos_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2317,6 +2693,7 @@ export type Database = {
           ter_fim: string | null
           ter_inicio: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           dom_fim?: string | null
@@ -2357,11 +2734,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'configuracoes_acesso_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "configuracoes_acesso_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2373,6 +2750,7 @@ export type Database = {
           percentual_entrada_padrao: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -2389,11 +2767,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'configuracoes_negociacao_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "configuracoes_negociacao_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2425,6 +2803,7 @@ export type Database = {
           telefone: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           bairro?: string | null
@@ -2481,11 +2860,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'configuracoes_nfse_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "configuracoes_nfse_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2504,6 +2883,7 @@ export type Database = {
           resumo_conversa: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avaliacao_id: string
           canal?: string | null
@@ -2534,25 +2914,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'contatos_follow_up_avaliacao_id_fkey'
-            columns: ['avaliacao_id']
+            foreignKeyName: "contatos_follow_up_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
             isOneToOne: false
-            referencedRelation: 'avaliacoes'
-            referencedColumns: ['id']
+            referencedRelation: "avaliacoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'contatos_follow_up_responsavel_id_fkey'
-            columns: ['responsavel_id']
+            foreignKeyName: "contatos_follow_up_responsavel_id_fkey"
+            columns: ["responsavel_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'contatos_follow_up_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "contatos_follow_up_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2567,6 +2947,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -2589,18 +2970,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'crc_comercial_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "crc_comercial_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'crc_comercial_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "crc_comercial_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2614,6 +2995,7 @@ export type Database = {
           mes_referencia: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_criacao?: string | null
@@ -2634,18 +3016,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'criativos_gerados_dentista_avaliador_id_fkey'
-            columns: ['dentista_avaliador_id']
+            foreignKeyName: "criativos_gerados_dentista_avaliador_id_fkey"
+            columns: ["dentista_avaliador_id"]
             isOneToOne: false
-            referencedRelation: 'dentistas_avaliadores'
-            referencedColumns: ['id']
+            referencedRelation: "dentistas_avaliadores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'criativos_gerados_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "criativos_gerados_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2661,6 +3043,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -2685,18 +3068,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'dentistas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "dentistas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'dentistas_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "dentistas_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2713,6 +3096,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -2739,18 +3123,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'dentistas_avaliadores_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "dentistas_avaliadores_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'dentistas_avaliadores_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "dentistas_avaliadores_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2763,6 +3147,7 @@ export type Database = {
           percentual_desconto: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           descricao?: string | null
@@ -2781,11 +3166,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'descontos_por_prazo_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "descontos_por_prazo_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2799,6 +3184,7 @@ export type Database = {
           ordem: number
           rotulo: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           codigo: string
@@ -2826,6 +3212,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -2840,11 +3227,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'diametros_implante_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "diametros_implante_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2855,6 +3242,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -2869,11 +3257,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'embalagens_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "embalagens_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2882,33 +3270,42 @@ export type Database = {
           criado_em: string | null
           data_entrada: string | null
           data_validade: string | null
+          embalagem_descricao: string | null
           fornecedor_id: string | null
           id: string
+          marca_snapshot: string | null
           numero_nfe: string | null
           observacoes: string | null
           observacoes_criticas: string | null
           preco_total: number
           preco_unitario: number
           produto_id: string
+          produto_nome_snapshot: string | null
           quantidade_comprada: number
           quantidade_embalagem: number | null
+          quantidade_por_embalagem: number | null
           tenant_id: string | null
           unidade_consumo: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_entrada?: string | null
           data_validade?: string | null
+          embalagem_descricao?: string | null
           fornecedor_id?: string | null
           id?: string
+          marca_snapshot?: string | null
           numero_nfe?: string | null
           observacoes?: string | null
           observacoes_criticas?: string | null
           preco_total: number
           preco_unitario: number
           produto_id: string
+          produto_nome_snapshot?: string | null
           quantidade_comprada: number
           quantidade_embalagem?: number | null
+          quantidade_por_embalagem?: number | null
           tenant_id?: string | null
           unidade_consumo?: string | null
         }
@@ -2916,40 +3313,44 @@ export type Database = {
           criado_em?: string | null
           data_entrada?: string | null
           data_validade?: string | null
+          embalagem_descricao?: string | null
           fornecedor_id?: string | null
           id?: string
+          marca_snapshot?: string | null
           numero_nfe?: string | null
           observacoes?: string | null
           observacoes_criticas?: string | null
           preco_total?: number
           preco_unitario?: number
           produto_id?: string
+          produto_nome_snapshot?: string | null
           quantidade_comprada?: number
           quantidade_embalagem?: number | null
+          quantidade_por_embalagem?: number | null
           tenant_id?: string | null
           unidade_consumo?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: 'entrada_produtos_fornecedor_id_fkey'
-            columns: ['fornecedor_id']
+            foreignKeyName: "entrada_produtos_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
             isOneToOne: false
-            referencedRelation: 'fornecedores'
-            referencedColumns: ['id']
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'entrada_produtos_produto_id_fkey'
-            columns: ['produto_id']
+            foreignKeyName: "entrada_produtos_produto_id_fkey"
+            columns: ["produto_id"]
             isOneToOne: false
-            referencedRelation: 'produtos'
-            referencedColumns: ['id']
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'entrada_produtos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "entrada_produtos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2963,6 +3364,7 @@ export type Database = {
           ordem: number | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           campo_id: string
@@ -2983,25 +3385,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'especialidade_campos_campo_id_fkey'
-            columns: ['campo_id']
+            foreignKeyName: "especialidade_campos_campo_id_fkey"
+            columns: ["campo_id"]
             isOneToOne: false
-            referencedRelation: 'campos_personalizados'
-            referencedColumns: ['id']
+            referencedRelation: "campos_personalizados"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'especialidade_campos_especialidade_id_fkey'
-            columns: ['especialidade_id']
+            foreignKeyName: "especialidade_campos_especialidade_id_fkey"
+            columns: ["especialidade_id"]
             isOneToOne: false
-            referencedRelation: 'especialidades'
-            referencedColumns: ['id']
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'especialidade_campos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "especialidade_campos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3012,6 +3414,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -3026,11 +3429,161 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'especialidades_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "especialidades_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_ajustes_qtd: {
+        Row: {
+          diferenca: number | null
+          id: number
+          motivo: string | null
+          produto_id: string
+          quando: string
+          quantidade_anterior: number | null
+          quantidade_nova: number | null
+          usuario_email: string | null
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          diferenca?: number | null
+          id?: number
+          motivo?: string | null
+          produto_id: string
+          quando?: string
+          quantidade_anterior?: number | null
+          quantidade_nova?: number | null
+          usuario_email?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          diferenca?: number | null
+          id?: number
+          motivo?: string | null
+          produto_id?: string
+          quando?: string
+          quantidade_anterior?: number | null
+          quantidade_nova?: number | null
+          usuario_email?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_ajustes_qtd_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_entregas: {
+        Row: {
+          criado_em: string
+          data_entrega: string
+          devolvido_em: string | null
+          devolvido_por: string | null
+          devolvido_por_nome: string | null
+          entregue_por: string | null
+          entregue_por_nome: string | null
+          id: string
+          motivo_devolucao: string | null
+          observacoes: string | null
+          pedido_item_id: string | null
+          produto_id: string
+          quantidade: number
+          recebedor_cargo: string | null
+          recebedor_id: string | null
+          recebedor_nome: string
+          recebedor_setor: string | null
+          saida_id: string | null
+          tenant_id: string
+          valor_total: number | null
+          valor_unitario: number
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          data_entrega?: string
+          devolvido_em?: string | null
+          devolvido_por?: string | null
+          devolvido_por_nome?: string | null
+          entregue_por?: string | null
+          entregue_por_nome?: string | null
+          id?: string
+          motivo_devolucao?: string | null
+          observacoes?: string | null
+          pedido_item_id?: string | null
+          produto_id: string
+          quantidade: number
+          recebedor_cargo?: string | null
+          recebedor_id?: string | null
+          recebedor_nome: string
+          recebedor_setor?: string | null
+          saida_id?: string | null
+          tenant_id?: string
+          valor_total?: never
+          valor_unitario?: number
+        }
+        Update: {
+          criado_em?: string
+          data_entrega?: string
+          devolvido_em?: string | null
+          devolvido_por?: string | null
+          devolvido_por_nome?: string | null
+          entregue_por?: string | null
+          entregue_por_nome?: string | null
+          id?: string
+          motivo_devolucao?: string | null
+          observacoes?: string | null
+          pedido_item_id?: string | null
+          produto_id?: string
+          quantidade?: number
+          recebedor_cargo?: string | null
+          recebedor_id?: string | null
+          recebedor_nome?: string
+          recebedor_setor?: string | null
+          saida_id?: string | null
+          tenant_id?: string
+          valor_total?: never
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_entregas_pedido_item_id_fkey"
+            columns: ["pedido_item_id"]
+            isOneToOne: false
+            referencedRelation: "pedido_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_entregas_produto_id_fkey"
+            columns: ["produto_id"]
+            isOneToOne: false
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_entregas_recebedor_id_fkey"
+            columns: ["recebedor_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_entregas_saida_id_fkey"
+            columns: ["saida_id"]
+            isOneToOne: false
+            referencedRelation: "saida_produtos"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3043,12 +3596,15 @@ export type Database = {
           fechamento_confirmado: boolean
           id: string
           minutos_atrasado: number
-          nivel_criticidade: Database['public']['Enums']['nivel_criticidade_enum'] | null
+          nivel_criticidade:
+            | Database["public"]["Enums"]["nivel_criticidade_enum"]
+            | null
           tarefa_id: string
           tenant_id: string | null
           timestamp_conclusao: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           concluida?: boolean
           data_criacao?: string
@@ -3057,7 +3613,9 @@ export type Database = {
           fechamento_confirmado?: boolean
           id?: string
           minutos_atrasado?: number
-          nivel_criticidade?: Database['public']['Enums']['nivel_criticidade_enum'] | null
+          nivel_criticidade?:
+            | Database["public"]["Enums"]["nivel_criticidade_enum"]
+            | null
           tarefa_id: string
           tenant_id?: string | null
           timestamp_conclusao?: string | null
@@ -3071,7 +3629,9 @@ export type Database = {
           fechamento_confirmado?: boolean
           id?: string
           minutos_atrasado?: number
-          nivel_criticidade?: Database['public']['Enums']['nivel_criticidade_enum'] | null
+          nivel_criticidade?:
+            | Database["public"]["Enums"]["nivel_criticidade_enum"]
+            | null
           tarefa_id?: string
           tenant_id?: string | null
           timestamp_conclusao?: string | null
@@ -3079,25 +3639,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'execucoes_rotina_tarefa_id_fkey'
-            columns: ['tarefa_id']
+            foreignKeyName: "execucoes_rotina_tarefa_id_fkey"
+            columns: ["tarefa_id"]
             isOneToOne: false
-            referencedRelation: 'tarefas_rotina'
-            referencedColumns: ['id']
+            referencedRelation: "tarefas_rotina"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'execucoes_rotina_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "execucoes_rotina_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'execucoes_rotina_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "execucoes_rotina_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3111,6 +3671,7 @@ export type Database = {
           valor_maximo: number
           valor_minimo: number
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           faixa_numero?: number | null
@@ -3131,11 +3692,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'faixas_valores_parcelas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "faixas_valores_parcelas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3149,6 +3710,7 @@ export type Database = {
           periodo_inicio: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_faturamento?: string | null
@@ -3169,11 +3731,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'faturamento_comissoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "faturamento_comissoes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3192,6 +3754,7 @@ export type Database = {
           tipo_profissional: string | null
           valor_total_comissao: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -3222,25 +3785,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'faturas_comissoes_faturamento_id_fkey'
-            columns: ['faturamento_id']
+            foreignKeyName: "faturas_comissoes_faturamento_id_fkey"
+            columns: ["faturamento_id"]
             isOneToOne: false
-            referencedRelation: 'faturamento_comissoes'
-            referencedColumns: ['id']
+            referencedRelation: "faturamento_comissoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'faturas_comissoes_profissional_id_fkey'
-            columns: ['profissional_id']
+            foreignKeyName: "faturas_comissoes_profissional_id_fkey"
+            columns: ["profissional_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'faturas_comissoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "faturas_comissoes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3252,6 +3815,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cor?: string
           criado_em?: string
@@ -3268,11 +3832,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'fet_etiquetas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "fet_etiquetas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3286,6 +3850,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string
@@ -3306,25 +3871,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'fet_historico_paciente_id_fkey'
-            columns: ['paciente_id']
+            foreignKeyName: "fet_historico_paciente_id_fkey"
+            columns: ["paciente_id"]
             isOneToOne: false
-            referencedRelation: 'fet_pacientes'
-            referencedColumns: ['id']
+            referencedRelation: "fet_pacientes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'fet_historico_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "fet_historico_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'fet_historico_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "fet_historico_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3337,6 +3902,7 @@ export type Database = {
           status: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -3372,6 +3938,7 @@ export type Database = {
           tempo_execucao: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           concluido?: boolean
@@ -3406,25 +3973,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'fet_procedimentos_concluido_por_fkey'
-            columns: ['concluido_por']
+            foreignKeyName: "fet_procedimentos_concluido_por_fkey"
+            columns: ["concluido_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'fet_procedimentos_dentista_id_fkey'
-            columns: ['dentista_id']
+            foreignKeyName: "fet_procedimentos_dentista_id_fkey"
+            columns: ["dentista_id"]
             isOneToOne: false
-            referencedRelation: 'pro_agenda_dentistas'
-            referencedColumns: ['id']
+            referencedRelation: "pro_agenda_dentistas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'fet_procedimentos_paciente_id_fkey'
-            columns: ['paciente_id']
+            foreignKeyName: "fet_procedimentos_paciente_id_fkey"
+            columns: ["paciente_id"]
             isOneToOne: false
-            referencedRelation: 'fet_pacientes'
-            referencedColumns: ['id']
+            referencedRelation: "fet_pacientes"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3445,6 +4012,7 @@ export type Database = {
           tenant_id: string | null
           valor: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           categoria?: string | null
@@ -3479,18 +4047,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'financeiro_pagamentos_recorrencia_id_fkey'
-            columns: ['recorrencia_id']
+            foreignKeyName: "financeiro_pagamentos_recorrencia_id_fkey"
+            columns: ["recorrencia_id"]
             isOneToOne: false
-            referencedRelation: 'financeiro_recorrencias'
-            referencedColumns: ['id']
+            referencedRelation: "financeiro_recorrencias"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'financeiro_pagamentos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "financeiro_pagamentos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3509,6 +4077,7 @@ export type Database = {
           total_parcelas: number | null
           valor_total: number | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           atualizado_em?: string | null
@@ -3539,13 +4108,53 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'financeiro_recorrencias_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "financeiro_recorrencias_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
+      }
+      fiscal_controle_dia: {
+        Row: {
+          concluido_em: string | null
+          detalhe: string | null
+          dia: string
+          id: string
+          iniciado_em: string
+          origem: string
+          por_email: string | null
+          por_nome: string | null
+          status: string
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          concluido_em?: string | null
+          detalhe?: string | null
+          dia: string
+          id?: string
+          iniciado_em?: string
+          origem: string
+          por_email?: string | null
+          por_nome?: string | null
+          status?: string
+          tenant_id?: string | null
+        }
+        Update: {
+          concluido_em?: string | null
+          detalhe?: string | null
+          dia?: string
+          id?: string
+          iniciado_em?: string
+          origem?: string
+          por_email?: string | null
+          por_nome?: string | null
+          status?: string
+          tenant_id?: string | null
+        }
+        Relationships: []
       }
       fornecedores: {
         Row: {
@@ -3557,6 +4166,7 @@ export type Database = {
           endereco: string | null
           id: string
           nome: string
+          nome_busca: string | null
           observacoes: string | null
           senha: string | null
           telefone: string | null
@@ -3564,6 +4174,7 @@ export type Database = {
           url: string | null
           usuario_login: string | null
         }
+        ComputedFields: never
         Insert: {
           cnpj?: string | null
           contato_principal?: string | null
@@ -3573,6 +4184,7 @@ export type Database = {
           endereco?: string | null
           id?: string
           nome: string
+          nome_busca?: never
           observacoes?: string | null
           senha?: string | null
           telefone?: string | null
@@ -3589,6 +4201,7 @@ export type Database = {
           endereco?: string | null
           id?: string
           nome?: string
+          nome_busca?: never
           observacoes?: string | null
           senha?: string | null
           telefone?: string | null
@@ -3598,11 +4211,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'fornecedores_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "fornecedores_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3624,6 +4237,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           compromisso_id?: string | null
@@ -3660,39 +4274,39 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_agenda_logs_compromisso_id_fkey'
-            columns: ['compromisso_id']
+            foreignKeyName: "funil_agenda_logs_compromisso_id_fkey"
+            columns: ["compromisso_id"]
             isOneToOne: false
-            referencedRelation: 'compromissos'
-            referencedColumns: ['id']
+            referencedRelation: "compromissos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_agenda_logs_lead_id_fkey'
-            columns: ['lead_id']
+            foreignKeyName: "funil_agenda_logs_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: 'funil_leads'
-            referencedColumns: ['id']
+            referencedRelation: "funil_leads"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_agenda_logs_paciente_id_fkey'
-            columns: ['paciente_id']
+            foreignKeyName: "funil_agenda_logs_paciente_id_fkey"
+            columns: ["paciente_id"]
             isOneToOne: false
-            referencedRelation: 'pacientes'
-            referencedColumns: ['id']
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_agenda_logs_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_agenda_logs_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_agenda_logs_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "funil_agenda_logs_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3720,6 +4334,7 @@ export type Database = {
           tenant_id: string | null
           ticket_medio_esperado: number
         }
+        ComputedFields: never
         Insert: {
           agendamentos_realizado?: number
           atualizado_em?: string
@@ -3768,18 +4383,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_dados_mensais_origem_id_fkey'
-            columns: ['origem_id']
+            foreignKeyName: "funil_dados_mensais_origem_id_fkey"
+            columns: ["origem_id"]
             isOneToOne: false
-            referencedRelation: 'funil_origens'
-            referencedColumns: ['id']
+            referencedRelation: "funil_origens"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_dados_mensais_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_dados_mensais_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3794,6 +4409,7 @@ export type Database = {
           slug: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           cor?: string | null
@@ -3816,11 +4432,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_etapas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_etapas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3846,6 +4462,7 @@ export type Database = {
           temperatura: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           avaliacao_id?: string | null
@@ -3890,25 +4507,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_leads_avaliacao_id_fkey'
-            columns: ['avaliacao_id']
+            foreignKeyName: "funil_leads_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
             isOneToOne: false
-            referencedRelation: 'avaliacoes'
-            referencedColumns: ['id']
+            referencedRelation: "avaliacoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_leads_origem_id_fkey'
-            columns: ['origem_id']
+            foreignKeyName: "funil_leads_origem_id_fkey"
+            columns: ["origem_id"]
             isOneToOne: false
-            referencedRelation: 'funil_origens'
-            referencedColumns: ['id']
+            referencedRelation: "funil_origens"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_leads_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_leads_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3922,6 +4539,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string
@@ -3942,25 +4560,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_leads_historico_lead_id_fkey'
-            columns: ['lead_id']
+            foreignKeyName: "funil_leads_historico_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: 'funil_leads'
-            referencedColumns: ['id']
+            referencedRelation: "funil_leads"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_leads_historico_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_leads_historico_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_leads_historico_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "funil_leads_historico_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3973,6 +4591,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           id?: string
@@ -3991,25 +4610,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_leads_notas_lead_id_fkey'
-            columns: ['lead_id']
+            foreignKeyName: "funil_leads_notas_lead_id_fkey"
+            columns: ["lead_id"]
             isOneToOne: false
-            referencedRelation: 'funil_leads'
-            referencedColumns: ['id']
+            referencedRelation: "funil_leads"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_leads_notas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_leads_notas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'funil_leads_notas_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "funil_leads_notas_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4023,6 +4642,7 @@ export type Database = {
           ordem: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -4043,11 +4663,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_origens_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_origens_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4062,6 +4682,7 @@ export type Database = {
           slug: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           cor?: string | null
@@ -4084,11 +4705,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'funil_temperaturas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "funil_temperaturas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4109,6 +4730,7 @@ export type Database = {
           pj2_titulo: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           faturamento_previsto?: number
@@ -4143,11 +4765,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'gestao_fiscal_config_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "gestao_fiscal_config_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4161,6 +4783,7 @@ export type Database = {
           tenant_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           data_lancamento?: string
@@ -4191,6 +4814,7 @@ export type Database = {
           produto_id: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_compra?: string | null
@@ -4211,25 +4835,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'historico_compras_fornecedor_id_fkey'
-            columns: ['fornecedor_id']
+            foreignKeyName: "historico_compras_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
             isOneToOne: false
-            referencedRelation: 'fornecedores'
-            referencedColumns: ['id']
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'historico_compras_produto_id_fkey'
-            columns: ['produto_id']
+            foreignKeyName: "historico_compras_produto_id_fkey"
+            columns: ["produto_id"]
             isOneToOne: false
-            referencedRelation: 'produtos'
-            referencedColumns: ['id']
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'historico_compras_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "historico_compras_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4246,6 +4870,7 @@ export type Database = {
           tenant_id: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           cargo_id?: string | null
@@ -4272,25 +4897,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_onboarding_etapas_cargo_id_fkey'
-            columns: ['cargo_id']
+            foreignKeyName: "intranet_onboarding_etapas_cargo_id_fkey"
+            columns: ["cargo_id"]
             isOneToOne: false
-            referencedRelation: 'cargos'
-            referencedColumns: ['id']
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_onboarding_etapas_fase_id_fkey'
-            columns: ['fase_id']
+            foreignKeyName: "intranet_onboarding_etapas_fase_id_fkey"
+            columns: ["fase_id"]
             isOneToOne: false
-            referencedRelation: 'intranet_onboarding_fases'
-            referencedColumns: ['id']
+            referencedRelation: "intranet_onboarding_fases"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_onboarding_etapas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_onboarding_etapas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4306,6 +4931,7 @@ export type Database = {
           todos_usuarios: boolean | null
           usuarios_alvo: Json | null
         }
+        ComputedFields: never
         Insert: {
           cargo_id?: string | null
           cargos_alvo?: Json | null
@@ -4330,18 +4956,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_onboarding_fases_cargo_id_fkey'
-            columns: ['cargo_id']
+            foreignKeyName: "intranet_onboarding_fases_cargo_id_fkey"
+            columns: ["cargo_id"]
             isOneToOne: false
-            referencedRelation: 'cargos'
-            referencedColumns: ['id']
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_onboarding_fases_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_onboarding_fases_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4355,6 +4981,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           concluido?: boolean
           concluido_em?: string | null
@@ -4375,25 +5002,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_onboarding_progresso_tarefa_id_fkey'
-            columns: ['tarefa_id']
+            foreignKeyName: "intranet_onboarding_progresso_tarefa_id_fkey"
+            columns: ["tarefa_id"]
             isOneToOne: false
-            referencedRelation: 'intranet_onboarding_tarefas'
-            referencedColumns: ['id']
+            referencedRelation: "intranet_onboarding_tarefas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_onboarding_progresso_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_onboarding_progresso_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_onboarding_progresso_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "intranet_onboarding_progresso_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4407,6 +5034,7 @@ export type Database = {
           tenant_id: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           descricao?: string | null
@@ -4427,18 +5055,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_onboarding_tarefas_etapa_id_fkey'
-            columns: ['etapa_id']
+            foreignKeyName: "intranet_onboarding_tarefas_etapa_id_fkey"
+            columns: ["etapa_id"]
             isOneToOne: false
-            referencedRelation: 'intranet_onboarding_etapas'
-            referencedColumns: ['id']
+            referencedRelation: "intranet_onboarding_etapas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_onboarding_tarefas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_onboarding_tarefas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4453,6 +5081,7 @@ export type Database = {
           tenant_id: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           criado_em?: string
@@ -4475,11 +5104,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_treinamentos_cursos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_treinamentos_cursos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4497,6 +5126,7 @@ export type Database = {
           titulo: string
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           arquivo_url?: string | null
           criado_em?: string
@@ -4525,18 +5155,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_treinamentos_modulos_curso_id_fkey'
-            columns: ['curso_id']
+            foreignKeyName: "intranet_treinamentos_modulos_curso_id_fkey"
+            columns: ["curso_id"]
             isOneToOne: false
-            referencedRelation: 'intranet_treinamentos_cursos'
-            referencedColumns: ['id']
+            referencedRelation: "intranet_treinamentos_cursos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_treinamentos_modulos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_treinamentos_modulos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4554,6 +5184,7 @@ export type Database = {
           usuario_id: string | null
           video_visto: boolean
         }
+        ComputedFields: never
         Insert: {
           aprovado?: boolean
           atualizado_em?: string
@@ -4582,25 +5213,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'intranet_treinamentos_progresso_modulo_id_fkey'
-            columns: ['modulo_id']
+            foreignKeyName: "intranet_treinamentos_progresso_modulo_id_fkey"
+            columns: ["modulo_id"]
             isOneToOne: false
-            referencedRelation: 'intranet_treinamentos_modulos'
-            referencedColumns: ['id']
+            referencedRelation: "intranet_treinamentos_modulos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_treinamentos_progresso_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "intranet_treinamentos_progresso_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'intranet_treinamentos_progresso_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "intranet_treinamentos_progresso_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4620,6 +5251,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string
@@ -4652,25 +5284,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'laboratorios_logs_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "laboratorios_logs_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'laboratorios_logs_trabalho_id_fkey'
-            columns: ['trabalho_id']
+            foreignKeyName: "laboratorios_logs_trabalho_id_fkey"
+            columns: ["trabalho_id"]
             isOneToOne: false
-            referencedRelation: 'laboratorios_trabalhos'
-            referencedColumns: ['id']
+            referencedRelation: "laboratorios_trabalhos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'laboratorios_logs_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "laboratorios_logs_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4693,6 +5325,7 @@ export type Database = {
           tenant_id: string | null
           trabalho: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           confirmado_em?: string | null
@@ -4731,18 +5364,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'laboratorios_trabalhos_criado_por_fkey'
-            columns: ['criado_por']
+            foreignKeyName: "laboratorios_trabalhos_criado_por_fkey"
+            columns: ["criado_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'laboratorios_trabalhos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "laboratorios_trabalhos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4771,6 +5404,7 @@ export type Database = {
           valor_aquisicao: number | null
           vida_util_meses: number | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -4821,18 +5455,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'manut_ativos_fornecedor_fk'
-            columns: ['fornecedor_id']
+            foreignKeyName: "manut_ativos_fornecedor_fk"
+            columns: ["fornecedor_id"]
             isOneToOne: false
-            referencedRelation: 'manut_fornecedores'
-            referencedColumns: ['id']
+            referencedRelation: "manut_fornecedores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'manut_ativos_setor_id_fkey'
-            columns: ['setor_id']
+            foreignKeyName: "manut_ativos_setor_id_fkey"
+            columns: ["setor_id"]
             isOneToOne: false
-            referencedRelation: 'manut_setores'
-            referencedColumns: ['id']
+            referencedRelation: "manut_setores"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -4850,6 +5484,7 @@ export type Database = {
           usuario_id: string | null
           usuario_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           dados_antes?: Json | null
@@ -4896,6 +5531,7 @@ export type Database = {
           tenant_id: string | null
           tipo: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           avaliacao?: number | null
@@ -4942,6 +5578,7 @@ export type Database = {
           id: number
           usuario: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string
@@ -4982,6 +5619,8 @@ export type Database = {
           descricao_problema: string | null
           descricao_servico: string | null
           documento_nf: string | null
+          email_alerta_enviado_em: string | null
+          email_alerta_para: string[] | null
           executado_por: string | null
           forma_pagamento: string | null
           fornecedor_id: string | null
@@ -5003,6 +5642,7 @@ export type Database = {
           valor_pecas: number | null
           valor_total: number | null
         }
+        ComputedFields: never
         Insert: {
           anexos?: Json | null
           ativo_id: string
@@ -5022,6 +5662,8 @@ export type Database = {
           descricao_problema?: string | null
           descricao_servico?: string | null
           documento_nf?: string | null
+          email_alerta_enviado_em?: string | null
+          email_alerta_para?: string[] | null
           executado_por?: string | null
           forma_pagamento?: string | null
           fornecedor_id?: string | null
@@ -5041,7 +5683,7 @@ export type Database = {
           tipo: string
           valor_mao_obra?: number | null
           valor_pecas?: number | null
-          valor_total?: number | null
+          valor_total?: never
         }
         Update: {
           anexos?: Json | null
@@ -5062,6 +5704,8 @@ export type Database = {
           descricao_problema?: string | null
           descricao_servico?: string | null
           documento_nf?: string | null
+          email_alerta_enviado_em?: string | null
+          email_alerta_para?: string[] | null
           executado_por?: string | null
           forma_pagamento?: string | null
           fornecedor_id?: string | null
@@ -5081,36 +5725,36 @@ export type Database = {
           tipo?: string
           valor_mao_obra?: number | null
           valor_pecas?: number | null
-          valor_total?: number | null
+          valor_total?: never
         }
         Relationships: [
           {
-            foreignKeyName: 'manut_ordens_ativo_id_fkey'
-            columns: ['ativo_id']
+            foreignKeyName: "manut_ordens_ativo_id_fkey"
+            columns: ["ativo_id"]
             isOneToOne: false
-            referencedRelation: 'manut_ativos'
-            referencedColumns: ['id']
+            referencedRelation: "manut_ativos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'manut_ordens_autorizado_por_fkey'
-            columns: ['autorizado_por']
+            foreignKeyName: "manut_ordens_autorizado_por_fkey"
+            columns: ["autorizado_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'manut_ordens_fornecedor_fk'
-            columns: ['fornecedor_id']
+            foreignKeyName: "manut_ordens_fornecedor_fk"
+            columns: ["fornecedor_id"]
             isOneToOne: false
-            referencedRelation: 'manut_fornecedores'
-            referencedColumns: ['id']
+            referencedRelation: "manut_fornecedores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'manut_ordens_setor_id_fkey'
-            columns: ['setor_id']
+            foreignKeyName: "manut_ordens_setor_id_fkey"
+            columns: ["setor_id"]
             isOneToOne: false
-            referencedRelation: 'manut_setores'
-            referencedColumns: ['id']
+            referencedRelation: "manut_setores"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5125,6 +5769,7 @@ export type Database = {
           observacoes: string | null
           responsavel: string | null
         }
+        ComputedFields: never
         Insert: {
           base_legal?: string | null
           categoria: string
@@ -5159,6 +5804,7 @@ export type Database = {
           tenant_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           andar?: string | null
           ativo?: boolean
@@ -5190,6 +5836,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -5204,11 +5851,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'marcas_implante_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "marcas_implante_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5229,6 +5876,7 @@ export type Database = {
           tenant_id: string
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           crc_id?: string | null
@@ -5263,11 +5911,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'metas_crc_crc_id_fkey'
-            columns: ['crc_id']
+            foreignKeyName: "metas_crc_crc_id_fkey"
+            columns: ["crc_id"]
             isOneToOne: false
-            referencedRelation: 'crc_comercial'
-            referencedColumns: ['id']
+            referencedRelation: "crc_comercial"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5279,6 +5927,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           aceito_em?: string
           id?: string
@@ -5295,25 +5944,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'normas_aceites_norma_id_fkey'
-            columns: ['norma_id']
+            foreignKeyName: "normas_aceites_norma_id_fkey"
+            columns: ["norma_id"]
             isOneToOne: false
-            referencedRelation: 'normas_internas'
-            referencedColumns: ['id']
+            referencedRelation: "normas_internas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'normas_aceites_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "normas_aceites_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'normas_aceites_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "normas_aceites_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5330,6 +5979,7 @@ export type Database = {
           todos_usuarios: boolean | null
           usuarios_alvo: Json | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -5356,18 +6006,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'normas_internas_criado_por_fkey'
-            columns: ['criado_por']
+            foreignKeyName: "normas_internas_criado_por_fkey"
+            columns: ["criado_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'normas_internas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "normas_internas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5382,6 +6032,7 @@ export type Database = {
           tenant_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           avaliacao_id: string
           criado_em?: string | null
@@ -5404,20 +6055,48 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'orcamentos_avaliacao_id_fkey'
-            columns: ['avaliacao_id']
+            foreignKeyName: "orcamentos_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
             isOneToOne: false
-            referencedRelation: 'avaliacoes'
-            referencedColumns: ['id']
+            referencedRelation: "avaliacoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'orcamentos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "orcamentos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
+      }
+      origem_venda: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          criado_em: string
+          id: string
+          nome: string
+          ordem: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          criado_em?: string
+          id?: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          criado_em?: string
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
       }
       pacientes: {
         Row: {
@@ -5427,9 +6106,11 @@ export type Database = {
           email: string | null
           id: string
           nome: string
+          nome_busca: string | null
           telefone: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -5437,6 +6118,7 @@ export type Database = {
           email?: string | null
           id?: string
           nome: string
+          nome_busca?: never
           telefone?: string | null
           tenant_id?: string | null
         }
@@ -5447,74 +6129,279 @@ export type Database = {
           email?: string | null
           id?: string
           nome?: string
+          nome_busca?: never
           telefone?: string | null
           tenant_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: 'pacientes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "pacientes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
+      painel_controle_dia: {
+        Row: {
+          concluido_em: string | null
+          detalhe: string | null
+          dia: string
+          id: string
+          iniciado_em: string
+          origem: string
+          painel: string
+          por_email: string | null
+          por_nome: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          concluido_em?: string | null
+          detalhe?: string | null
+          dia: string
+          id?: string
+          iniciado_em?: string
+          origem: string
+          painel: string
+          por_email?: string | null
+          por_nome?: string | null
+          status?: string
+        }
+        Update: {
+          concluido_em?: string | null
+          detalhe?: string | null
+          dia?: string
+          id?: string
+          iniciado_em?: string
+          origem?: string
+          painel?: string
+          por_email?: string | null
+          por_nome?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       pedido_itens: {
         Row: {
+          convertido_em: string | null
+          convertido_por: string | null
           descricao_item: string | null
+          destino: string | null
+          estoque_atual_snapshot: number | null
+          estoque_minimo_snapshot: number | null
           id: string
+          origem_compra: string | null
           pedido_id: string
           preco_unitario: number
           produto_id: string | null
           quantidade: number
+          resolvido_em: string | null
+          resolvido_por: string | null
+          saida_id: string | null
           status: string | null
           tenant_id: string | null
           valor_total: number
         }
+        ComputedFields: never
         Insert: {
+          convertido_em?: string | null
+          convertido_por?: string | null
           descricao_item?: string | null
+          destino?: string | null
+          estoque_atual_snapshot?: number | null
+          estoque_minimo_snapshot?: number | null
           id?: string
+          origem_compra?: string | null
           pedido_id: string
           preco_unitario?: number
           produto_id?: string | null
           quantidade: number
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          saida_id?: string | null
           status?: string | null
           tenant_id?: string | null
           valor_total?: number
         }
         Update: {
+          convertido_em?: string | null
+          convertido_por?: string | null
           descricao_item?: string | null
+          destino?: string | null
+          estoque_atual_snapshot?: number | null
+          estoque_minimo_snapshot?: number | null
           id?: string
+          origem_compra?: string | null
           pedido_id?: string
           preco_unitario?: number
           produto_id?: string | null
           quantidade?: number
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          saida_id?: string | null
           status?: string | null
           tenant_id?: string | null
           valor_total?: number
         }
         Relationships: [
           {
-            foreignKeyName: 'pedido_itens_pedido_id_fkey'
-            columns: ['pedido_id']
+            foreignKeyName: "pedido_itens_convertido_por_fkey"
+            columns: ["convertido_por"]
             isOneToOne: false
-            referencedRelation: 'pedidos_materiais'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pedido_itens_produto_id_fkey'
-            columns: ['produto_id']
+            foreignKeyName: "pedido_itens_pedido_id_fkey"
+            columns: ["pedido_id"]
             isOneToOne: false
-            referencedRelation: 'produtos'
-            referencedColumns: ['id']
+            referencedRelation: "pedidos_materiais"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pedido_itens_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "pedido_itens_produto_id_fkey"
+            columns: ["produto_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_itens_resolvido_por_fkey"
+            columns: ["resolvido_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_itens_saida_id_fkey"
+            columns: ["saida_id"]
+            isOneToOne: false
+            referencedRelation: "saida_produtos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pedido_itens_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedidos_config: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          bloquear_fora_janela: boolean
+          dia_semana: number
+          hora_fim: string
+          hora_inicio: string
+          id: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          bloquear_fora_janela?: boolean
+          dia_semana?: number
+          hora_fim?: string
+          hora_inicio?: string
+          id?: number
+          tenant_id?: string
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          bloquear_fora_janela?: boolean
+          dia_semana?: number
+          hora_fim?: string
+          hora_inicio?: string
+          id?: number
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      pedidos_edicoes: {
+        Row: {
+          criado_em: string
+          detalhe: Json | null
+          id: string
+          pedido_id: string
+          resumo: string
+          tenant_id: string
+          tipo: string | null
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          detalhe?: Json | null
+          id?: string
+          pedido_id: string
+          resumo: string
+          tenant_id?: string
+          tipo?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          criado_em?: string
+          detalhe?: Json | null
+          id?: string
+          pedido_id?: string
+          resumo?: string
+          tenant_id?: string
+          tipo?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_edicoes_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_materiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pedidos_excecoes: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          id: string
+          motivo: string | null
+          tenant_id: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          motivo?: string | null
+          tenant_id?: string
+          usuario_id: string
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          motivo?: string | null
+          tenant_id?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedidos_excecoes_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5532,6 +6419,7 @@ export type Database = {
           usuario_id: string
           valor_total: number
         }
+        ComputedFields: never
         Insert: {
           ciclo_entrega: string
           data_criacao?: string
@@ -5560,32 +6448,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'pedidos_materiais_entregue_por_fkey'
-            columns: ['entregue_por']
+            foreignKeyName: "pedidos_materiais_entregue_por_fkey"
+            columns: ["entregue_por"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pedidos_materiais_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "pedidos_materiais_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pedidos_materiais_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "pedidos_materiais_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pedidos_materiais_usuario_id_usuarios_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "pedidos_materiais_usuario_id_usuarios_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5595,18 +6483,19 @@ export type Database = {
           atualizado_em: string
           criado_em: string
           id: string
-          itens_marcados: Json
+          itens_marcados: NonNullable<Json>
           mes_referencia: string
           pontuacao_total: number
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           atingiu_meta?: boolean
           atualizado_em?: string
           criado_em?: string
           id?: string
-          itens_marcados?: Json
+          itens_marcados?: NonNullable<Json>
           mes_referencia: string
           pontuacao_total?: number
           tenant_id?: string | null
@@ -5617,7 +6506,7 @@ export type Database = {
           atualizado_em?: string
           criado_em?: string
           id?: string
-          itens_marcados?: Json
+          itens_marcados?: NonNullable<Json>
           mes_referencia?: string
           pontuacao_total?: number
           tenant_id?: string | null
@@ -5625,18 +6514,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'performance_bonificacao_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "performance_bonificacao_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'performance_bonificacao_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "performance_bonificacao_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5650,6 +6539,7 @@ export type Database = {
           ordem: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           criado_em?: string
@@ -5670,11 +6560,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'performance_bonificacao_itens_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "performance_bonificacao_itens_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5691,6 +6581,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -5717,18 +6608,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'performance_google_reviews_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "performance_google_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'performance_google_reviews_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "performance_google_reviews_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5750,6 +6641,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           consideracoes_gestao?: Json | null
@@ -5786,18 +6678,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'performance_pp_pdm_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "performance_pp_pdm_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'performance_pp_pdm_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "performance_pp_pdm_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5815,6 +6707,7 @@ export type Database = {
           slug: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean | null
           criado_em?: string | null
@@ -5843,6 +6736,522 @@ export type Database = {
         }
         Relationships: []
       }
+      plano_comercial: {
+        Row: {
+          atualizado_em: string
+          capacidade_avaliacoes: number
+          cpl_previsto: number
+          criado_em: string
+          criado_por: string | null
+          dias_uteis: number
+          faturamento_desejado: number
+          id: string
+          investimento_previsto: number
+          margem_bruta_pct: number
+          mes: string
+          meta_agendamentos: number
+          meta_comparecimentos: number
+          meta_faturamento: number
+          meta_fechamentos: number
+          meta_leads: number
+          nome: string
+          observacoes: string | null
+          status: string
+          taxa_agendamento: number
+          taxa_comparecimento: number
+          taxa_fechamento: number
+          tenant_id: string | null
+          ticket_previsto: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          capacidade_avaliacoes?: number
+          cpl_previsto?: number
+          criado_em?: string
+          criado_por?: string | null
+          dias_uteis?: number
+          faturamento_desejado?: number
+          id?: string
+          investimento_previsto?: number
+          margem_bruta_pct?: number
+          mes: string
+          meta_agendamentos?: number
+          meta_comparecimentos?: number
+          meta_faturamento?: number
+          meta_fechamentos?: number
+          meta_leads?: number
+          nome?: string
+          observacoes?: string | null
+          status?: string
+          taxa_agendamento?: number
+          taxa_comparecimento?: number
+          taxa_fechamento?: number
+          tenant_id?: string | null
+          ticket_previsto?: number
+        }
+        Update: {
+          atualizado_em?: string
+          capacidade_avaliacoes?: number
+          cpl_previsto?: number
+          criado_em?: string
+          criado_por?: string | null
+          dias_uteis?: number
+          faturamento_desejado?: number
+          id?: string
+          investimento_previsto?: number
+          margem_bruta_pct?: number
+          mes?: string
+          meta_agendamentos?: number
+          meta_comparecimentos?: number
+          meta_faturamento?: number
+          meta_fechamentos?: number
+          meta_leads?: number
+          nome?: string
+          observacoes?: string | null
+          status?: string
+          taxa_agendamento?: number
+          taxa_comparecimento?: number
+          taxa_fechamento?: number
+          tenant_id?: string | null
+          ticket_previsto?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plano_comercial_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plano_comercial_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plano_comercial_diario: {
+        Row: {
+          agendamentos: number
+          atualizado_em: string
+          comparecimentos: number
+          criado_em: string
+          data: string
+          faturamento: number
+          fechamentos: number
+          id: string
+          investimento: number
+          leads: number
+          observacao: string | null
+          plano_id: string
+          registrado_por: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agendamentos?: number
+          atualizado_em?: string
+          comparecimentos?: number
+          criado_em?: string
+          data: string
+          faturamento?: number
+          fechamentos?: number
+          id?: string
+          investimento?: number
+          leads?: number
+          observacao?: string | null
+          plano_id: string
+          registrado_por?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          agendamentos?: number
+          atualizado_em?: string
+          comparecimentos?: number
+          criado_em?: string
+          data?: string
+          faturamento?: number
+          fechamentos?: number
+          id?: string
+          investimento?: number
+          leads?: number
+          observacao?: string | null
+          plano_id?: string
+          registrado_por?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plano_comercial_diario_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "plano_comercial"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plano_comercial_diario_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plano_comercial_diario_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ponto_colaboradores: {
+        Row: {
+          admissao: string | null
+          ativo: boolean
+          atualizado_em: string
+          cargo: string | null
+          cpf: string | null
+          criado_em: string
+          demissao: string | null
+          escala_id: string | null
+          genyo_employee_id: string | null
+          id: string
+          matricula: string | null
+          nome: string
+          observacao: string | null
+          setor: string | null
+          unidade: string
+        }
+        ComputedFields: never
+        Insert: {
+          admissao?: string | null
+          ativo?: boolean
+          atualizado_em?: string
+          cargo?: string | null
+          cpf?: string | null
+          criado_em?: string
+          demissao?: string | null
+          escala_id?: string | null
+          genyo_employee_id?: string | null
+          id?: string
+          matricula?: string | null
+          nome: string
+          observacao?: string | null
+          setor?: string | null
+          unidade?: string
+        }
+        Update: {
+          admissao?: string | null
+          ativo?: boolean
+          atualizado_em?: string
+          cargo?: string | null
+          cpf?: string | null
+          criado_em?: string
+          demissao?: string | null
+          escala_id?: string | null
+          genyo_employee_id?: string | null
+          id?: string
+          matricula?: string | null
+          nome?: string
+          observacao?: string | null
+          setor?: string | null
+          unidade?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ponto_colaboradores_escala_id_fkey"
+            columns: ["escala_id"]
+            isOneToOne: false
+            referencedRelation: "ponto_escalas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ponto_escalas: {
+        Row: {
+          antecedencia_esperada_min: number
+          ativo: boolean
+          atualizado_em: string
+          carga_diaria_min: number
+          criado_em: string
+          dias_semana: number[]
+          hora_entrada: string
+          hora_saida: string
+          id: string
+          intervalo_min: number
+          nome: string
+          padrao: boolean
+          setor: string | null
+          tolerancia_min: number
+        }
+        ComputedFields: never
+        Insert: {
+          antecedencia_esperada_min?: number
+          ativo?: boolean
+          atualizado_em?: string
+          carga_diaria_min?: number
+          criado_em?: string
+          dias_semana?: number[]
+          hora_entrada?: string
+          hora_saida?: string
+          id?: string
+          intervalo_min?: number
+          nome: string
+          padrao?: boolean
+          setor?: string | null
+          tolerancia_min?: number
+        }
+        Update: {
+          antecedencia_esperada_min?: number
+          ativo?: boolean
+          atualizado_em?: string
+          carga_diaria_min?: number
+          criado_em?: string
+          dias_semana?: number[]
+          hora_entrada?: string
+          hora_saida?: string
+          id?: string
+          intervalo_min?: number
+          nome?: string
+          padrao?: boolean
+          setor?: string | null
+          tolerancia_min?: number
+        }
+        Relationships: []
+      }
+      ponto_integracoes: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          id: string
+          provedor: string
+          segredo: string | null
+          ultimo_erro: string | null
+          ultimo_teste: string | null
+          ultimo_teste_ok: boolean | null
+          usuario: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          provedor?: string
+          segredo?: string | null
+          ultimo_erro?: string | null
+          ultimo_teste?: string | null
+          ultimo_teste_ok?: boolean | null
+          usuario?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          id?: string
+          provedor?: string
+          segredo?: string | null
+          ultimo_erro?: string | null
+          ultimo_teste?: string | null
+          ultimo_teste_ok?: boolean | null
+          usuario?: string | null
+        }
+        Relationships: []
+      }
+      ponto_jornadas: {
+        Row: {
+          antecedencia_min: number | null
+          atraso_min: number
+          atualizado_em: string
+          colaborador_id: string
+          data: string
+          entrada: string | null
+          entrada_prevista: string | null
+          extra_min: number
+          farol_dia: string | null
+          id: string
+          intervalo_min: number | null
+          marcacoes: NonNullable<Json>
+          marcacoes_impares: boolean
+          minutos_esperados: number
+          minutos_trabalhados: number
+          momentos: Json | null
+          observacao: string | null
+          origem_genyo: boolean
+          previstos: string[] | null
+          qtd_marcacoes: number
+          saida: string | null
+          saida_antes_min: number
+          saida_prevista: string | null
+          saldo_confiavel: boolean
+          saldo_min: number
+          status: string
+          tem_marcacao: boolean
+          tipos: string[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          antecedencia_min?: number | null
+          atraso_min?: number
+          atualizado_em?: string
+          colaborador_id: string
+          data: string
+          entrada?: string | null
+          entrada_prevista?: string | null
+          extra_min?: number
+          farol_dia?: string | null
+          id?: string
+          intervalo_min?: number | null
+          marcacoes?: NonNullable<Json>
+          marcacoes_impares?: boolean
+          minutos_esperados?: number
+          minutos_trabalhados?: number
+          momentos?: Json | null
+          observacao?: string | null
+          origem_genyo?: boolean
+          previstos?: string[] | null
+          qtd_marcacoes?: number
+          saida?: string | null
+          saida_antes_min?: number
+          saida_prevista?: string | null
+          saldo_confiavel?: boolean
+          saldo_min?: number
+          status?: string
+          tem_marcacao?: boolean
+          tipos?: string[] | null
+        }
+        Update: {
+          antecedencia_min?: number | null
+          atraso_min?: number
+          atualizado_em?: string
+          colaborador_id?: string
+          data?: string
+          entrada?: string | null
+          entrada_prevista?: string | null
+          extra_min?: number
+          farol_dia?: string | null
+          id?: string
+          intervalo_min?: number | null
+          marcacoes?: NonNullable<Json>
+          marcacoes_impares?: boolean
+          minutos_esperados?: number
+          minutos_trabalhados?: number
+          momentos?: Json | null
+          observacao?: string | null
+          origem_genyo?: boolean
+          previstos?: string[] | null
+          qtd_marcacoes?: number
+          saida?: string | null
+          saida_antes_min?: number
+          saida_prevista?: string | null
+          saldo_confiavel?: boolean
+          saldo_min?: number
+          status?: string
+          tem_marcacao?: boolean
+          tipos?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ponto_jornadas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "ponto_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ponto_marcacoes: {
+        Row: {
+          colaborador_id: string
+          criado_em: string
+          data: string
+          hora: string
+          id: string
+          nsr: string | null
+          origem: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          colaborador_id: string
+          criado_em?: string
+          data: string
+          hora: string
+          id?: string
+          nsr?: string | null
+          origem?: string | null
+        }
+        Update: {
+          colaborador_id?: string
+          criado_em?: string
+          data?: string
+          hora?: string
+          id?: string
+          nsr?: string | null
+          origem?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ponto_marcacoes_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "ponto_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ponto_sincronizacoes: {
+        Row: {
+          colaboradores_lidos: number
+          concluido_em: string | null
+          detalhe: Json | null
+          disparo: string
+          id: string
+          iniciado_em: string
+          jornadas_gravadas: number
+          marcacoes_lidas: number
+          mensagem: string | null
+          origem_dados: string | null
+          periodo_fim: string | null
+          periodo_ini: string | null
+          status: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          colaboradores_lidos?: number
+          concluido_em?: string | null
+          detalhe?: Json | null
+          disparo?: string
+          id?: string
+          iniciado_em?: string
+          jornadas_gravadas?: number
+          marcacoes_lidas?: number
+          mensagem?: string | null
+          origem_dados?: string | null
+          periodo_fim?: string | null
+          periodo_ini?: string | null
+          status?: string
+          usuario_id?: string | null
+        }
+        Update: {
+          colaboradores_lidos?: number
+          concluido_em?: string | null
+          detalhe?: Json | null
+          disparo?: string
+          id?: string
+          iniciado_em?: string
+          jornadas_gravadas?: number
+          marcacoes_lidas?: number
+          mensagem?: string | null
+          origem_dados?: string | null
+          periodo_fim?: string | null
+          periodo_ini?: string | null
+          status?: string
+          usuario_id?: string | null
+        }
+        Relationships: []
+      }
       precificacao_custos_fixos: {
         Row: {
           ativo: boolean
@@ -5854,6 +7263,7 @@ export type Database = {
           tenant_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           atualizado_em?: string
@@ -5876,11 +7286,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_custos_fixos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_custos_fixos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5895,6 +7305,7 @@ export type Database = {
           tenant_id: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -5917,18 +7328,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_custos_fixos_detalhes_custo_fixo_id_fkey'
-            columns: ['custo_fixo_id']
+            foreignKeyName: "precificacao_custos_fixos_detalhes_custo_fixo_id_fkey"
+            columns: ["custo_fixo_id"]
             isOneToOne: false
-            referencedRelation: 'precificacao_custos_fixos'
-            referencedColumns: ['id']
+            referencedRelation: "precificacao_custos_fixos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'precificacao_custos_fixos_detalhes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_custos_fixos_detalhes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5939,6 +7350,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -5953,11 +7365,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_especialidades_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_especialidades_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5971,6 +7383,7 @@ export type Database = {
           taxa_cartao: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           comissao?: number
@@ -5991,11 +7404,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_globais_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_globais_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6015,6 +7428,7 @@ export type Database = {
           tenant_id: string | null
           turno: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           capacidade_maxima?: number | null
@@ -6047,11 +7461,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_ocupacao_cadeiras_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_ocupacao_cadeiras_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6063,6 +7477,7 @@ export type Database = {
           tenant_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           id?: string
@@ -6079,11 +7494,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_ocupacao_config_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_ocupacao_config_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6101,6 +7516,7 @@ export type Database = {
           tenant_id: string | null
           valor_cobrado: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -6129,18 +7545,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'precificacao_procedimentos_especialidade_id_fkey'
-            columns: ['especialidade_id']
+            foreignKeyName: "precificacao_procedimentos_especialidade_id_fkey"
+            columns: ["especialidade_id"]
             isOneToOne: false
-            referencedRelation: 'precificacao_especialidades'
-            referencedColumns: ['id']
+            referencedRelation: "precificacao_especialidades"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'precificacao_procedimentos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "precificacao_procedimentos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6153,6 +7569,7 @@ export type Database = {
           status: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -6171,11 +7588,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'pro_agenda_dentistas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "pro_agenda_dentistas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6188,6 +7605,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -6206,11 +7624,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'pro_agenda_procedimentos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "pro_agenda_procedimentos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6223,6 +7641,7 @@ export type Database = {
           tempo_minutos: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           dentista_id: string
@@ -6241,25 +7660,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'pro_agenda_tempos_dentista_id_fkey'
-            columns: ['dentista_id']
+            foreignKeyName: "pro_agenda_tempos_dentista_id_fkey"
+            columns: ["dentista_id"]
             isOneToOne: false
-            referencedRelation: 'pro_agenda_dentistas'
-            referencedColumns: ['id']
+            referencedRelation: "pro_agenda_dentistas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pro_agenda_tempos_procedimento_id_fkey'
-            columns: ['procedimento_id']
+            foreignKeyName: "pro_agenda_tempos_procedimento_id_fkey"
+            columns: ["procedimento_id"]
             isOneToOne: false
-            referencedRelation: 'pro_agenda_procedimentos'
-            referencedColumns: ['id']
+            referencedRelation: "pro_agenda_procedimentos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'pro_agenda_tempos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "pro_agenda_tempos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6273,6 +7692,7 @@ export type Database = {
           tenant_id: string | null
           valor: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           campo_id: string
@@ -6293,25 +7713,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'produto_campos_valores_campo_id_fkey'
-            columns: ['campo_id']
+            foreignKeyName: "produto_campos_valores_campo_id_fkey"
+            columns: ["campo_id"]
             isOneToOne: false
-            referencedRelation: 'campos_personalizados'
-            referencedColumns: ['id']
+            referencedRelation: "campos_personalizados"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'produto_campos_valores_produto_id_fkey'
-            columns: ['produto_id']
+            foreignKeyName: "produto_campos_valores_produto_id_fkey"
+            columns: ["produto_id"]
             isOneToOne: false
-            referencedRelation: 'produtos'
-            referencedColumns: ['id']
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'produto_campos_valores_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "produto_campos_valores_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6332,17 +7752,21 @@ export type Database = {
           lote: string | null
           marca: string | null
           nome: string
+          nome_busca: string | null
           numero_armario: string | null
           observacoes: string | null
           quantidade_estoque: number | null
           quantidade_minima: number | null
-          referencia_consumo: Database['public']['Enums']['referencia_consumo_enum'] | null
+          referencia_consumo:
+            | Database["public"]["Enums"]["referencia_consumo_enum"]
+            | null
           sala: string | null
           sala_id: string | null
           tenant_id: string | null
           validade: string | null
           variacao: string | null
         }
+        ComputedFields: never
         Insert: {
           alerta_prazo_dias?: number | null
           categoria?: string | null
@@ -6359,11 +7783,14 @@ export type Database = {
           lote?: string | null
           marca?: string | null
           nome: string
+          nome_busca?: never
           numero_armario?: string | null
           observacoes?: string | null
           quantidade_estoque?: number | null
           quantidade_minima?: number | null
-          referencia_consumo?: Database['public']['Enums']['referencia_consumo_enum'] | null
+          referencia_consumo?:
+            | Database["public"]["Enums"]["referencia_consumo_enum"]
+            | null
           sala?: string | null
           sala_id?: string | null
           tenant_id?: string | null
@@ -6386,11 +7813,14 @@ export type Database = {
           lote?: string | null
           marca?: string | null
           nome?: string
+          nome_busca?: never
           numero_armario?: string | null
           observacoes?: string | null
           quantidade_estoque?: number | null
           quantidade_minima?: number | null
-          referencia_consumo?: Database['public']['Enums']['referencia_consumo_enum'] | null
+          referencia_consumo?:
+            | Database["public"]["Enums"]["referencia_consumo_enum"]
+            | null
           sala?: string | null
           sala_id?: string | null
           tenant_id?: string | null
@@ -6399,32 +7829,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'produtos_embalagem_id_fkey'
-            columns: ['embalagem_id']
+            foreignKeyName: "produtos_embalagem_id_fkey"
+            columns: ["embalagem_id"]
             isOneToOne: false
-            referencedRelation: 'embalagens'
-            referencedColumns: ['id']
+            referencedRelation: "embalagens"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'produtos_especialidade_id_fkey'
-            columns: ['especialidade_id']
+            foreignKeyName: "produtos_especialidade_id_fkey"
+            columns: ["especialidade_id"]
             isOneToOne: false
-            referencedRelation: 'especialidades'
-            referencedColumns: ['id']
+            referencedRelation: "especialidades"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'produtos_sala_id_fkey'
-            columns: ['sala_id']
+            foreignKeyName: "produtos_sala_id_fkey"
+            columns: ["sala_id"]
             isOneToOne: false
-            referencedRelation: 'salas'
-            referencedColumns: ['id']
+            referencedRelation: "salas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'produtos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "produtos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6439,6 +7869,7 @@ export type Database = {
           status: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -6461,11 +7892,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'referencias_comissao_crc_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "referencias_comissao_crc_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6480,6 +7911,7 @@ export type Database = {
           status: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           criado_em?: string | null
@@ -6502,11 +7934,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'referencias_comissao_dentista_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "referencias_comissao_dentista_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6525,6 +7957,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -6555,18 +7988,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'rh_ferias_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "rh_ferias_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'rh_ferias_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "rh_ferias_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6584,6 +8017,7 @@ export type Database = {
           tipo_comunicacao: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           conteudo?: string | null
@@ -6612,18 +8046,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'roteiros_setor_id_fkey'
-            columns: ['setor_id']
+            foreignKeyName: "roteiros_setor_id_fkey"
+            columns: ["setor_id"]
             isOneToOne: false
-            referencedRelation: 'roteiros_setores'
-            referencedColumns: ['id']
+            referencedRelation: "roteiros_setores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'roteiros_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "roteiros_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6636,6 +8070,7 @@ export type Database = {
           ordem: number
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -6654,11 +8089,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'roteiros_setores_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "roteiros_setores_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6672,6 +8107,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           cargo_id?: string | null
@@ -6692,25 +8128,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'rotinas_usuarios_cargo_id_fkey'
-            columns: ['cargo_id']
+            foreignKeyName: "rotinas_usuarios_cargo_id_fkey"
+            columns: ["cargo_id"]
             isOneToOne: false
-            referencedRelation: 'cargos'
-            referencedColumns: ['id']
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'rotinas_usuarios_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "rotinas_usuarios_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'rotinas_usuarios_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "rotinas_usuarios_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6724,6 +8160,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           data_acao?: string
@@ -6744,25 +8181,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sac_acoes_solucao_demanda_id_fkey'
-            columns: ['demanda_id']
+            foreignKeyName: "sac_acoes_solucao_demanda_id_fkey"
+            columns: ["demanda_id"]
             isOneToOne: false
-            referencedRelation: 'sac_demandas'
-            referencedColumns: ['id']
+            referencedRelation: "sac_demandas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sac_acoes_solucao_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "sac_acoes_solucao_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sac_acoes_solucao_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "sac_acoes_solucao_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6774,6 +8211,7 @@ export type Database = {
           orientacao_status: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           id?: string
@@ -6790,11 +8228,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sac_configuracoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "sac_configuracoes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6816,6 +8254,7 @@ export type Database = {
           tenant_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           criado_em?: string
@@ -6852,25 +8291,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sac_demandas_quem_recebeu_id_fkey'
-            columns: ['quem_recebeu_id']
+            foreignKeyName: "sac_demandas_quem_recebeu_id_fkey"
+            columns: ["quem_recebeu_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sac_demandas_quem_resolve_id_fkey'
-            columns: ['quem_resolve_id']
+            foreignKeyName: "sac_demandas_quem_resolve_id_fkey"
+            columns: ["quem_resolve_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sac_demandas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "sac_demandas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6884,6 +8323,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string
@@ -6904,25 +8344,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sac_historico_demanda_id_fkey'
-            columns: ['demanda_id']
+            foreignKeyName: "sac_historico_demanda_id_fkey"
+            columns: ["demanda_id"]
             isOneToOne: false
-            referencedRelation: 'sac_demandas'
-            referencedColumns: ['id']
+            referencedRelation: "sac_demandas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sac_historico_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "sac_historico_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sac_historico_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "sac_historico_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6940,6 +8380,7 @@ export type Database = {
           tipo_saida: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           data_saida?: string | null
@@ -6968,25 +8409,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'saida_produtos_produto_id_fkey'
-            columns: ['produto_id']
+            foreignKeyName: "saida_produtos_produto_id_fkey"
+            columns: ["produto_id"]
             isOneToOne: false
-            referencedRelation: 'produtos'
-            referencedColumns: ['id']
+            referencedRelation: "produtos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'saida_produtos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "saida_produtos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'saida_produtos_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "saida_produtos_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -6997,6 +8438,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -7011,11 +8453,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'salas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "salas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7028,6 +8470,7 @@ export type Database = {
           usuarios_elegiveis: Json | null
           valor_bonus: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           id?: string
@@ -7046,11 +8489,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sorriso_dos_sonhos_config_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "sorriso_dos_sonhos_config_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7068,6 +8511,7 @@ export type Database = {
           tenant_id: string | null
           valor_premio_paciente: number | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           colaborador_id?: string | null
@@ -7096,25 +8540,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sorriso_dos_sonhos_indicacoes_colaborador_id_fkey'
-            columns: ['colaborador_id']
+            foreignKeyName: "sorriso_dos_sonhos_indicacoes_colaborador_id_fkey"
+            columns: ["colaborador_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sorriso_dos_sonhos_indicacoes_paciente_indicador_id_fkey'
-            columns: ['paciente_indicador_id']
+            foreignKeyName: "sorriso_dos_sonhos_indicacoes_paciente_indicador_id_fkey"
+            columns: ["paciente_indicador_id"]
             isOneToOne: false
-            referencedRelation: 'pacientes'
-            referencedColumns: ['id']
+            referencedRelation: "pacientes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'sorriso_dos_sonhos_indicacoes_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "sorriso_dos_sonhos_indicacoes_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7125,6 +8569,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_criacao?: string | null
           id?: string
@@ -7139,11 +8584,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'tamanhos_implante_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "tamanhos_implante_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7165,6 +8610,7 @@ export type Database = {
           rotina_id: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           data_criacao?: string
@@ -7201,18 +8647,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'tarefas_rotina_rotina_id_fkey'
-            columns: ['rotina_id']
+            foreignKeyName: "tarefas_rotina_rotina_id_fkey"
+            columns: ["rotina_id"]
             isOneToOne: false
-            referencedRelation: 'rotinas_usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "rotinas_usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'tarefas_rotina_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "tarefas_rotina_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7232,6 +8678,7 @@ export type Database = {
           slug: string
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           auditoria_ativa?: boolean | null
@@ -7273,6 +8720,7 @@ export type Database = {
           slug: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           id?: string
@@ -7291,11 +8739,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'terceiros_categorias_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "terceiros_categorias_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7309,6 +8757,7 @@ export type Database = {
           tenant_id: string | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           categoria_slug: string
           cor?: string
@@ -7329,18 +8778,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'terceiros_colunas_categoria_slug_tenant_fkey'
-            columns: ['categoria_slug', 'tenant_id']
+            foreignKeyName: "terceiros_colunas_categoria_slug_tenant_fkey"
+            columns: ["categoria_slug", "tenant_id"]
             isOneToOne: false
-            referencedRelation: 'terceiros_categorias'
-            referencedColumns: ['slug', 'tenant_id']
+            referencedRelation: "terceiros_categorias"
+            referencedColumns: ["slug", "tenant_id"]
           },
           {
-            foreignKeyName: 'terceiros_colunas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "terceiros_colunas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7352,6 +8801,7 @@ export type Database = {
           nome: string
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cor: string
           criado_em?: string
@@ -7368,11 +8818,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'terceiros_etiquetas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "terceiros_etiquetas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7386,6 +8836,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           criado_em?: string
@@ -7406,25 +8857,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'terceiros_historico_tarefa_id_fkey'
-            columns: ['tarefa_id']
+            foreignKeyName: "terceiros_historico_tarefa_id_fkey"
+            columns: ["tarefa_id"]
             isOneToOne: false
-            referencedRelation: 'terceiros_tarefas'
-            referencedColumns: ['id']
+            referencedRelation: "terceiros_tarefas"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'terceiros_historico_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "terceiros_historico_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'terceiros_historico_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "terceiros_historico_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7446,6 +8897,7 @@ export type Database = {
           titulo: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           categoria_slug: string
@@ -7482,25 +8934,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'terceiros_tarefas_categoria_slug_tenant_fkey'
-            columns: ['categoria_slug', 'tenant_id']
+            foreignKeyName: "terceiros_tarefas_categoria_slug_tenant_fkey"
+            columns: ["categoria_slug", "tenant_id"]
             isOneToOne: false
-            referencedRelation: 'terceiros_categorias'
-            referencedColumns: ['slug', 'tenant_id']
+            referencedRelation: "terceiros_categorias"
+            referencedColumns: ["slug", "tenant_id"]
           },
           {
-            foreignKeyName: 'terceiros_tarefas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "terceiros_tarefas_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'terceiros_tarefas_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "terceiros_tarefas_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7510,6 +8962,7 @@ export type Database = {
           permissao_id: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string | null
           permissao_id: string
@@ -7522,18 +8975,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'usuario_permissoes_permissao_id_fkey'
-            columns: ['permissao_id']
+            foreignKeyName: "usuario_permissoes_permissao_id_fkey"
+            columns: ["permissao_id"]
             isOneToOne: false
-            referencedRelation: 'permissoes'
-            referencedColumns: ['id']
+            referencedRelation: "permissoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuario_permissoes_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "usuario_permissoes_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7544,6 +8997,7 @@ export type Database = {
           permissao_id: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           criado_por?: string | null
@@ -7558,18 +9012,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'usuario_permissoes_negadas_permissao_id_fkey'
-            columns: ['permissao_id']
+            foreignKeyName: "usuario_permissoes_negadas_permissao_id_fkey"
+            columns: ["permissao_id"]
             isOneToOne: false
-            referencedRelation: 'permissoes'
-            referencedColumns: ['id']
+            referencedRelation: "permissoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuario_permissoes_negadas_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "usuario_permissoes_negadas_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7579,6 +9033,8 @@ export type Database = {
           avatar_url: string | null
           cargo_id: string | null
           cargo_secundario_id: string | null
+          chat_online_em: string | null
+          cor_chat: number | null
           cpf: string | null
           criado_em: string | null
           data_admissao: string | null
@@ -7597,6 +9053,7 @@ export type Database = {
           inicio_lanche_manha: string | null
           inicio_lanche_tarde: string | null
           nome: string
+          nome_busca: string | null
           obrigatorio_bonificacao: boolean
           obrigatorio_pp_pdm: boolean
           ordem: number | null
@@ -7605,15 +9062,19 @@ export type Database = {
           retorno_almoco: string | null
           role: string | null
           saida_almoco: string | null
+          setor_clinica: string | null
           status: string | null
           telefone: string | null
           tenant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acesso_chat?: boolean
           avatar_url?: string | null
           cargo_id?: string | null
           cargo_secundario_id?: string | null
+          chat_online_em?: string | null
+          cor_chat?: number | null
           cpf?: string | null
           criado_em?: string | null
           data_admissao?: string | null
@@ -7632,6 +9093,7 @@ export type Database = {
           inicio_lanche_manha?: string | null
           inicio_lanche_tarde?: string | null
           nome: string
+          nome_busca?: never
           obrigatorio_bonificacao?: boolean
           obrigatorio_pp_pdm?: boolean
           ordem?: number | null
@@ -7640,6 +9102,7 @@ export type Database = {
           retorno_almoco?: string | null
           role?: string | null
           saida_almoco?: string | null
+          setor_clinica?: string | null
           status?: string | null
           telefone?: string | null
           tenant_id?: string | null
@@ -7649,6 +9112,8 @@ export type Database = {
           avatar_url?: string | null
           cargo_id?: string | null
           cargo_secundario_id?: string | null
+          chat_online_em?: string | null
+          cor_chat?: number | null
           cpf?: string | null
           criado_em?: string | null
           data_admissao?: string | null
@@ -7667,6 +9132,7 @@ export type Database = {
           inicio_lanche_manha?: string | null
           inicio_lanche_tarde?: string | null
           nome?: string
+          nome_busca?: never
           obrigatorio_bonificacao?: boolean
           obrigatorio_pp_pdm?: boolean
           ordem?: number | null
@@ -7675,31 +9141,32 @@ export type Database = {
           retorno_almoco?: string | null
           role?: string | null
           saida_almoco?: string | null
+          setor_clinica?: string | null
           status?: string | null
           telefone?: string | null
           tenant_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: 'usuarios_cargo_id_fkey'
-            columns: ['cargo_id']
+            foreignKeyName: "usuarios_cargo_id_fkey"
+            columns: ["cargo_id"]
             isOneToOne: false
-            referencedRelation: 'cargos'
-            referencedColumns: ['id']
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuarios_cargo_secundario_id_fkey'
-            columns: ['cargo_secundario_id']
+            foreignKeyName: "usuarios_cargo_secundario_id_fkey"
+            columns: ["cargo_secundario_id"]
             isOneToOne: false
-            referencedRelation: 'cargos'
-            referencedColumns: ['id']
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuarios_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "usuarios_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7708,16 +9175,17 @@ export type Database = {
           compromisso_id: string
           criado_em: string
           id: string
-          permissao: Database['public']['Enums']['permissao_compromisso_enum']
+          permissao: Database["public"]["Enums"]["permissao_compromisso_enum"]
           tenant_id: string | null
           usuario_criador_id: string
           usuario_destinatario_id: string
         }
+        ComputedFields: never
         Insert: {
           compromisso_id: string
           criado_em?: string
           id?: string
-          permissao?: Database['public']['Enums']['permissao_compromisso_enum']
+          permissao?: Database["public"]["Enums"]["permissao_compromisso_enum"]
           tenant_id?: string | null
           usuario_criador_id: string
           usuario_destinatario_id: string
@@ -7726,39 +9194,39 @@ export type Database = {
           compromisso_id?: string
           criado_em?: string
           id?: string
-          permissao?: Database['public']['Enums']['permissao_compromisso_enum']
+          permissao?: Database["public"]["Enums"]["permissao_compromisso_enum"]
           tenant_id?: string | null
           usuario_criador_id?: string
           usuario_destinatario_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: 'usuarios_compromissos_compromisso_id_fkey'
-            columns: ['compromisso_id']
+            foreignKeyName: "usuarios_compromissos_compromisso_id_fkey"
+            columns: ["compromisso_id"]
             isOneToOne: false
-            referencedRelation: 'compromissos'
-            referencedColumns: ['id']
+            referencedRelation: "compromissos"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuarios_compromissos_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "usuarios_compromissos_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuarios_compromissos_usuario_criador_id_fkey'
-            columns: ['usuario_criador_id']
+            foreignKeyName: "usuarios_compromissos_usuario_criador_id_fkey"
+            columns: ["usuario_criador_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'usuarios_compromissos_usuario_destinatario_id_fkey'
-            columns: ['usuario_destinatario_id']
+            foreignKeyName: "usuarios_compromissos_usuario_destinatario_id_fkey"
+            columns: ["usuario_destinatario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7769,6 +9237,7 @@ export type Database = {
           tenant_id: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string | null
           salario?: number | null
@@ -7783,11 +9252,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'usuarios_salarios_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "usuarios_salarios_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: true
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7808,6 +9277,7 @@ export type Database = {
           observacoes_fechamento: string | null
           oportunidade_id: string | null
           origem_id: string | null
+          origem_venda_id: string | null
           paciente_nome: string
           percentual_comissao: number | null
           percentual_entrada: number
@@ -7819,6 +9289,7 @@ export type Database = {
           valor_entrada: number
           valor_tratamento: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           crc?: string | null
@@ -7835,6 +9306,7 @@ export type Database = {
           observacoes_fechamento?: string | null
           oportunidade_id?: string | null
           origem_id?: string | null
+          origem_venda_id?: string | null
           paciente_nome: string
           percentual_comissao?: number | null
           percentual_entrada: number
@@ -7862,6 +9334,7 @@ export type Database = {
           observacoes_fechamento?: string | null
           oportunidade_id?: string | null
           origem_id?: string | null
+          origem_venda_id?: string | null
           paciente_nome?: string
           percentual_comissao?: number | null
           percentual_entrada?: number
@@ -7875,46 +9348,53 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'vendas_confirmadas_crc_fkey'
-            columns: ['crc']
+            foreignKeyName: "vendas_confirmadas_crc_fkey"
+            columns: ["crc"]
             isOneToOne: false
-            referencedRelation: 'crc_comercial'
-            referencedColumns: ['id']
+            referencedRelation: "crc_comercial"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_confirmadas_dentista_avaliador_fkey'
-            columns: ['dentista_avaliador']
+            foreignKeyName: "vendas_confirmadas_dentista_avaliador_fkey"
+            columns: ["dentista_avaliador"]
             isOneToOne: false
-            referencedRelation: 'dentistas_avaliadores'
-            referencedColumns: ['id']
+            referencedRelation: "dentistas_avaliadores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_confirmadas_fatura_comissao_id_fkey'
-            columns: ['fatura_comissao_id']
+            foreignKeyName: "vendas_confirmadas_fatura_comissao_id_fkey"
+            columns: ["fatura_comissao_id"]
             isOneToOne: false
-            referencedRelation: 'faturas_comissoes'
-            referencedColumns: ['id']
+            referencedRelation: "faturas_comissoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_confirmadas_oportunidade_id_fkey'
-            columns: ['oportunidade_id']
+            foreignKeyName: "vendas_confirmadas_oportunidade_id_fkey"
+            columns: ["oportunidade_id"]
             isOneToOne: false
-            referencedRelation: 'avaliacoes'
-            referencedColumns: ['id']
+            referencedRelation: "avaliacoes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_confirmadas_origem_id_fkey'
-            columns: ['origem_id']
+            foreignKeyName: "vendas_confirmadas_origem_id_fkey"
+            columns: ["origem_id"]
             isOneToOne: false
-            referencedRelation: 'funil_origens'
-            referencedColumns: ['id']
+            referencedRelation: "funil_origens"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_confirmadas_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "vendas_confirmadas_origem_venda_id_fkey"
+            columns: ["origem_venda_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "origem_venda"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendas_confirmadas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -7935,6 +9415,7 @@ export type Database = {
           valor: number
           valor_tratamento: number | null
         }
+        ComputedFields: never
         Insert: {
           crc_comercial_id?: string | null
           criado_em?: string
@@ -7969,39 +9450,39 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'vendas_diarias_crc_comercial_id_fkey'
-            columns: ['crc_comercial_id']
+            foreignKeyName: "vendas_diarias_crc_comercial_id_fkey"
+            columns: ["crc_comercial_id"]
             isOneToOne: false
-            referencedRelation: 'crc_comercial'
-            referencedColumns: ['id']
+            referencedRelation: "crc_comercial"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_diarias_dentista_avaliador_id_fkey'
-            columns: ['dentista_avaliador_id']
+            foreignKeyName: "vendas_diarias_dentista_avaliador_id_fkey"
+            columns: ["dentista_avaliador_id"]
             isOneToOne: false
-            referencedRelation: 'dentistas_avaliadores'
-            referencedColumns: ['id']
+            referencedRelation: "dentistas_avaliadores"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_diarias_origem_id_fkey'
-            columns: ['origem_id']
+            foreignKeyName: "vendas_diarias_origem_id_fkey"
+            columns: ["origem_id"]
             isOneToOne: false
-            referencedRelation: 'funil_origens'
-            referencedColumns: ['id']
+            referencedRelation: "funil_origens"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_diarias_tenant_id_fkey'
-            columns: ['tenant_id']
+            foreignKeyName: "vendas_diarias_tenant_id_fkey"
+            columns: ["tenant_id"]
             isOneToOne: false
-            referencedRelation: 'tenants'
-            referencedColumns: ['id']
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'vendas_diarias_usuario_id_fkey'
-            columns: ['usuario_id']
+            foreignKeyName: "vendas_diarias_usuario_id_fkey"
+            columns: ["usuario_id"]
             isOneToOne: false
-            referencedRelation: 'usuarios'
-            referencedColumns: ['id']
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -8010,6 +9491,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ajustar_quantidade_estoque: {
+        Args: { p_motivo?: string; p_nova: number; p_produto: string }
+        Returns: undefined
+      }
       atualizar_funil_dados_mensais: {
         Args: { p_mes_referencia: string; p_origem_id: string }
         Returns: undefined
@@ -8026,6 +9511,7 @@ export type Database = {
           valor: number
         }[]
       }
+      busca_normalizada: { Args: { txt: string }; Returns: string }
       calcular_comissao_periodo: {
         Args: { p_data_fim: string; p_data_inicio: string }
         Returns: {
@@ -8123,6 +9609,129 @@ export type Database = {
         }[]
       }
       crc_vinculo_valido: { Args: { p_crc: string }; Returns: boolean }
+      fiscal_concluir_dia: {
+        Args: { p_detalhe?: string; p_ok: boolean }
+        Returns: Json
+      }
+      fiscal_reservar_dia: {
+        Args: {
+          p_email?: string
+          p_nome?: string
+          p_origem: string
+          p_tenant?: string
+        }
+        Returns: Json
+      }
+      fiscal_status_do_dia: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_alerta_marcar: {
+        Args: {
+          p_assunto: string
+          p_chave: string
+          p_dest: string[]
+          p_erro?: string
+          p_escopo: string
+          p_ref: string
+          p_status?: string
+        }
+        Returns: undefined
+      }
+      fn_alertas_agrupados: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_alertas_confirmar_envio: {
+        Args: {
+          p_assunto: string
+          p_dest: string[]
+          p_erro?: string
+          p_escopo: string
+          p_ok?: boolean
+        }
+        Returns: number
+      }
+      fn_alertas_destinatarios: {
+        Args: { p_escopo: string; p_ref: string }
+        Returns: string[]
+      }
+      fn_alertas_marcar_lote: {
+        Args: {
+          p_assunto: string
+          p_chaves: string[]
+          p_dest: string[]
+          p_erro?: string
+          p_escopo: string
+          p_status?: string
+        }
+        Returns: number
+      }
+      fn_alertas_para_envio: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_alertas_pendentes: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_chat_abrir_direta: { Args: { p_outro: string }; Returns: string }
+      fn_chat_arquivar: {
+        Args: { p_arquivar: boolean; p_conversa: string }
+        Returns: Json
+      }
+      fn_chat_auditoria: { Args: { p_apenas_ativos?: boolean }; Returns: Json }
+      fn_chat_contatos: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_chat_criar_grupo: {
+        Args: { p_membros: string[]; p_nome: string }
+        Returns: string
+      }
+      fn_chat_enviar: {
+        Args: { p_conversa: string; p_texto: string }
+        Returns: Json
+      }
+      fn_chat_marcar_lido: { Args: { p_conversa: string }; Returns: Json }
+      fn_chat_mensagens: { Args: { p_conversa: string }; Returns: Json }
+      fn_chat_minhas_conversas: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      fn_chat_nao_lidas: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_chat_nao_lidas_por_conversa: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          conversa_id: string
+          nao_lidas: number
+        }[]
+      }
+      fn_chat_ping: { Args: Record<PropertyKey, never>; Returns: undefined }
+      fn_chat_usuarios_online: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      fn_converter_item: {
+        Args: { p_item: string; p_produto: string }
+        Returns: Json
+      }
+      fn_desfazer_entrega: {
+        Args: { p_item: string; p_motivo: string }
+        Returns: Json
+      }
+      fn_disparar_preventivas_do_dia: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      fn_email_alerta: { Args: { p_escopo: string }; Returns: Json }
+      fn_entregar_item: {
+        Args: { p_item: string; p_recebedor: string }
+        Returns: Json
+      }
+      fn_enviar_pedido: { Args: { p_pedido: string }; Returns: Json }
+      fn_fluxo_cancelar: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: Json
+      }
+      fn_lista_compras: { Args: Record<PropertyKey, never>; Returns: Json }
+      fn_pode_pedir: { Args: { p_usuario: string }; Returns: Json }
+      fn_sou_participante: { Args: { p_conversa: string }; Returns: boolean }
+      fn_ultima_compra: {
+        Args: { p_produto: string }
+        Returns: {
+          data: string
+          fornecedor: string
+          nome: string
+          produto_id: string
+          valor_unitario: number
+        }[]
+      }
       gerar_adiantamento_mes_google: {
         Args: { p_mes: string }
         Returns: undefined
@@ -8135,7 +9744,10 @@ export type Database = {
         Args: { p_mes: string }
         Returns: undefined
       }
-      gerar_todos_adiantamentos_mensais: { Args: never; Returns: undefined }
+      gerar_todos_adiantamentos_mensais: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_effective_permissions: {
         Args: { p_user_id?: string }
         Returns: {
@@ -8146,7 +9758,7 @@ export type Database = {
           tipo: string
         }[]
       }
-      get_my_tenant_id: { Args: never; Returns: string }
+      get_my_tenant_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_oportunidades_geradas: {
         Args: { p_mes_referencia: string }
         Returns: {
@@ -8161,7 +9773,7 @@ export type Database = {
         Returns: string
       }
       get_salarios_equipe: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           data_admissao: string
@@ -8189,12 +9801,12 @@ export type Database = {
         }[]
       }
       has_permission: { Args: { permission_name: string }; Returns: boolean }
-      is_active_user: { Args: never; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
-      is_super_admin: { Args: never; Returns: boolean }
-      is_tenant_admin: { Args: never; Returns: boolean }
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_tenant_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       manut_alertas: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ativo: string
           data: string
@@ -8228,7 +9840,10 @@ export type Database = {
           tipo_setor: string
         }[]
       }
-      manut_exige_permissao: { Args: never; Returns: undefined }
+      manut_exige_permissao: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       manut_historico: {
         Args: { p_ordem: string }
         Returns: {
@@ -8281,6 +9896,50 @@ export type Database = {
           vendida_em: string
         }[]
       }
+      painel_concluir_dia: {
+        Args: { p_detalhe?: string; p_ok: boolean; p_painel: string }
+        Returns: Json
+      }
+      painel_reservar_dia: {
+        Args: {
+          p_email?: string
+          p_nome?: string
+          p_origem: string
+          p_painel: string
+        }
+        Returns: Json
+      }
+      painel_status_do_dia: { Args: { p_painel: string }; Returns: Json }
+      ponto_calcula_momentos: {
+        Args: { p_marcas: string[]; p_prev: string[]; p_tipos: string[] }
+        Returns: Json
+      }
+      ponto_colab_por_indice: { Args: { i: number }; Returns: string }
+      ponto_estado_conexao: { Args: Record<PropertyKey, never>; Returns: Json }
+      ponto_limita_periodo: {
+        Args: { p_fim: string; p_ini: string }
+        Returns: string[]
+      }
+      ponto_ranking: {
+        Args: { p_fim: string; p_ini: string; p_unidade?: string }
+        Returns: Json
+      }
+      ponto_ranking_serie: {
+        Args: { p_fim: string; p_ini: string; p_unidade?: string }
+        Returns: Json
+      }
+      ponto_recalcula_dia: { Args: { p_data: string }; Returns: number }
+      ponto_relatorio_dia:
+        | { Args: { p_data: string }; Returns: Json }
+        | { Args: { p_data: string; p_unidade?: string }; Returns: Json }
+      ponto_resumo_unidade: {
+        Args: { p_fim: string; p_ini: string; p_unidade?: string }
+        Returns: Json
+      }
+      ponto_set_previstos: { Args: { txt: string }; Returns: number }
+      ponto_set_tipos: { Args: { txt: string }; Returns: number }
+      ponto_upsert_jornadas: { Args: { txt: string }; Returns: number }
+      ponto_upsert_marcacoes: { Args: { txt: string }; Returns: number }
       processar_fechamento_mes_feijao: {
         Args: { p_mes: string }
         Returns: undefined
@@ -8302,6 +9961,9 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: undefined
       }
+      sem_acento: { Args: { txt: string }; Returns: string }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
       unaccent_string: { Args: { input: string }; Returns: string }
       vendas_cabecalho: {
         Args: { p_fim: string; p_ini: string }
@@ -8313,19 +9975,23 @@ export type Database = {
       }
     }
     Enums: {
-      nivel_criticidade_enum: 'no_horario' | 'tolerancia' | 'critico' | 'nao_concluida'
-      permissao_compromisso_enum: 'visualizar' | 'editar' | 'deletar'
-      referencia_consumo_enum: 'qtd_comprada' | 'itens_embalagem'
+      nivel_criticidade_enum:
+        | "no_horario"
+        | "tolerancia"
+        | "critico"
+        | "nao_concluida"
+      permissao_compromisso_enum: "visualizar" | "editar" | "deletar"
+      referencia_consumo_enum: "qtd_comprada" | "itens_embalagem"
       tipo_compromisso_enum:
-        | 'consulta'
-        | 'viagem_pessoal'
-        | 'viagem_trabalho'
-        | 'reuniao'
-        | 'congresso'
-        | 'folga_ferias'
-        | 'treinamento'
-        | 'atendimento_externo'
-        | 'acao_comercial'
+        | "consulta"
+        | "viagem_pessoal"
+        | "viagem_trabalho"
+        | "reuniao"
+        | "congresso"
+        | "folga_ferias"
+        | "treinamento"
+        | "atendimento_externo"
+        | "acao_comercial"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -8333,31 +9999,33 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
-    : never = never,
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
-    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -8366,23 +10034,23 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema['Tables']
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
-    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -8391,23 +10059,23 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema['Tables']
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
-    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -8416,55 +10084,61 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema['Enums']
+    | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
-    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema['CompositeTypes']
+    | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
-    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
   public: {
     Enums: {
-      nivel_criticidade_enum: ['no_horario', 'tolerancia', 'critico', 'nao_concluida'],
-      permissao_compromisso_enum: ['visualizar', 'editar', 'deletar'],
-      referencia_consumo_enum: ['qtd_comprada', 'itens_embalagem'],
+      nivel_criticidade_enum: [
+        "no_horario",
+        "tolerancia",
+        "critico",
+        "nao_concluida",
+      ],
+      permissao_compromisso_enum: ["visualizar", "editar", "deletar"],
+      referencia_consumo_enum: ["qtd_comprada", "itens_embalagem"],
       tipo_compromisso_enum: [
-        'consulta',
-        'viagem_pessoal',
-        'viagem_trabalho',
-        'reuniao',
-        'congresso',
-        'folga_ferias',
-        'treinamento',
-        'atendimento_externo',
-        'acao_comercial',
+        "consulta",
+        "viagem_pessoal",
+        "viagem_trabalho",
+        "reuniao",
+        "congresso",
+        "folga_ferias",
+        "treinamento",
+        "atendimento_externo",
+        "acao_comercial",
       ],
     },
   },
 } as const
+
