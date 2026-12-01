@@ -253,12 +253,36 @@ export default function ControlePonto() {
 
   const { ini, fim } = useMemo(() => limitesDoMes(mes), [mes])
 
+  /**
+   * Período que o botão ATUALIZAR vai varrer, em texto curto.
+   * É o mês escolhido; se hoje estiver fora dele, entra junto — a análise
+   * diária olha o dia de hoje e antes o botão não o trazia.
+   */
+  const periodoVarredura = useMemo(() => {
+    const fmt = (d: string) => {
+      const [, m, dia] = d.split('-')
+      return `${dia}/${m}`
+    }
+    const hoje = new Date().toISOString().slice(0, 10)
+    const fora = hoje < ini || hoje > fim
+    return `${fmt(ini)}–${fmt(fim)}${fora ? ` + hoje` : ''}`
+  }, [ini, fim])
+
   const carregar = useCallback(async () => {
     setCarregando(true)
     try {
+      /**
+       * O mês selecionado manda, MAS o dia de hoje entra sempre.
+       * Em 01/12/2026 com o mês em nov/2026, "hoje" ficava fora da janela e
+       * sumia da análise diária — mesmo depois de atualizar.
+       */
+      const hojeISO = new Date().toISOString().slice(0, 10)
+      const deLeitura = ini <= hojeISO && fim >= hojeISO ? ini : ini
+      const ateLeitura = fim >= hojeISO ? fim : hojeISO
+
       const [cols, js, esc, s, hist, conn] = await Promise.all([
         listarColaboradores(unidade, mostrarInativos),
-        listarJornadas(ini, fim),
+        listarJornadas(deLeitura, ateLeitura),
         listarEscalas(),
         ultimaSincronizacao(),
         listarSincronizacoes(8),
@@ -297,12 +321,41 @@ export default function ControlePonto() {
     if (!podeAtualizar) return
     setAtualizando(true)
     try {
+      /**
+       * ESCOPO DA VARREDURA (LEANDRO, 01/12/2026)
+       * "sugiro limitar a varredura aomes... não faz sentido varrer o ano
+       * inteiro, acreditando que toda vez que salvamos o histórico fica
+       * guardado no sistema".
+       *
+       * A varredura JÁ era do mês (o backend manda de 01 a 30/11). O que
+       * confundia era o rótulo "270 dias calculados" — isso é a conta de
+       * 9 pessoas × 30 dias, não 270 dias varridos.
+       *
+       * O furo real: hoje é 01/12 e o mês na tela é nov/2026, então o botão
+       * atualizava novembro e NÃO trazia o dia de hoje — justamente o que ele
+       * olha na análise diária. Agora o período do mês é sempre estendido até
+       * hoje quando hoje está fora dele.
+       */
+      const hoje = new Date().toISOString().slice(0, 10)
+      const fmtBR = (d: string) => d.split('-').reverse().join('/')
+
+      // 1) o mês escolhido — janela de no máximo 31 dias
       const r = await sincronizar(ini, fim)
+
+      // 2) o dia de hoje, SEPARADO, só se estiver fora desse mês. Assim a
+      // janela nunca cresce e a análise diária nunca fica sem o dia atual.
+      const hojeForaDoMes = hoje < ini || hoje > fim
+      const rHoje = hojeForaDoMes ? await sincronizar(hoje, hoje).catch(() => null) : null
+
       toast({
         title: 'Ponto atualizado',
-        description: `${r.colaboradores} colaboradores · ${r.marcacoes} marcações · ${r.jornadas} dias calculados`,
+        description:
+          `${fmtBR(ini)} a ${fmtBR(fim)} · ${r.colaboradores} colaboradores · ` +
+          `${r.marcacoes} marcações` +
+          (rHoje ? ` · + hoje (${fmtBR(hoje)})` : ''),
       })
       await carregar()
+      if (aba === 'dia') await carregarDia(dataDia)
     } catch (e: any) {
       toast({
         title: 'A atualização falhou',
@@ -633,9 +686,15 @@ export default function ControlePonto() {
               </SelectContent>
             </Select>
 
-            <Button onClick={atualizar} disabled={!podeAtualizar || atualizando}>
+            {/* Antes o botão só dizia "Atualizar" e não havia como saber o que
+                ele ia varrer. Agora o período aparece no próprio botão. */}
+            <Button
+              onClick={atualizar}
+              disabled={!podeAtualizar || atualizando}
+              title="Busca no Genyo só o período mostrado (mais o dia de hoje, se for fora dele)"
+            >
               <RefreshCw className={`mr-2 size-4 ${atualizando ? 'animate-spin' : ''}`} />
-              {atualizando ? 'Atualizando…' : 'Atualizar'}
+              {atualizando ? 'Atualizando…' : `Atualizar ${periodoVarredura}`}
             </Button>
           </div>
         }
