@@ -79,6 +79,7 @@ import { ptBR } from 'date-fns/locale'
 import { exportarLaboratoriosPdf } from '@/services/laboratorios-pdf'
 import { contemBusca } from '@/lib/busca'
 import './laboratorios-modal.css'
+import './laboratorios-grade.css'
 
 type SortColumn = 'data_envio' | 'data_previsao_entrega' | 'dias_uteis' | 'dias_atraso'
 type SortDirection = 'asc' | 'desc'

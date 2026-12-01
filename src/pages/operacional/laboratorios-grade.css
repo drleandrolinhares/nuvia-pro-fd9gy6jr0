@@ -1,0 +1,100 @@
+/*
+  Contraste da GRADE DE TRABALHOS (/operacional/laboratorios).
+  A ponte de cor legada (src/styles/legacy-bridge.css) deixa o cabeçalho
+  da tabela navy e remapeia text-amber-*/
+text-red-*/text-emerald-* para
+  tintas escuras de papel claro — tinta escura sobre faixa navy e sobre
+  badges vermelhos/verdes escuros ficava ilegível (prints de 01/12/2026).
+  Mesma técnica das superfícies do Invisalign e do funil: escopo próprio
+  na classe .lab-grade-tabela, fundos OPACOS e tinta clara com !important.
+  Só cor/contraste: nada de layout, dados ou comportamento.
+*/
+
+/* ---------------------------------------------------------------
+   1. CABEÇALHO DA TABELA — navy opaco com tinta clara.
+   O tr usa bg-slate-800/90 (permanece navy) e os th têm text-slate-300,
+   que a ponte virava tinta escura. Aqui: faixa navy sólida + títulos claros.
+----------------------------------------------------------------- */
+.lab-grade-tabela thead tr {
+  background-color: #1b2947 !important;
+  background-image: none !important;
+}
+.lab-grade-tabela thead th {
+  background-color: transparent !important;
+  color: #dbe3f0 !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+/* ícones/asteriscos secundários do cabeçalho (# e setas neutras) */
+.lab-grade-tabela thead :is(.text-slate-400, .text-slate-500) {
+  color: #9db0cc !important;
+}
+/* Coluna de ordenação ATIVA: antes bg-amber-500/10 translúcido com
+   text-amber-4xx remapeado para ouro escuro — ilegível. Faixa âmbar
+   opaca + ouro claro. */
+.lab-grade-tabela thead th[class*='bg-amber-500/10'] {
+  background-color: #3a2d10 !important;
+  color: #f3d27a !important;
+}
+.lab-grade-tabela thead [class*='text-amber-'] {
+  color: #f3d27a !important;
+}
+/* Hover de coluna ordenável segue a família navy (a ponte clareava
+   hover:bg-slate-700/70 para papel, sumindo com a tinta clara). */
+.lab-grade-tabela thead th:hover {
+  background-color: #24365e !important;
+}
+.lab-grade-tabela thead th[class*='bg-amber-500/10']:hover {
+  background-color: #463614 !important;
+}
+
+/* ---------------------------------------------------------------
+   2. BADGE "+N dias" (coluna Dias de Atraso) — antes bg-red-950/70
+   com text-red-400 remapeado para o vermelho escuro do tema: vermelho
+   sobre vermelho escuro. Fundo vermelho-opaco + tinta vermelho-claro.
+----------------------------------------------------------------- */
+.lab-grade-tabela .lab-badge-atraso-dias {
+  background-color: #7f1d1d !important;
+  color: #fecaca !important;
+  border-color: #b91c1c !important;
+}
+
+/* ---------------------------------------------------------------
+   3. BADGES DE STATUS — ATRASADO e NO PRAZO usavam fundos translúcidos
+   (red-500/20, emerald-500/20) com tintas remapeadas para escuras.
+   Viram chips sólidos com tinta clara, mantendo a cor de estado.
+----------------------------------------------------------------- */
+.lab-grade-tabela .lab-badge-atrasado {
+  background-color: #7f1d1d !important;
+  color: #fecaca !important;
+  border-color: #b91c1c !important;
+}
+.lab-grade-tabela .lab-badge-noprazo {
+  background-color: #166534 !important;
+  color: #d1fae5 !important;
+  border-color: #16a34a !important;
+}
+
+/* ---------------------------------------------------------------
+   4. LINHA EM ALERTA (tarja piscante) — o botão CONFIRMAR COM LAB usa
+   bg-rose-500 + text-white; a ponte remapeia .text-white para tinta
+   escura exceto em bg-red-*/
+emerald-*,
+e
+  rose
+  não
+  está
+  na
+  lista.
+  Branco
+  fica
+  branco
+  sobre
+  o
+  rose
+  cheio.
+  -----------------------------------------------------------------
+  */
+  .lab-grade-tabela
+  :is(.bg-rose-500, .bg-rose-600):is(.text-white) {
+  color: #fff !important;
+}
