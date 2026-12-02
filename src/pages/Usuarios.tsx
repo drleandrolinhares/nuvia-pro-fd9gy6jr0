@@ -132,7 +132,7 @@ export default function Usuarios() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [showAusencia, setShowAusencia] = useState(false)
   const [editingUsuario, setEditingUsuario] = useState<ExtendedUsuario | null>(null)
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
+  const [draggedId, setDraggedId] = useState<string | null>(null)
   // Se as permissões não chegarem (sessão expirada, rede, refresh), a tela não pode
   // ficar girando para sempre: após 6s ela libera com o que tiver.
   const [permissionsTimedOut, setPermissionsTimedOut] = useState(false)
@@ -287,6 +287,25 @@ export default function Usuarios() {
    */
   const [salvandoOrdem, setSalvandoOrdem] = useState(false)
 
+  /**
+   * A CAUSA RAIZ de o arrasto nunca ter funcionado: `statusFilter` já nasce
+   * como 'ativo', então `isFiltered` era SEMPRE verdadeiro na abertura da
+   * tela e todo movimento era descartado em silêncio.
+   *
+   * Correção de fundo: mover passou a operar sobre a lista COMPLETA pelo `id`
+   * da pessoa, não pelo índice da linha na tela. Assim a reordenação funciona
+   * mesmo com busca ou filtro ligados — e filtrar por cargo deixa de ser um
+   * impedimento para arrumar a sequência.
+   */
+  const moverNaListaCompleta = (id: string, delta: number): ExtendedUsuario[] | null => {
+    const atual = usuarios.findIndex((u) => u.id === id)
+    const destino = atual + delta
+    if (atual < 0 || destino < 0 || destino >= usuarios.length) return null
+    const nova = [...usuarios]
+    ;[nova[atual], nova[destino]] = [nova[destino], nova[atual]]
+    return nova
+  }
+
   const persistirOrdem = async (lista: ExtendedUsuario[]) => {
     setSalvandoOrdem(true)
     try {
@@ -311,38 +330,38 @@ export default function Usuarios() {
     }
   }
 
-  /** troca a linha de posição com a vizinha e grava a sequência inteira */
-  const mover = async (index: number, direcao: -1 | 1) => {
-    const destino = index + direcao
-    if (destino < 0 || destino >= usuarios.length) return
-    const nova = [...usuarios]
-    ;[nova[index], nova[destino]] = [nova[destino], nova[index]]
+  /** sobe/desce uma pessoa e grava a sequência inteira */
+  const mover = async (id: string, direcao: -1 | 1) => {
+    const nova = moverNaListaCompleta(id, direcao)
+    if (!nova) return
     setUsuarios(nova)
     await persistirOrdem(nova)
   }
 
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    if (isFiltered) return
-    setDraggedIndex(index)
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id)
     e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', index.toString())
+    e.dataTransfer.setData('text/plain', id)
   }
 
   const handleDragOver = (e: React.DragEvent) => {
-    if (isFiltered) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
   }
 
-  const handleDrop = async (e: React.DragEvent, dropIndex: number) => {
+  const handleDrop = async (e: React.DragEvent, idDestino: string) => {
     e.preventDefault()
-    if (isFiltered || draggedIndex === null || draggedIndex === dropIndex) return
+    if (!draggedId || draggedId === idDestino) return
+
+    const origem = usuarios.findIndex((u) => u.id === draggedId)
+    const destino = usuarios.findIndex((u) => u.id === idDestino)
+    setDraggedId(null)
+    if (origem < 0 || destino < 0) return
 
     const nova = [...usuarios]
-    const [arrastado] = nova.splice(draggedIndex, 1)
-    nova.splice(dropIndex, 0, arrastado)
+    const [arrastado] = nova.splice(origem, 1)
+    nova.splice(destino, 0, arrastado)
     setUsuarios(nova)
-    setDraggedIndex(null)
     await persistirOrdem(nova)
   }
 
@@ -603,14 +622,14 @@ export default function Usuarios() {
                     return (
                       <TableRow
                         key={usuario.id}
-                        draggable={!isFiltered}
-                        onDragStart={(e) => handleDragStart(e, index)}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, usuario.id)}
                         onDragOver={handleDragOver}
-                        onDrop={(e) => handleDrop(e, index)}
-                        onDragEnd={() => setDraggedIndex(null)}
+                        onDrop={(e) => handleDrop(e, usuario.id)}
+                        onDragEnd={() => setDraggedId(null)}
                         className={cn(
                           'group transition-colors',
-                          draggedIndex === index ? 'opacity-50 bg-muted' : 'hover:bg-muted/50',
+                          draggedId === usuario.id ? 'opacity-50 bg-muted' : 'hover:bg-muted/50',
                         )}
                       >
                         <TableCell className="w-[62px] px-1">
@@ -626,8 +645,11 @@ export default function Usuarios() {
                               <div className="flex flex-col">
                                 <button
                                   type="button"
-                                  onClick={() => mover(index, -1)}
-                                  disabled={index === 0 || salvandoOrdem}
+                                  onClick={() => mover(usuario.id, -1)}
+                                  disabled={
+                                    usuarios.findIndex((u) => u.id === usuario.id) === 0 ||
+                                    salvandoOrdem
+                                  }
                                   aria-label={`Subir ${usuario.nome}`}
                                   title="Subir"
                                   className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
@@ -636,8 +658,11 @@ export default function Usuarios() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => mover(index, 1)}
-                                  disabled={index === usuarios.length - 1 || salvandoOrdem}
+                                  onClick={() => mover(usuario.id, 1)}
+                                  disabled={
+                                    usuarios.findIndex((u) => u.id === usuario.id) ===
+                                      usuarios.length - 1 || salvandoOrdem
+                                  }
                                   aria-label={`Descer ${usuario.nome}`}
                                   title="Descer"
                                   className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
