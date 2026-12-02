@@ -1,33 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, Loader2, Lock, Plus } from 'lucide-react'
-import { CATALOGO_ATALHOS, type AtalhoId } from '@/lib/atalhos'
+import { Check, ChevronDown, ChevronUp, Loader2, Plus, Search } from 'lucide-react'
+import type { AtalhoId } from '@/lib/atalhos'
 import {
-  MAX_ATALHOS,
+  catalogoPermitido,
   carregarAtalhos,
-  lerPreferencia,
-  salvarAtalhos,
+  MAX_ATALHOS,
   padraoDoCargo,
+  salvarAtalhos,
 } from '@/lib/atalhos-preferencia'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { toast } from 'sonner'
+import { useToast } from '@/hooks/use-toast'
 
 /**
  * ============ CONFIGURAR ACESSOS RÁPIDOS ============
  *
- * Mesma tela em dois lugares (pedido de 02/12/2026):
- *  - na engrenagem ao lado do título "Acessos rápidos", na home, para ajustar
- *    na hora em que a pessoa pensa no assunto;
- *  - na aba "Acessos rápidos" do Perfil.
+ * Mesma tela em dois lugares: engrenagem na home e aba no Perfil.
  *
- * Regras:
- *  - só lista o que a pessoa PODE abrir (permissão da rota). Atalho sem
- *    permissão não é oferecido — seria promessa que não se cumpre;
- *  - a ORDEM é a de exibição: o primeiro é o mais usado;
- *  - limite de MAX_ATALHOS (8). Sem limite, cada um marca tudo e volta o
- *    problema de ter dez cards que ninguém lê;
- *  - pode salvar ZERO: aí a seção some da home daquela pessoa.
+ * Com 40 destinos (o menu inteiro), uma lista corrida virava paredão. Então:
+ *  - itens AGRUPADOS por área, como no menu;
+ *  - BUSCA por nome (sem acento, como o resto do sistema) para achar
+ *    "Invisalign" sem rolar;
+ *  - os marcados aparecem no topo, na ordem de exibição, com ↑↓.
+ *
+ * Só lista o que a pessoa pode abrir (mesma permissão do `ProtectedRoute`).
  */
 export function ConfigurarAtalhos({
   onSalvo,
@@ -37,15 +34,14 @@ export function ConfigurarAtalhos({
   compacto?: boolean
 }) {
   const { user, hasPermission, profile } = useAuth()
+  const { toast } = useToast()
   const [carregando, setCarregando] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [escolhidos, setEscolhidos] = useState<AtalhoId[]>([])
+  const [busca, setBusca] = useState('')
 
-  // o que a pessoa pode abrir
-  const disponiveis = useMemo(
-    () => CATALOGO_ATALHOS.filter((a) => !a.permission || hasPermission(a.permission)),
-    [hasPermission],
-  )
+  const grupos = useMemo(() => catalogoPermitido(hasPermission), [hasPermission])
+  const disponiveis = useMemo(() => grupos.flatMap((g) => g.itens), [grupos])
 
   useEffect(() => {
     let vivo = true
@@ -70,6 +66,7 @@ export function ConfigurarAtalhos({
         toast({
           title: `Máximo de ${MAX_ATALHOS} atalhos`,
           description: 'Remova um antes de adicionar outro.',
+          variant: 'destructive',
         })
         return prev
       }
@@ -107,6 +104,14 @@ export function ConfigurarAtalhos({
     }
   }
 
+  const normalizar = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+
+  const filtro = normalizar(busca.trim())
+
   if (carregando) {
     return (
       <div className="flex items-center gap-2 py-6 text-[12px] text-muted-foreground">
@@ -114,6 +119,10 @@ export function ConfigurarAtalhos({
       </div>
     )
   }
+
+  const escolhidosNaOrdem = escolhidos
+    .map((id) => disponiveis.find((a) => a.id === id))
+    .filter(Boolean) as typeof disponiveis
 
   return (
     <div className={cn('space-y-3', compacto && 'space-y-2')}>
@@ -132,102 +141,166 @@ export function ConfigurarAtalhos({
         </span>
       </div>
 
-      <ul className="divide-y divide-border rounded-lg border border-border">
-        {disponiveis.map((a) => {
-          const marcado = escolhidos.includes(a.id)
-          const posicao = escolhidos.indexOf(a.id) + 1
-          const Icone = a.icon
-          return (
-            <li
-              key={a.id}
-              className={cn(
-                'flex items-center gap-2.5 px-2.5 py-2 transition-colors',
-                marcado ? 'bg-muted/40' : 'hover:bg-muted/20',
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => alternar(a.id)}
-                aria-pressed={marcado}
-                aria-label={`${marcado ? 'Remover' : 'Adicionar'} ${a.titulo}`}
-                className={cn(
-                  'grid size-5 shrink-0 place-items-center rounded border transition-colors',
-                  marcado
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border-strong bg-card text-transparent hover:border-foreground/40',
-                )}
-              >
-                <Check className="size-3" strokeWidth={3} />
-              </button>
-
-              <span
-                className="grid size-7 shrink-0 place-items-center rounded-md"
-                style={{ background: `${a.cor}14`, color: a.cor }}
-              >
-                <Icone className="size-3.5" />
-              </span>
-
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate text-[12.5px] font-semibold text-foreground">
+      {/* --- os escolhidos, na ordem --- */}
+      {escolhidosNaOrdem.length > 0 && (
+        <div className="rounded-lg border border-border bg-muted/30 p-2">
+          <p className="mb-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Na sua home · nesta ordem
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {escolhidosNaOrdem.map((a, i) => {
+              const Icone = a.icon
+              return (
+                <span
+                  key={a.id}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-card py-0.5 pl-1 pr-0.5"
+                >
+                  <span className="tabular text-[9.5px] font-bold text-muted-foreground">
+                    {i + 1}
+                  </span>
+                  <Icone className="size-3" style={{ color: a.cor }} />
+                  <span className="max-w-[110px] truncate text-[11px] font-semibold text-foreground">
                     {a.titulo}
                   </span>
-                  {marcado && (
-                    <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-bold leading-[14px] text-primary-foreground tabular-nums">
-                      {posicao}º
-                    </span>
-                  )}
-                </span>
-                {!compacto && (
-                  <span className="block truncate text-[10.5px] text-muted-foreground">
-                    {a.descricao}
-                  </span>
-                )}
-              </span>
-
-              {/* ordem só faz sentido para o que está marcado */}
-              {marcado && (
-                <span className="flex shrink-0 items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => mover(a.id, -1)}
-                    disabled={posicao === 1}
+                    disabled={i === 0}
                     aria-label={`Mover ${a.titulo} para cima`}
-                    className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:hover:bg-transparent"
+                    className="grid size-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25"
                   >
-                    <ChevronUp className="size-3.5" />
+                    <ChevronUp className="size-3" />
                   </button>
                   <button
                     type="button"
                     onClick={() => mover(a.id, 1)}
-                    disabled={posicao === escolhidos.length}
+                    disabled={i === escolhidosNaOrdem.length - 1}
                     aria-label={`Mover ${a.titulo} para baixo`}
-                    className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:hover:bg-transparent"
+                    className="grid size-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25"
                   >
-                    <ChevronDown className="size-3.5" />
+                    <ChevronDown className="size-3" />
                   </button>
                 </span>
-              )}
-            </li>
-          )
-        })}
-        {disponiveis.length === 0 && (
-          <li className="px-3 py-4 text-center text-[12px] text-muted-foreground">
-            <Lock className="mx-auto mb-1 size-4 opacity-50" />
-            Você ainda não tem acesso a nenhuma destas telas.
-          </li>
-        )}
-      </ul>
-
-      {disponiveis.length < CATALOGO_ATALHOS.length && (
-        <p className="text-[10.5px] leading-relaxed text-muted-foreground">
-          A lista mostra só as telas que suas permissões liberam. Para ter acesso a outra, fale com
-          o administrador.
-        </p>
+              )
+            })}
+          </div>
+        </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-0.5">
-        <Button size="sm" onClick={salvar} disabled={salvando} className="h-8 gap-1.5 text-[12px]">
+      {/* --- busca --- */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <input
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder={`Buscar entre ${disponiveis.length} telas…`}
+          className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2 text-[12px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </div>
+
+      {/* --- catálogo agrupado --- */}
+      <div className="max-h-[46vh] space-y-3 overflow-y-auto pr-0.5">
+        {grupos.map(({ grupo, itens }) => {
+          const filtrados = filtro
+            ? itens.filter(
+                (a) =>
+                  normalizar(a.titulo).includes(filtro) || normalizar(a.descricao).includes(filtro),
+              )
+            : itens
+          if (filtrados.length === 0) return null
+          return (
+            <div key={grupo}>
+              <p className="sticky top-0 z-10 -mx-1 mb-1 bg-card px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {grupo}
+              </p>
+              <ul className="divide-y divide-border rounded-lg border border-border">
+                {filtrados.map((a) => {
+                  const marcado = escolhidos.includes(a.id)
+                  const posicao = escolhidos.indexOf(a.id) + 1
+                  const Icone = a.icon
+                  return (
+                    <li
+                      key={a.id}
+                      className={cn(
+                        'flex items-center gap-2.5 px-2.5 py-1.5 transition-colors',
+                        marcado ? 'bg-muted/40' : 'hover:bg-muted/20',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => alternar(a.id)}
+                        aria-pressed={marcado}
+                        aria-label={`${marcado ? 'Remover' : 'Adicionar'} ${a.titulo}`}
+                        className={cn(
+                          'grid size-5 shrink-0 place-items-center rounded border transition-colors',
+                          marcado
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border-strong bg-card text-transparent hover:border-foreground/40',
+                        )}
+                      >
+                        <Check className="size-3" strokeWidth={3} />
+                      </button>
+
+                      <span
+                        className="grid size-7 shrink-0 place-items-center rounded-md"
+                        style={{ background: `${a.cor}14`, color: a.cor }}
+                      >
+                        <Icone className="size-3.5" />
+                      </span>
+
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate text-[12.5px] font-semibold text-foreground">
+                            {a.titulo}
+                          </span>
+                          {marcado && (
+                            <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-bold leading-[14px] text-primary-foreground tabular-nums">
+                              {posicao}º
+                            </span>
+                          )}
+                        </span>
+                        {!compacto && (
+                          <span className="block truncate text-[10.5px] text-muted-foreground">
+                            {a.descricao}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )
+        })}
+        {filtro &&
+          grupos.every(
+            (g) =>
+              !g.itens.some(
+                (a) =>
+                  normalizar(a.titulo).includes(filtro) || normalizar(a.descricao).includes(filtro),
+              ),
+          ) && (
+            <p className="py-6 text-center text-[12px] text-muted-foreground">
+              Nenhuma tela com “{busca}”.
+            </p>
+          )}
+        {disponiveis.length === 0 && (
+          <p className="py-6 text-center text-[12px] text-muted-foreground">
+            Você ainda não tem acesso a nenhuma destas telas.
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <p className="text-[10.5px] leading-tight text-muted-foreground">
+          {disponiveis.length} telas liberadas pelas suas permissões.
+        </p>
+        <Button
+          size="sm"
+          onClick={salvar}
+          disabled={salvando}
+          className="h-8 shrink-0 gap-1.5 text-[12px]"
+        >
           {salvando ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
           Salvar meus atalhos
         </Button>
