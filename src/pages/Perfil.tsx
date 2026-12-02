@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
-import { Loader2, User, Shield, Save, Camera } from 'lucide-react'
+import { Loader2, User, Shield, Save, Camera, LayoutGrid } from 'lucide-react'
+import { ConfigurarAtalhos } from '@/components/atalhos/ConfigurarAtalhos'
 
 import { useAuth } from '@/hooks/use-auth'
 import { useToast } from '@/hooks/use-toast'
@@ -205,10 +206,14 @@ export default function Perfil() {
       </div>
 
       <Tabs defaultValue="dados" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+        <TabsList className="grid w-full grid-cols-3 md:w-[560px]">
           <TabsTrigger value="dados" className="flex items-center gap-2">
             <User className="h-4 w-4" />
             Dados Cadastrais
+          </TabsTrigger>
+          <TabsTrigger value="atalhos" className="flex items-center gap-2">
+            <LayoutGrid className="h-4 w-4" />
+            Acessos rápidos
           </TabsTrigger>
           <TabsTrigger value="seguranca" className="flex items-center gap-2">
             <Shield className="h-4 w-4" />
@@ -519,6 +524,23 @@ export default function Perfil() {
               </Card>
             </div>
           </div>
+        </TabsContent>
+
+        {/* ACESSOS RÁPIDOS (02/12/2026) — mesma configuração da engrenagem
+            na home; aqui é o lugar "oficial" da preferência da pessoa. */}
+        <TabsContent value="atalhos" className="space-y-4">
+          <Card className="max-w-2xl">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-[14px]">Meus acessos rápidos</CardTitle>
+              <CardDescription className="text-[12px]">
+                Os atalhos da sua página inicial. Você escolhe até 8, na ordem que quiser — o
+                primeiro é o que fica mais à mão.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ConfigurarAtalhos />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="seguranca">
