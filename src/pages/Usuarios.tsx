@@ -330,10 +330,27 @@ export default function Usuarios() {
     }
   }
 
-  /** sobe/desce uma pessoa e grava a sequência inteira */
+  /**
+   * Sobe/desce uma pessoa trocando com a PRÓXIMA VISÍVEL.
+   *
+   * Com filtro ligado (e o filtro "Ativos" já vem ligado), trocar com a
+   * posição vizinha da lista completa podia pegar alguém escondido: a tela
+   * não mudava nada e parecia que o clique não funcionou. Agora o vizinho é
+   * sempre alguém que está na tela.
+   */
   const mover = async (id: string, direcao: -1 | 1) => {
-    const nova = moverNaListaCompleta(id, direcao)
-    if (!nova) return
+    const visiveis = filteredUsuarios
+    const iVis = visiveis.findIndex((u) => u.id === id)
+    const vizinho = visiveis[iVis + direcao]
+    if (iVis < 0 || !vizinho) return
+
+    const atual = usuarios.findIndex((u) => u.id === id)
+    const destino = usuarios.findIndex((u) => u.id === vizinho.id)
+    if (atual < 0 || destino < 0) return
+
+    const nova = [...usuarios]
+    const [movido] = nova.splice(atual, 1)
+    nova.splice(destino, 0, movido)
     setUsuarios(nova)
     await persistirOrdem(nova)
   }
@@ -522,9 +539,10 @@ export default function Usuarios() {
               tenta arrastar, nada acontece e ela não entende por quê. */}
           {isFiltered && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[11.5px] text-foreground">
-              <span className="font-semibold">Reordenação suspensa enquanto há filtro.</span>
+              <span className="font-semibold">Você está vendo só parte da equipe.</span>
               <span className="text-muted-foreground">
-                Limpe a busca e os filtros para mover as pessoas.
+                As setas movem dentro do que está na tela. Para ver a sequência inteira, limpe os
+                filtros.
               </span>
               <button
                 type="button"
