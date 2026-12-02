@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, ChevronDown, ChevronUp, Loader2, Lock } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Loader2, Lock, Plus } from 'lucide-react'
 import { CATALOGO_ATALHOS, type AtalhoId } from '@/lib/atalhos'
 import {
   MAX_ATALHOS,
