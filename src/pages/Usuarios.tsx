@@ -633,52 +633,43 @@ export default function Usuarios() {
                         )}
                       >
                         <TableCell className="w-[62px] px-1">
-                          {!isFiltered ? (
-                            <div className="flex items-center gap-0.5">
-                              <div
-                                className="cursor-grab active:cursor-grabbing rounded p-0.5 hover:bg-muted"
-                                title="Arraste para reordenar"
-                              >
-                                <GripVertical className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-foreground" />
-                              </div>
-                              {/* setas: funcionam no toque e não dependem de mira */}
-                              <div className="flex flex-col">
-                                <button
-                                  type="button"
-                                  onClick={() => mover(usuario.id, -1)}
-                                  disabled={
-                                    usuarios.findIndex((u) => u.id === usuario.id) === 0 ||
-                                    salvandoOrdem
-                                  }
-                                  aria-label={`Subir ${usuario.nome}`}
-                                  title="Subir"
-                                  className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
-                                >
-                                  <ChevronUp className="size-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => mover(usuario.id, 1)}
-                                  disabled={
-                                    usuarios.findIndex((u) => u.id === usuario.id) ===
-                                      usuarios.length - 1 || salvandoOrdem
-                                  }
-                                  aria-label={`Descer ${usuario.nome}`}
-                                  title="Descer"
-                                  className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
-                                >
-                                  <ChevronDown className="size-3" />
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <span
-                              className="grid h-5 w-8 place-items-center rounded bg-muted text-[9px] font-bold text-muted-foreground"
-                              title="Limpe os filtros para reordenar"
+                          <div className="flex items-center gap-0.5">
+                            <div
+                              className="cursor-grab active:cursor-grabbing rounded p-0.5 hover:bg-muted"
+                              title="Arraste para reordenar"
                             >
-                              {index + 1}º
-                            </span>
-                          )}
+                              <GripVertical className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-foreground" />
+                            </div>
+                            {/* setas: funcionam no toque e não dependem de mira */}
+                            <div className="flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => mover(usuario.id, -1)}
+                                disabled={
+                                  usuarios.findIndex((u) => u.id === usuario.id) === 0 ||
+                                  salvandoOrdem
+                                }
+                                aria-label={`Subir ${usuario.nome}`}
+                                title="Subir"
+                                className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
+                              >
+                                <ChevronUp className="size-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => mover(usuario.id, 1)}
+                                disabled={
+                                  usuarios.findIndex((u) => u.id === usuario.id) ===
+                                    usuarios.length - 1 || salvandoOrdem
+                                }
+                                aria-label={`Descer ${usuario.nome}`}
+                                title="Descer"
+                                className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
+                              >
+                                <ChevronDown className="size-3" />
+                              </button>
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell className="px-2">
                           <div className="flex items-center gap-3 py-1">
