@@ -165,8 +165,12 @@ const Index = () => {
     let vivo = true
     const carregarEstoque = async () => {
       try {
-        const p = await fetchProdutos()
-        if (vivo) setProdutos(p)
+        // ATENÇÃO: `fetchProdutos()` devolve { data, error }, não o array.
+        // Na reescrita de 02/12/2026 eu tratei como array e a página inteira
+        // caiu no ErrorBoundary com "produtos.filter is not a function".
+        const { data, error } = await fetchProdutos()
+        if (error) throw error
+        if (vivo) setProdutos(data ?? [])
       } catch {
         /* sem estoque */
       } finally {
