@@ -199,91 +199,95 @@ export function ConfigurarAtalhos({
       </div>
 
       {/* --- catálogo agrupado --- */}
-      <div className="max-h-[46vh] space-y-3 overflow-y-auto pr-0.5">
-        {grupos.map(({ grupo, itens }) => {
-          const filtrados = filtro
-            ? itens.filter(
-                (a) =>
-                  normalizar(a.titulo).includes(filtro) || normalizar(a.descricao).includes(filtro),
-              )
-            : itens
-          if (filtrados.length === 0) return null
-          return (
-            <div key={grupo}>
-              <p className="sticky top-0 z-10 -mx-1 mb-1 bg-card px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                {grupo}
-              </p>
-              <ul className="divide-y divide-border rounded-lg border border-border">
-                {filtrados.map((a) => {
-                  const marcado = escolhidos.includes(a.id)
-                  const posicao = escolhidos.indexOf(a.id) + 1
-                  const Icone = a.icon
-                  return (
-                    <li
-                      key={a.id}
-                      className={cn(
-                        'flex items-center gap-2.5 px-2.5 py-1.5 transition-colors',
-                        marcado ? 'bg-muted/40' : 'hover:bg-muted/20',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => alternar(a.id)}
-                        aria-pressed={marcado}
-                        aria-label={`${marcado ? 'Remover' : 'Adicionar'} ${a.titulo}`}
+      <div className="max-h-[58vh] overflow-y-auto pr-0.5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {grupos.map(({ grupo, itens }) => {
+            const filtrados = filtro
+              ? itens.filter(
+                  (a) =>
+                    normalizar(a.titulo).includes(filtro) ||
+                    normalizar(a.descricao).includes(filtro),
+                )
+              : itens
+            if (filtrados.length === 0) return null
+            return (
+              <div key={grupo}>
+                <p className="sticky top-0 z-10 -mx-1 mb-1 bg-card px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {grupo}
+                </p>
+                <ul className="divide-y divide-border rounded-lg border border-border">
+                  {filtrados.map((a) => {
+                    const marcado = escolhidos.includes(a.id)
+                    const posicao = escolhidos.indexOf(a.id) + 1
+                    const Icone = a.icon
+                    return (
+                      <li
+                        key={a.id}
                         className={cn(
-                          'grid size-5 shrink-0 place-items-center rounded border transition-colors',
-                          marcado
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-border-strong bg-card text-transparent hover:border-foreground/40',
+                          'flex items-center gap-2.5 px-2.5 py-1.5 transition-colors',
+                          marcado ? 'bg-muted/40' : 'hover:bg-muted/20',
                         )}
                       >
-                        <Check className="size-3" strokeWidth={3} />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => alternar(a.id)}
+                          aria-pressed={marcado}
+                          aria-label={`${marcado ? 'Remover' : 'Adicionar'} ${a.titulo}`}
+                          className={cn(
+                            'grid size-5 shrink-0 place-items-center rounded border transition-colors',
+                            marcado
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-border-strong bg-card text-transparent hover:border-foreground/40',
+                          )}
+                        >
+                          <Check className="size-3" strokeWidth={3} />
+                        </button>
 
-                      <span
-                        className="grid size-7 shrink-0 place-items-center rounded-md"
-                        style={{ background: `${a.cor}14`, color: a.cor }}
-                      >
-                        <Icone className="size-3.5" />
-                      </span>
+                        <span
+                          className="grid size-7 shrink-0 place-items-center rounded-md"
+                          style={{ background: `${a.cor}14`, color: a.cor }}
+                        >
+                          <Icone className="size-3.5" />
+                        </span>
 
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          <span className="truncate text-[12.5px] font-semibold text-foreground">
-                            {a.titulo}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate text-[12.5px] font-semibold text-foreground">
+                              {a.titulo}
+                            </span>
+                            {marcado && (
+                              <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-bold leading-[14px] text-primary-foreground tabular-nums">
+                                {posicao}º
+                              </span>
+                            )}
                           </span>
-                          {marcado && (
-                            <span className="shrink-0 rounded bg-primary px-1 text-[9px] font-bold leading-[14px] text-primary-foreground tabular-nums">
-                              {posicao}º
+                          {!compacto && (
+                            <span className="block truncate text-[10.5px] text-muted-foreground">
+                              {a.descricao}
                             </span>
                           )}
                         </span>
-                        {!compacto && (
-                          <span className="block truncate text-[10.5px] text-muted-foreground">
-                            {a.descricao}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )
-        })}
-        {filtro &&
-          grupos.every(
-            (g) =>
-              !g.itens.some(
-                (a) =>
-                  normalizar(a.titulo).includes(filtro) || normalizar(a.descricao).includes(filtro),
-              ),
-          ) && (
-            <p className="py-6 text-center text-[12px] text-muted-foreground">
-              Nenhuma tela com “{busca}”.
-            </p>
-          )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )
+          })}
+          {filtro &&
+            grupos.every(
+              (g) =>
+                !g.itens.some(
+                  (a) =>
+                    normalizar(a.titulo).includes(filtro) ||
+                    normalizar(a.descricao).includes(filtro),
+                ),
+            ) && (
+              <p className="py-6 text-center text-[12px] text-muted-foreground">
+                Nenhuma tela com “{busca}”.
+              </p>
+            )}
+        </div>
         {disponiveis.length === 0 && (
           <p className="py-6 text-center text-[12px] text-muted-foreground">
             Você ainda não tem acesso a nenhuma destas telas.
