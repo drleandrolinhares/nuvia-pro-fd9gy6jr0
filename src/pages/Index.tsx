@@ -377,7 +377,7 @@ const Index = () => {
           aqui para ajustar no lugar onde a pessoa pensa no assunto. */}
       {configAtalhos && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-3xl rounded-xl border border-border bg-card shadow-xl">
+          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-xl border border-border bg-card shadow-xl">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div className="flex items-center gap-2">
                 <Settings2 className="size-4 text-muted-foreground" />
@@ -392,7 +392,7 @@ const Index = () => {
                 ×
               </button>
             </div>
-            <div className="p-4">
+            <div className="min-h-0 flex-1 overflow-hidden p-4">
               <ConfigurarAtalhos
                 compacto
                 onSalvo={(ids) => {
