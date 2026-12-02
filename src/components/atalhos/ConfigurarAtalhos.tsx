@@ -125,7 +125,7 @@ export function ConfigurarAtalhos({
     .filter(Boolean) as typeof disponiveis
 
   return (
-    <div className={cn('space-y-3', compacto && 'space-y-2')}>
+    <div className={cn('flex h-full min-h-0 flex-col gap-3', compacto && 'gap-2')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[12px] text-muted-foreground">
           Marque o que você usa. A <strong className="font-semibold text-foreground">ordem</strong>{' '}
@@ -199,7 +199,7 @@ export function ConfigurarAtalhos({
       </div>
 
       {/* --- catálogo agrupado --- */}
-      <div className="max-h-[58vh] overflow-y-auto pr-0.5">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         <div className="grid gap-3 sm:grid-cols-2">
           {grupos.map(({ grupo, itens }) => {
             const filtrados = filtro
@@ -295,7 +295,7 @@ export function ConfigurarAtalhos({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border pt-2">
         <p className="text-[10.5px] leading-tight text-muted-foreground">
           {disponiveis.length} telas liberadas pelas suas permissões.
         </p>
