@@ -125,7 +125,7 @@ export function ConfigurarAtalhos({
     .filter(Boolean) as typeof disponiveis
 
   return (
-    <div className={cn('flex h-full min-h-0 flex-col gap-3', compacto && 'gap-2')}>
+    <div className={cn('flex min-h-0 flex-1 flex-col gap-3', compacto && 'gap-2')}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[12px] text-muted-foreground">
           Marque o que você usa. A <strong className="font-semibold text-foreground">ordem</strong>{' '}
