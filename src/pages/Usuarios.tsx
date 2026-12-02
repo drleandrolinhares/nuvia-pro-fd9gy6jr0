@@ -42,6 +42,8 @@ import {
   ShieldAlert,
   Loader2,
   GripVertical,
+  ChevronUp,
+  ChevronDown,
   Settings,
   CalendarClock,
   KeyRound,
@@ -258,13 +260,76 @@ export default function Usuarios() {
 
   const isFiltered = search !== '' || statusFilter !== 'todos' || cargoFilter !== 'todos'
 
+  /**
+   * ============ ORDEM MANUAL DA EQUIPE ============
+   *
+   * LEANDRO (02/12/2026): "preciso poder mover a posição verticalmente dos
+   * funcionários na tela... para deixar nomes e funções parecidas, visualmente
+   * um na sequência do outro".
+   *
+   * O arrastar-e-soltar já existia aqui, mas NÃO funcionava, por dois motivos:
+   *
+   *  1. `supabase.from(...).update()` NÃO lança exceção em erro — devolve
+   *     `{ error }`. O `try/catch` em volta nunca disparava e o toast dizia
+   *     "Ordem atualizada com sucesso" mesmo quando o RLS barrava tudo.
+   *     Pior: a tela mostrava a nova ordem e o banco não mudava, então a
+   *     próxima recarga desfazia o trabalho sem explicação.
+   *
+   *  2. Ninguém sabia que dava para arrastar: não havia pegada visível e,
+   *     com busca ou filtro ligado, o arrasto era bloqueado em silêncio.
+   *
+   * O que mudou:
+   *  - `persistirOrdem` confere o `error` de CADA update. Se o RLS barrar,
+   *    avisa qual permissão falta em vez de mentir;
+   *  - botões ↑ ↓ além do arrasto (funcionam no toque e não dependem de mira);
+   *  - os filtros deixam claro que a reordenação está suspensa e oferecem
+   *    "Limpar" em vez de simplesmente não fazer nada.
+   */
+  const [salvandoOrdem, setSalvandoOrdem] = useState(false)
+
+  const persistirOrdem = async (lista: ExtendedUsuario[]) => {
+    setSalvandoOrdem(true)
+    try {
+      const resultados = await Promise.all(
+        lista.map((u, i) => supabase.from('usuarios').update({ ordem: i }).eq('id', u.id)),
+      )
+      // o erro vem no retorno, não como exceção
+      const falha = resultados.find((r) => r.error)?.error
+      if (falha) {
+        toast.error(
+          /policy|permission|denied/i.test(falha.message)
+            ? 'Sem permissão para salvar a ordem. Precisa da permissão “Editar Usuario”.'
+            : `Não foi possível salvar a ordem: ${falha.message}`,
+        )
+        load()
+        return false
+      }
+      toast.success('Ordem atualizada')
+      return true
+    } finally {
+      setSalvandoOrdem(false)
+    }
+  }
+
+  /** troca a linha de posição com a vizinha e grava a sequência inteira */
+  const mover = async (index: number, direcao: -1 | 1) => {
+    const destino = index + direcao
+    if (destino < 0 || destino >= usuarios.length) return
+    const nova = [...usuarios]
+    ;[nova[index], nova[destino]] = [nova[destino], nova[index]]
+    setUsuarios(nova)
+    await persistirOrdem(nova)
+  }
+
   const handleDragStart = (e: React.DragEvent, index: number) => {
+    if (isFiltered) return
     setDraggedIndex(index)
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('text/plain', index.toString())
   }
 
   const handleDragOver = (e: React.DragEvent) => {
+    if (isFiltered) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
   }
@@ -273,26 +338,12 @@ export default function Usuarios() {
     e.preventDefault()
     if (isFiltered || draggedIndex === null || draggedIndex === dropIndex) return
 
-    const newUsuarios = [...usuarios]
-    const draggedItem = newUsuarios[draggedIndex]
-
-    newUsuarios.splice(draggedIndex, 1)
-    newUsuarios.splice(dropIndex, 0, draggedItem)
-
-    setUsuarios(newUsuarios)
+    const nova = [...usuarios]
+    const [arrastado] = nova.splice(draggedIndex, 1)
+    nova.splice(dropIndex, 0, arrastado)
+    setUsuarios(nova)
     setDraggedIndex(null)
-
-    try {
-      const updates = newUsuarios.map((u, i) =>
-        supabase.from('usuarios').update({ ordem: i }).eq('id', u.id),
-      )
-      await Promise.all(updates)
-      toast.success('Ordem atualizada com sucesso')
-    } catch (error) {
-      console.error(error)
-      toast.error('Erro ao atualizar ordem')
-      load()
-    }
+    await persistirOrdem(nova)
   }
 
   if ((loading && !permissionsTimedOut) || (!permissionsLoaded && !permissionsTimedOut)) {
@@ -448,6 +499,28 @@ export default function Usuarios() {
             </div>
           </div>
 
+          {/* Filtro ligado esconde a posição real: sem este aviso, a pessoa
+              tenta arrastar, nada acontece e ela não entende por quê. */}
+          {isFiltered && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-3 py-2 text-[11.5px] text-foreground">
+              <span className="font-semibold">Reordenação suspensa enquanto há filtro.</span>
+              <span className="text-muted-foreground">
+                Limpe a busca e os filtros para mover as pessoas.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  setCargoFilter('todos')
+                  setStatusFilter('todos')
+                }}
+                className="ml-auto rounded border border-border bg-card px-2 py-0.5 text-[11px] font-semibold hover:bg-muted"
+              >
+                Limpar filtros
+              </button>
+            </div>
+          )}
+
           <div className="rounded-md border overflow-x-auto bg-background">
             <Table className="min-w-max w-full text-sm">
               <TableHeader className="bg-slate-50/50 dark:bg-slate-900/50">
@@ -540,13 +613,46 @@ export default function Usuarios() {
                           draggedIndex === index ? 'opacity-50 bg-muted' : 'hover:bg-muted/50',
                         )}
                       >
-                        <TableCell className="w-8 px-1 text-center">
+                        <TableCell className="w-[62px] px-1">
                           {!isFiltered ? (
-                            <div className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded inline-flex">
-                              <GripVertical className="w-4 h-4 text-muted-foreground/50 group-hover:text-foreground" />
+                            <div className="flex items-center gap-0.5">
+                              <div
+                                className="cursor-grab active:cursor-grabbing rounded p-0.5 hover:bg-muted"
+                                title="Arraste para reordenar"
+                              >
+                                <GripVertical className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-foreground" />
+                              </div>
+                              {/* setas: funcionam no toque e não dependem de mira */}
+                              <div className="flex flex-col">
+                                <button
+                                  type="button"
+                                  onClick={() => mover(index, -1)}
+                                  disabled={index === 0 || salvandoOrdem}
+                                  aria-label={`Subir ${usuario.nome}`}
+                                  title="Subir"
+                                  className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
+                                >
+                                  <ChevronUp className="size-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => mover(index, 1)}
+                                  disabled={index === usuarios.length - 1 || salvandoOrdem}
+                                  aria-label={`Descer ${usuario.nome}`}
+                                  title="Descer"
+                                  className="grid h-[13px] w-4 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-20"
+                                >
+                                  <ChevronDown className="size-3" />
+                                </button>
+                              </div>
                             </div>
                           ) : (
-                            <div className="w-4 h-4" title="Limpe os filtros para reordenar" />
+                            <span
+                              className="grid h-5 w-8 place-items-center rounded bg-muted text-[9px] font-bold text-muted-foreground"
+                              title="Limpe os filtros para reordenar"
+                            >
+                              {index + 1}º
+                            </span>
                           )}
                         </TableCell>
                         <TableCell className="px-2">
