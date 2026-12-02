@@ -228,11 +228,51 @@ const Index = () => {
     }
   }, [user?.id])
 
+  /**
+   * ITENS CRÍTICOS — correção de 02/12/2026.
+   *
+   * A versão anterior lia `p.estoque_atual` e `p.estoque_minimo`, colunas que
+   * NÃO existem: as certas são `quantidade_estoque` e `quantidade_minima`.
+   * Com `?? 0` dos dois lados, `0 <= 0` dava TRUE em toda linha e o KPI
+   * mostrava 294 — o catálogo inteiro — em vez dos itens abaixo do mínimo.
+   * Conferido no banco: 72 produtos com quantidade_estoque <= quantidade_minima
+   * de um total de 294.
+   */
   const estoqueCritico = useMemo(
     () =>
-      produtos.filter((p: any) => Number(p.estoque_atual ?? 0) <= Number(p.estoque_minimo ?? 0)),
+      produtos.filter(
+        (p: any) => Number(p.quantidade_estoque ?? 0) <= Number(p.quantidade_minima ?? 0),
+      ),
     [produtos],
   )
+
+  /**
+   * FATURAMENTO DO MÊS — também estava zerado na reescrita de 02/12/2026:
+   * o estado existia, mas ninguém o alimentava, então o card mostrava R$ 0
+   * para todo mundo. Agora soma `vendas_confirmadas.valor_tratamento` do mês
+   * corrente (mesma tabela e mesma coluna que o Comercial usa).
+   */
+  useEffect(() => {
+    let vivo = true
+    const carregarFaturamento = async () => {
+      const inicio = new Date()
+      inicio.setDate(1)
+      inicio.setHours(0, 0, 0, 0)
+      const { data } = await supabase
+        .from('vendas_confirmadas')
+        .select('valor_tratamento')
+        .gte('data_fechamento', inicio.toISOString().slice(0, 10))
+      if (vivo && data) {
+        setFaturamentoAtual(
+          (data as any[]).reduce((s, v) => s + Number(v.valor_tratamento ?? 0), 0),
+        )
+      }
+    }
+    carregarFaturamento()
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   return (
     <div className="space-y-5">
@@ -369,7 +409,7 @@ const Index = () => {
       {possuiCarteira && (
         <div className="grid gap-2.5 sm:grid-cols-2">
           <Card>
-            <CardContent className="flex items-center gap-3 p-4">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-4">
               <span className="grid size-9 place-items-center rounded-lg bg-success/10 text-success">
                 <Wallet className="size-4" />
               </span>
@@ -384,7 +424,7 @@ const Index = () => {
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-3 p-4">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-4">
               <span className="grid size-9 place-items-center rounded-lg bg-destructive/10 text-destructive">
                 <TrendingDown className="size-4" />
               </span>
@@ -404,7 +444,7 @@ const Index = () => {
       {/* ---- KPIs ---- */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardContent className="flex items-center gap-3 p-4">
+          <CardContent className="flex items-center gap-3 p-4 sm:p-4">
             <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground">
               <Boxes className="size-4" />
             </span>
@@ -419,7 +459,7 @@ const Index = () => {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="flex items-center gap-3 p-4">
+          <CardContent className="flex items-center gap-3 p-4 sm:p-4">
             <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground">
               <Users className="size-4" />
             </span>
@@ -434,7 +474,7 @@ const Index = () => {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="flex items-center gap-3 p-4">
+          <CardContent className="flex items-center gap-3 p-4 sm:p-4">
             <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground">
               <Activity className="size-4" />
             </span>
@@ -449,7 +489,7 @@ const Index = () => {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="flex items-center gap-3 p-4">
+          <CardContent className="flex items-center gap-3 p-4 sm:p-4">
             <span className="grid size-9 place-items-center rounded-lg bg-muted text-muted-foreground">
               <ShieldCheck className="size-4" />
             </span>
@@ -472,7 +512,7 @@ const Index = () => {
       {/* ---- ALERTA DE ESTOQUE ---- */}
       {estoqueCritico.length > 0 && (
         <Card className="border-warning/30 bg-warning/[0.06]">
-          <CardContent className="flex items-start gap-3 p-4">
+          <CardContent className="flex items-start gap-3 p-4 sm:p-4">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
             <div className="min-w-0 flex-1">
               <p className="text-[12.5px] font-semibold text-foreground">
