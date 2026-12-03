@@ -1125,7 +1125,7 @@ export default function Estoque() {
                     <div className="max-h-32 overflow-y-auto rounded-md border border-slate-200 p-2">
                       <ul className="space-y-0.5 text-[11.5px] text-slate-700">
                         {[...selecionados].slice(0, 40).map((id) => {
-                          const p = produtos.find((x) => x.id === id)
+                          const p = (produtos || []).find((x) => x.id === id)
                           return (
                             <li key={id} className="truncate">
                               • {p?.nome}
