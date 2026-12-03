@@ -76,7 +76,7 @@ import { estaCritico, usaControlePorPrazo, rotuloCritico } from '@/lib/estoque-r
 import { contemBusca } from '@/lib/busca'
 
 export default function Estoque() {
-  const { user, profile, isAdmin } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
   const [barcode, setBarcode] = useState('')
@@ -95,9 +95,8 @@ export default function Estoque() {
    *  um. queria selecionar todos e ajustar de uma vez só. APENAS PARA ADMIN."
    *
    * Seleção por `id` (não por índice): sobrevive a busca, filtro, expandir
-   * grupo e recarregar a lista. `selecionados` guarda só o que está marcado
-   * ENTRE OS VISÍVEIS; ao trocar de aba (ativos ↔ inativados) a seleção é
-   * limpa, porque inativar e reativar são ações opostas.
+   * grupo e recarregar a lista. Ao trocar de aba (ativos ↔ inativados) a
+   * seleção é limpa, porque inativar e reativar são ações opostas.
    */
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
   const [confirmarMassa, setConfirmarMassa] = useState(false)
@@ -116,93 +115,76 @@ export default function Estoque() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [canManage, setCanManage] = useState(false)
   const [canEdit, setCanEdit] = useState(false)
-  const [canLaunch, setCanLaunch] = useState(false)
-  const [canAjustar, setCanAjustar] = useState(false)
-  const [activeTab, setActiveTab] = useState('produtos')
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [camposDinamicos, setCamposDinamicos] = useState<
     Record<string, { tamanho: string; diametro: string }>
   >({})
   const { toast } = useToast()
-  const { dataVersion, invalidateCache } = useCache()
+  const { dataVersion, invalidateCache } = useCache({
+    key: 'estoque-produtos',
+    ttl: 1000 * 60 * 2,
+    fetcher: async () => ({ ok: true }),
+  })
 
-  useEffect(() => {
-    const checkPermission = async () => {
-      const { data: gerenciar } = await supabase.rpc('has_permission', {
-        permission_name: 'Gerenciar Estoque',
-      })
-      const { data: editar } = await supabase.rpc('has_permission', {
-        permission_name: 'Editar Estoque',
-      })
-      const { data: lancar } = await supabase.rpc('has_permission', {
-        permission_name: 'Lançar Estoque',
-      })
-      const { data: ajustar } = await supabase.rpc('has_permission', {
-        permission_name: 'Ajustar Quantidade Estoque',
-      })
-      const isGerenciar = !!gerenciar
-      setCanManage(isGerenciar)
-      setCanEdit(isGerenciar || !!editar)
-      setCanLaunch(isGerenciar || !!lancar)
-      // ajuste de balanço é permissão própria: o administrador liga e desliga
-      // por pessoa, sem dar "Gerenciar Estoque" inteiro.
-      setCanAjustar(!!ajustar)
-    }
-    checkPermission()
-  }, [])
+  const toggleGroup = (nome: string) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(nome)) next.delete(nome)
+      else next.add(nome)
+      return next
+    })
+  }
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000)
     return () => clearInterval(timer)
   }, [])
 
-  const loadData = async () => {
-    setLoading(true)
-    const { data, error } = await fetchProdutos()
-    if (error) {
-      toast({
-        title: 'Erro ao carregar estoque',
-        description: error.message,
-        variant: 'destructive',
-      })
-    } else if (data) {
-      setProdutos(data)
-
-      const ids = data.map((p) => p.id)
-      if (ids.length > 0) {
-        const { data: campos } = await supabase
-          .from('produto_campos_valores')
-          .select(`
-            produto_id,
-            valor,
-            campos_personalizados!inner(nome)
-          `)
-          .in('produto_id', ids)
-
-        if (campos) {
-          const map: Record<string, { tamanho: string; diametro: string }> = {}
-          campos.forEach((c) => {
-            const pid = c.produto_id
-            const nomeCampo = (c.campos_personalizados as any)?.nome?.toLowerCase() || ''
-            if (!map[pid]) map[pid] = { tamanho: '-', diametro: '-' }
-
-            if (nomeCampo.includes('tamanho')) {
-              map[pid].tamanho = c.valor || '-'
-            } else if (
-              nomeCampo.includes('diâmetro') ||
-              nomeCampo.includes('diametro') ||
-              nomeCampo === 'ø'
-            ) {
-              map[pid].diametro = c.valor || '-'
-            }
-          })
-          setCamposDinamicos(map)
-        }
-      }
-    }
-    setLoading(false)
-  }
-
   useEffect(() => {
+    const loadData = async () => {
+      setLoading(true)
+
+      const { canManageEstoque, canEditEstoque } = await import('@/lib/estoque-permissoes')
+      setCanManage(await canManageEstoque())
+      setCanEdit(await canEditEstoque())
+
+      const { data, error } = await fetchProdutos()
+      if (error) {
+        toast({
+          title: 'Erro ao carregar produtos',
+          description: error.message,
+          variant: 'destructive',
+        })
+      } else {
+        setProdutos(data || [])
+      }
+
+      const { data: campos } = await supabase
+        .from('produto_campos_valores')
+        .select('produto_id, valor, campos_personalizados(nome)')
+
+      if (campos) {
+        const map: Record<string, { tamanho: string; diametro: string }> = {}
+        campos.forEach((c) => {
+          const pid = c.produto_id
+          const nomeCampo = (c.campos_personalizados as any)?.nome?.toLowerCase() || ''
+          if (!map[pid]) map[pid] = { tamanho: '-', diametro: '-' }
+
+          if (nomeCampo.includes('tamanho')) {
+            map[pid].tamanho = c.valor || '-'
+          } else if (
+            nomeCampo.includes('diâmetro') ||
+            nomeCampo.includes('diametro') ||
+            nomeCampo === 'ø'
+          ) {
+            map[pid].diametro = c.valor || '-'
+          }
+        })
+        setCamposDinamicos(map)
+      }
+      setLoading(false)
+    }
+
     loadData()
   }, [toast, dataVersion])
 
@@ -242,7 +224,7 @@ export default function Estoque() {
       toast({
         title: 'Não é possível excluir',
         description: isFkError
-          ? 'Este produto já possui movimentações (entradas/saídas/compras) e não pode ser excluído para preservar o histórico do sistema.'
+          ? 'Este produto já possui movimentações (entradas/saídas/compras) e não pode ser excluído para preservar o histórico do sistema. Use INATIVAR.'
           : error.message,
         variant: 'destructive',
       })
@@ -301,111 +283,6 @@ export default function Estoque() {
     }
     toast({ title: 'Produto reativado', description: `${p.nome} voltou para a lista de ativos.` })
     invalidateCache()
-  }
-
-  /* ---------------- SELEÇÃO EM MASSA ---------------- */
-
-  /** todos os produtos visíveis na aba atual (para "marcar todos") */
-  const idsVisiveis = useMemo(() => filteredData.map((p) => p.id), [filteredData])
-
-  const todosVisiveisMarcados =
-    idsVisiveis.length > 0 && idsVisiveis.every((id) => selecionados.has(id))
-
-  const alternarSelecao = (id: string) => {
-    setSelecionados((prev) => {
-      const novo = new Set(prev)
-      if (novo.has(id)) novo.delete(id)
-      else novo.add(id)
-      return novo
-    })
-  }
-
-  /** marcar/desmarcar todos os que estão na tela AGORA (respeita busca e filtro) */
-  const alternarTodos = () => {
-    setSelecionados((prev) => {
-      const novo = new Set(prev)
-      if (todosVisiveisMarcados) idsVisiveis.forEach((id) => novo.delete(id))
-      else idsVisiveis.forEach((id) => novo.add(id))
-      return novo
-    })
-  }
-
-  /** marca todas as variações de um grupo (a linha "pai" do nome) */
-  const alternarGrupo = (ids: string[]) => {
-    setSelecionados((prev) => {
-      const novo = new Set(prev)
-      const todos = ids.every((id) => novo.has(id))
-      if (todos) ids.forEach((id) => novo.delete(id))
-      else ids.forEach((id) => novo.add(id))
-      return novo
-    })
-  }
-
-  const limparSelecao = () => setSelecionados(new Set())
-
-  /**
-   * Executa inativar (ou reativar) em TODOS os selecionados.
-   *
-   * Em lote para não fazer 20 requisições: `in` com a lista de ids. Confere o
-   * erro de cada chamada — o Supabase devolve `{ error }` em vez de lançar, e
-   * sem essa checagem a tela diria "pronto" com o banco intacto.
-   */
-  const executarMassa = async () => {
-    const ids = [...selecionados]
-    if (ids.length === 0) return
-    setProcessandoMassa(true)
-
-    try {
-      let error: any = null
-      if (mostrarInativos) {
-        // reativar em lote
-        const r = await supabase
-          .from('produtos')
-          .update({
-            ativo: true,
-            inativado_em: null,
-            inativado_por: null,
-            motivo_inativacao: null,
-          })
-          .in('id', ids)
-        error = r.error
-      } else {
-        const r = await supabase
-          .from('produtos')
-          .update({
-            ativo: false,
-            inativado_em: new Date().toISOString(),
-            inativado_por: user?.id ?? null,
-            motivo_inativacao: motivoMassa.trim() || null,
-          })
-          .in('id', ids)
-        error = r.error
-      }
-
-      if (error) {
-        toast({
-          title: 'Não foi possível concluir',
-          description: error.message,
-          variant: 'destructive',
-        })
-        return
-      }
-
-      toast({
-        title: mostrarInativos
-          ? `${ids.length} produto(s) reativado(s)`
-          : `${ids.length} produto(s) inativado(s)`,
-        description: mostrarInativos
-          ? 'Voltaram para a lista de ativos.'
-          : 'Saíram do estoque crítico. Estão na aba Inativados.',
-      })
-      limparSelecao()
-      setConfirmarMassa(false)
-      setMotivoMassa('')
-      invalidateCache()
-    } finally {
-      setProcessandoMassa(false)
-    }
   }
 
   const produtosDashboard = useMemo(() => {
@@ -486,6 +363,110 @@ export default function Estoque() {
     camposDinamicos,
   ])
 
+  /* ---------------- SELEÇÃO EM MASSA ---------------- */
+
+  /** todos os produtos visíveis na aba atual (para "marcar todos") */
+  const idsVisiveis = useMemo(() => filteredData.map((p) => p.id), [filteredData])
+
+  const todosVisiveisMarcados =
+    idsVisiveis.length > 0 && idsVisiveis.every((id) => selecionados.has(id))
+
+  const alternarSelecao = (id: string) => {
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+  }
+
+  /** marcar/desmarcar todos os que estão na tela AGORA (respeita busca e filtro) */
+  const alternarTodos = () => {
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      if (todosVisiveisMarcados) idsVisiveis.forEach((id) => novo.delete(id))
+      else idsVisiveis.forEach((id) => novo.add(id))
+      return novo
+    })
+  }
+
+  /** marca todas as variações de um grupo (a linha "pai" do nome) */
+  const alternarGrupo = (ids: string[]) => {
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      const todos = ids.every((id) => novo.has(id))
+      if (todos) ids.forEach((id) => novo.delete(id))
+      else ids.forEach((id) => novo.add(id))
+      return novo
+    })
+  }
+
+  const limparSelecao = () => setSelecionados(new Set())
+
+  /**
+   * Executa inativar (ou reativar) em TODOS os selecionados.
+   *
+   * Em lote para não fazer 20 requisições: `in` com a lista de ids. Confere o
+   * erro — o Supabase devolve `{ error }` em vez de lançar, e sem essa
+   * checagem a tela diria "pronto" com o banco intacto.
+   */
+  const executarMassa = async () => {
+    const ids = [...selecionados]
+    if (ids.length === 0) return
+    setProcessandoMassa(true)
+
+    try {
+      let error: any = null
+      if (mostrarInativos) {
+        const r = await supabase
+          .from('produtos')
+          .update({
+            ativo: true,
+            inativado_em: null,
+            inativado_por: null,
+            motivo_inativacao: null,
+          })
+          .in('id', ids)
+        error = r.error
+      } else {
+        const r = await supabase
+          .from('produtos')
+          .update({
+            ativo: false,
+            inativado_em: new Date().toISOString(),
+            inativado_por: user?.id ?? null,
+            motivo_inativacao: motivoMassa.trim() || null,
+          })
+          .in('id', ids)
+        error = r.error
+      }
+
+      if (error) {
+        toast({
+          title: 'Não foi possível concluir',
+          description: error.message,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      toast({
+        title: mostrarInativos
+          ? `${ids.length} produto(s) reativado(s)`
+          : `${ids.length} produto(s) inativado(s)`,
+        description: mostrarInativos
+          ? 'Voltaram para a lista de ativos.'
+          : 'Saíram do estoque crítico. Estão na aba Inativados.',
+      })
+      limparSelecao()
+      setConfirmarMassa(false)
+      setMotivoMassa('')
+      invalidateCache()
+    } finally {
+      setProcessandoMassa(false)
+    }
+  }
+
   const groupedData = useMemo(() => {
     const groups: Record<string, Produto[]> = {}
     filteredData.forEach((p) => {
@@ -520,6 +501,7 @@ export default function Estoque() {
 
         const quantidadeTotal = items.reduce((acc, item) => acc + item.quantidade_estoque, 0)
         const isCritico = items.some((item) => estaCritico(item))
+
         return {
           nome,
           items: sortedItems,
@@ -530,217 +512,147 @@ export default function Estoque() {
       .sort((a, b) => a.nome.localeCompare(b.nome))
   }, [filteredData, camposDinamicos])
 
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
-
-  const toggleGroup = (nome: string) => {
-    const newSet = new Set(expandedGroups)
-    if (newSet.has(nome)) {
-      newSet.delete(nome)
-    } else {
-      newSet.add(nome)
-    }
-    setExpandedGroups(newSet)
-  }
-
   return (
-    <div className="space-y-6 animate-fade-in-up pb-8">
+    <div className="p-6 md:p-8 max-w-[1600px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <PageHeader
-        title="Gestão de estoque"
-        description="Materiais, insumos e movimentações da clínica."
-        icon={Package}
+        title="Estoque"
+        description="Controle de materiais, produtos e movimentações da clínica"
+        icon={Boxes}
         actions={
-          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-            <div className="hidden items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-muted-foreground lg:flex">
-              <span className="tabular text-[11.5px] font-semibold">
-                {format(currentTime, 'HH:mm:ss')}
-              </span>
-            </div>
-            <SyncIndicator isSyncing={loading} />
-            {canLaunch && activeTab === 'produtos' && (
-              <>
-                <Button onClick={() => setModalEntradaOpen(true)}>
-                  <PackagePlus className="size-4" />
-                  Entrada
-                </Button>
-                <Button variant="outline" onClick={() => setModalSaidaOpen(true)}>
-                  <PackageMinus className="size-4" />
-                  Saída
-                </Button>
-              </>
-            )}
-            {/*
-              Ajuste de balanço é INDEPENDENTE de entradas e saídas: quem recebe
-              só esta permissão precisa ver o botão. Antes ele estava dentro do
-              bloco de "Lançar Estoque" e ficava invisível para quem tinha
-              apenas a permissão de ajuste — anulava a própria permissão.
-            */}
-            {canAjustar && activeTab === 'produtos' && (
-              <Button
-                variant="outline"
-                onClick={() => setModalAjusteOpen(true)}
-                className="gap-1.5 border-amber-500/60 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                title="Corrigir a quantidade atual (balanço), sem passar por Entrada ou Saída — requer a permissão “Ajustar quantidade em estoque”"
-              >
-                <PackageCheck className="size-4" />
-                Ajustar quantidade
-              </Button>
-            )}
+          <div className="flex items-center gap-2">
+            <SyncIndicator />
           </div>
         }
       />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="flex flex-wrap max-w-fit justify-start">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-slate-100 rounded-lg">
+                <CircleDollarSign className="h-5 w-5 text-slate-700" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Capital Investido
+                </p>
+                <p className="text-xl font-bold text-slate-900">
+                  R${' '}
+                  {capitalInvestido.toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-slate-100 rounded-lg">
+                <Package className="h-5 w-5 text-slate-700" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Unidades Totais
+                </p>
+                <p className="text-xl font-bold text-slate-900">
+                  {unidadesTotais.toLocaleString('pt-BR')}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-slate-100 rounded-lg">
+                <TrendingUp className="h-5 w-5 text-slate-700" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Maior Capital
+                </p>
+                <p className="text-sm font-bold text-slate-900 truncate">{maiorCapital[0]}</p>
+                <p className="text-xs text-slate-500">
+                  R${' '}
+                  {Number(maiorCapital[1] || 0).toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-slate-100 rounded-lg">
+                <Boxes className="h-5 w-5 text-slate-700" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Maior Volume
+                </p>
+                <p className="text-sm font-bold text-slate-900 truncate">{maiorVolume[0]}</p>
+                <p className="text-xs text-slate-500">
+                  {Number(maiorVolume[1] || 0).toLocaleString('pt-BR')} un.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs value="produtos" className="space-y-6">
+        <TabsList className="bg-slate-100 p-1">
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
           <TabsTrigger value="consumo">Consumo</TabsTrigger>
+          {canManage && <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>}
+          {canManage && <TabsTrigger value="compras">Compras</TabsTrigger>}
+          {canManage && <TabsTrigger value="fluxo-compras">Fluxo de compras</TabsTrigger>}
           {canManage && (
-            <>
-              <TabsTrigger value="fornecedores">Fornecedores</TabsTrigger>
-              <TabsTrigger value="compras">Compras</TabsTrigger>
-              <TabsTrigger value="fluxo-compras">Fluxo de compras</TabsTrigger>
-              <TabsTrigger value="configuracoes" className="gap-1.5">
-                <Settings className="size-3.5" /> Configurações
-              </TabsTrigger>
-            </>
+            <TabsTrigger value="configuracoes" className="gap-1.5">
+              <Settings className="h-3.5 w-3.5" />
+              E-mails
+            </TabsTrigger>
           )}
         </TabsList>
 
-        <TabsContent value="consumo" className="mt-0 border-none p-0 outline-none">
-          <ConsumoTab />
-        </TabsContent>
-
-        <TabsContent value="produtos" className="space-y-6 mt-0 border-none p-0 outline-none">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-bold text-slate-600 uppercase">
-                  Capital Investido
-                </CardTitle>
-                <CircleDollarSign className="h-4 w-4 text-amber-500" />
-              </CardHeader>
-              <CardContent>
-                {loading ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
-                ) : (
-                  <>
-                    <div className="text-2xl font-bold text-slate-900">
-                      R$ {capitalInvestido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1 font-medium">Total em insumos</p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-bold text-slate-600 uppercase">
-                  Unidades em Estoque Total
-                </CardTitle>
-                <Package className="h-4 w-4 text-slate-900" />
-              </CardHeader>
-              <CardContent>
-                {loading ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
-                ) : (
-                  <>
-                    <div className="text-2xl font-bold text-slate-900">
-                      {unidadesTotais.toLocaleString('pt-BR')}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1 font-medium">
-                      Total de itens armazenados
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-bold text-slate-600 uppercase text-ellipsis overflow-hidden whitespace-nowrap">
-                  Esp. com Maior Capital
-                </CardTitle>
-                <TrendingUp className="h-4 w-4 text-amber-500" />
-              </CardHeader>
-              <CardContent>
-                {loading ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
-                ) : (
-                  <>
-                    <div className="text-xl font-bold text-slate-900">{maiorCapital[0]}</div>
-                    <p className="text-xs text-slate-500 mt-1 font-medium">
-                      R${' '}
-                      {(maiorCapital[1] as number).toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                      })}{' '}
-                      investidos
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-bold text-slate-600 uppercase text-ellipsis overflow-hidden whitespace-nowrap">
-                  Esp. com Maior Volume
-                </CardTitle>
-                <Boxes className="h-4 w-4 text-slate-900" />
-              </CardHeader>
-              <CardContent>
-                {loading ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
-                ) : (
-                  <>
-                    <div className="text-xl font-bold text-slate-900">{maiorVolume[0]}</div>
-                    <p className="text-xs text-slate-500 mt-1 font-medium">
-                      {(maiorVolume[1] as number).toLocaleString('pt-BR')} unidades disponíveis
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="border-slate-200 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex flex-col md:flex-row gap-4 items-end md:items-center justify-between">
-                <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto flex-1">
-                  <div className="space-y-1 w-full md:max-w-xs">
-                    <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      Leitor de Código de Barras
-                    </label>
-                    <div className="relative">
-                      <ScanLine className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                      <Input
-                        type="text"
-                        placeholder="Escanear código..."
-                        className="pl-9 border-slate-300 focus-visible:ring-slate-900"
-                        value={barcode}
-                        onChange={(e) => setBarcode(e.target.value)}
-                      />
-                    </div>
+        <TabsContent value="produtos" className="space-y-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col md:flex-row gap-4 justify-between">
+                <div className="flex-1 flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input
+                      placeholder="Buscar por nome, marca ou variação..."
+                      value={searchTerm}
+                      onChange={(e) => {
+                        setSearchTerm(e.target.value)
+                        if (e.target.value) {
+                          setSearchParams({ q: e.target.value }, { replace: true })
+                        } else {
+                          setSearchParams({}, { replace: true })
+                        }
+                      }}
+                      className="pl-9"
+                    />
                   </div>
-                  <div className="space-y-1 w-full md:max-w-md">
-                    <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      Busca de Produtos
-                    </label>
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                      <Input
-                        type="text"
-                        placeholder="Buscar por nome, marca, variação..."
-                        className="pl-9 border-slate-300 focus-visible:ring-slate-900"
-                        value={searchTerm}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          setSearchTerm(val)
-                          if (val) {
-                            searchParams.set('q', val)
-                          } else {
-                            searchParams.delete('q')
-                          }
-                          setSearchParams(searchParams, { replace: true })
-                        }}
-                      />
-                    </div>
+                  <div className="relative sm:w-56">
+                    <ScanLine className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input
+                      placeholder="Código de barras"
+                      value={barcode}
+                      onChange={(e) => setBarcode(e.target.value)}
+                      className="pl-9"
+                    />
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto mt-4 md:mt-0">
@@ -1147,41 +1059,13 @@ export default function Estoque() {
               </Table>
             </div>
           </Card>
-          <EntradaProdutoModal
-            open={modalEntradaOpen}
-            onOpenChange={setModalEntradaOpen}
-            produtos={produtos}
-            onSuccess={invalidateCache}
-          />
-          <SaidaProdutoModal
-            open={modalSaidaOpen}
-            onOpenChange={setModalSaidaOpen}
-            produtos={produtos}
-            onSuccess={invalidateCache}
-            camposDinamicos={camposDinamicos}
-          />
-          <AjusteQuantidadeModal
-            open={modalAjusteOpen}
-            onOpenChange={setModalAjusteOpen}
-            produtos={produtos}
-            onSuccess={invalidateCache}
-          />
-          <VisualizarProdutoModal
-            open={!!produtoVisualizar}
-            onOpenChange={(open) => !open && setProdutoVisualizar(null)}
-            produto={produtoVisualizar}
-          />
-          <EditarProdutoModal
-            open={!!produtoEditar}
-            onOpenChange={(open) => !open && setProdutoEditar(null)}
-            produto={produtoEditar}
-            onSuccess={invalidateCache}
-          />
+
           <TopImpactoModal
             open={modalTopImpactoOpen}
             onOpenChange={setModalTopImpactoOpen}
             produtos={produtosDashboard}
           />
+
           {/* CONFIRMAÇÃO DA AÇÃO EM MASSA — diz o número exato e o motivo
               antes de mexer em vários itens de uma vez. */}
           <AlertDialog
@@ -1328,7 +1212,8 @@ export default function Estoque() {
                 <AlertDialogDescription>
                   Tem certeza que deseja excluir o produto{' '}
                   <strong className="text-slate-900">{produtoExcluir?.nome}</strong>? Esta ação
-                  removerá o item permanentemente e não poderá ser desfeita.
+                  removerá o item permanentemente e não poderá ser desfeita. Se ele já teve
+                  movimentação, use <strong>Inativar</strong>.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1351,20 +1236,42 @@ export default function Estoque() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+
+          <EntradaProdutoModal
+            open={modalEntradaOpen}
+            onOpenChange={setModalEntradaOpen}
+            onSuccess={() => invalidateCache()}
+          />
+          <SaidaProdutoModal
+            open={modalSaidaOpen}
+            onOpenChange={setModalSaidaOpen}
+            onSuccess={() => invalidateCache()}
+          />
+          <AjusteQuantidadeModal
+            open={modalAjusteOpen}
+            onOpenChange={setModalAjusteOpen}
+            onSuccess={() => invalidateCache()}
+          />
+          <VisualizarProdutoModal
+            produto={produtoVisualizar}
+            open={!!produtoVisualizar}
+            onOpenChange={(open) => !open && setProdutoVisualizar(null)}
+          />
+          <EditarProdutoModal
+            produto={produtoEditar}
+            open={!!produtoEditar}
+            onOpenChange={(open) => !open && setProdutoEditar(null)}
+            onSuccess={() => invalidateCache()}
+          />
         </TabsContent>
 
-        {/* Destinatários dos e-mails do estoque — mesma mecânica de Pedidos */}
+        <TabsContent value="consumo" className="mt-0 border-none p-0 outline-none">
+          <ConsumoTab />
+        </TabsContent>
+
         {canManage && (
           <TabsContent value="fornecedores" className="mt-0 border-none p-0 outline-none">
             <FornecedoresTab />
-          </TabsContent>
-        )}
-
-        {canManage && (
-          <TabsContent value="configuracoes" className="mt-0 border-none p-0 outline-none">
-            <div className="max-w-3xl">
-              <EstoqueEmailsCard />
-            </div>
           </TabsContent>
         )}
 
@@ -1377,6 +1284,12 @@ export default function Estoque() {
         {canManage && (
           <TabsContent value="fluxo-compras" className="mt-0 border-none p-0 outline-none">
             <ComprasFluxoTab />
+          </TabsContent>
+        )}
+
+        {canManage && (
+          <TabsContent value="configuracoes" className="mt-0 border-none p-0 outline-none">
+            <EstoqueEmailsCard />
           </TabsContent>
         )}
       </Tabs>
