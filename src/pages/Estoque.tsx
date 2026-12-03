@@ -76,7 +76,7 @@ import { estaCritico, usaControlePorPrazo, rotuloCritico } from '@/lib/estoque-r
 import { contemBusca } from '@/lib/busca'
 
 export default function Estoque() {
-  const { user } = useAuth()
+  const { user, profile, isAdmin } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
   const [barcode, setBarcode] = useState('')
@@ -87,6 +87,23 @@ export default function Estoque() {
   const [produtoInativar, setProdutoInativar] = useState<Produto | null>(null)
   const [motivoInativacao, setMotivoInativacao] = useState('')
   const [isInativando, setIsInativando] = useState(false)
+
+  /**
+   * AÇÕES EM MASSA (Leandro, 03/12/2026)
+   *
+   * "tenho 20 itens para inativar pelo mesmo motivo... complicado fazer um a
+   *  um. queria selecionar todos e ajustar de uma vez só. APENAS PARA ADMIN."
+   *
+   * Seleção por `id` (não por índice): sobrevive a busca, filtro, expandir
+   * grupo e recarregar a lista. `selecionados` guarda só o que está marcado
+   * ENTRE OS VISÍVEIS; ao trocar de aba (ativos ↔ inativados) a seleção é
+   * limpa, porque inativar e reativar são ações opostas.
+   */
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
+  const [confirmarMassa, setConfirmarMassa] = useState(false)
+  const [motivoMassa, setMotivoMassa] = useState('')
+  const [processandoMassa, setProcessandoMassa] = useState(false)
+
   const [produtos, setProdutos] = useState<Produto[]>([])
   const [loading, setLoading] = useState(true)
   const [modalEntradaOpen, setModalEntradaOpen] = useState(false)
@@ -284,6 +301,111 @@ export default function Estoque() {
     }
     toast({ title: 'Produto reativado', description: `${p.nome} voltou para a lista de ativos.` })
     invalidateCache()
+  }
+
+  /* ---------------- SELEÇÃO EM MASSA ---------------- */
+
+  /** todos os produtos visíveis na aba atual (para "marcar todos") */
+  const idsVisiveis = useMemo(() => filteredData.map((p) => p.id), [filteredData])
+
+  const todosVisiveisMarcados =
+    idsVisiveis.length > 0 && idsVisiveis.every((id) => selecionados.has(id))
+
+  const alternarSelecao = (id: string) => {
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+  }
+
+  /** marcar/desmarcar todos os que estão na tela AGORA (respeita busca e filtro) */
+  const alternarTodos = () => {
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      if (todosVisiveisMarcados) idsVisiveis.forEach((id) => novo.delete(id))
+      else idsVisiveis.forEach((id) => novo.add(id))
+      return novo
+    })
+  }
+
+  /** marca todas as variações de um grupo (a linha "pai" do nome) */
+  const alternarGrupo = (ids: string[]) => {
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      const todos = ids.every((id) => novo.has(id))
+      if (todos) ids.forEach((id) => novo.delete(id))
+      else ids.forEach((id) => novo.add(id))
+      return novo
+    })
+  }
+
+  const limparSelecao = () => setSelecionados(new Set())
+
+  /**
+   * Executa inativar (ou reativar) em TODOS os selecionados.
+   *
+   * Em lote para não fazer 20 requisições: `in` com a lista de ids. Confere o
+   * erro de cada chamada — o Supabase devolve `{ error }` em vez de lançar, e
+   * sem essa checagem a tela diria "pronto" com o banco intacto.
+   */
+  const executarMassa = async () => {
+    const ids = [...selecionados]
+    if (ids.length === 0) return
+    setProcessandoMassa(true)
+
+    try {
+      let error: any = null
+      if (mostrarInativos) {
+        // reativar em lote
+        const r = await supabase
+          .from('produtos')
+          .update({
+            ativo: true,
+            inativado_em: null,
+            inativado_por: null,
+            motivo_inativacao: null,
+          })
+          .in('id', ids)
+        error = r.error
+      } else {
+        const r = await supabase
+          .from('produtos')
+          .update({
+            ativo: false,
+            inativado_em: new Date().toISOString(),
+            inativado_por: user?.id ?? null,
+            motivo_inativacao: motivoMassa.trim() || null,
+          })
+          .in('id', ids)
+        error = r.error
+      }
+
+      if (error) {
+        toast({
+          title: 'Não foi possível concluir',
+          description: error.message,
+          variant: 'destructive',
+        })
+        return
+      }
+
+      toast({
+        title: mostrarInativos
+          ? `${ids.length} produto(s) reativado(s)`
+          : `${ids.length} produto(s) inativado(s)`,
+        description: mostrarInativos
+          ? 'Voltaram para a lista de ativos.'
+          : 'Saíram do estoque crítico. Estão na aba Inativados.',
+      })
+      limparSelecao()
+      setConfirmarMassa(false)
+      setMotivoMassa('')
+      invalidateCache()
+    } finally {
+      setProcessandoMassa(false)
+    }
   }
 
   const produtosDashboard = useMemo(() => {
@@ -652,7 +774,11 @@ export default function Estoque() {
                 <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
                   <button
                     type="button"
-                    onClick={() => setMostrarInativos(false)}
+                    onClick={() => {
+                      setMostrarInativos(false)
+                      // inativar e reativar são ações opostas: a seleção não passa de uma aba para a outra
+                      setSelecionados(new Set())
+                    }}
                     className={`rounded-md px-3 py-1 text-xs font-bold transition-colors ${
                       !mostrarInativos
                         ? 'bg-white text-slate-900 shadow-sm'
@@ -666,7 +792,10 @@ export default function Estoque() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMostrarInativos(true)}
+                    onClick={() => {
+                      setMostrarInativos(true)
+                      setSelecionados(new Set())
+                    }}
                     className={`rounded-md px-3 py-1 text-xs font-bold transition-colors ${
                       mostrarInativos
                         ? 'bg-white text-slate-900 shadow-sm'
@@ -690,6 +819,52 @@ export default function Estoque() {
             </CardContent>
           </Card>
 
+          {/* BARRA DE AÇÕES EM MASSA — só aparece com algo marcado (admin).
+              Fica grudada no rodapé da tela para não sumir ao rolar: com 20
+              itens marcados, o botão tem de estar sempre à mão. */}
+          {isAdmin && selecionados.size > 0 && (
+            <div className="sticky bottom-0 z-20 mb-2 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-slate-900 px-4 py-3 shadow-lg">
+              <span className="text-sm font-bold text-white">
+                {selecionados.size} selecionado{selecionados.size > 1 ? 's' : ''}
+              </span>
+              <button
+                type="button"
+                onClick={limparSelecao}
+                className="text-xs font-semibold text-slate-300 underline-offset-2 hover:text-white hover:underline"
+              >
+                Limpar seleção
+              </button>
+
+              {!mostrarInativos && (
+                <input
+                  value={motivoMassa}
+                  onChange={(e) => setMotivoMassa(e.target.value)}
+                  placeholder="Motivo (aplicado a todos)"
+                  className="h-8 min-w-[220px] flex-1 rounded-md border border-slate-700 bg-slate-800 px-2 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+                />
+              )}
+
+              <Button
+                onClick={() => setConfirmarMassa(true)}
+                disabled={processandoMassa}
+                className={
+                  mostrarInativos
+                    ? 'gap-2 bg-emerald-600 text-white hover:bg-emerald-700'
+                    : 'gap-2 bg-orange-500 text-white hover:bg-orange-600'
+                }
+              >
+                {processandoMassa ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : mostrarInativos ? (
+                  <RotateCcw className="h-4 w-4" />
+                ) : (
+                  <Ban className="h-4 w-4" />
+                )}
+                {mostrarInativos ? 'Reativar' : 'Inativar'} {selecionados.size}
+              </Button>
+            </div>
+          )}
+
           <Card className="border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <Table>
@@ -698,6 +873,21 @@ export default function Estoque() {
                     <TableHead className="font-bold text-slate-50 uppercase tracking-wider text-xs whitespace-nowrap">
                       Produtos/Detalhes
                     </TableHead>
+                    {isAdmin && (
+                      <TableHead className="w-10 pl-3">
+                        <input
+                          type="checkbox"
+                          checked={todosVisiveisMarcados}
+                          onChange={alternarTodos}
+                          title={
+                            todosVisiveisMarcados
+                              ? 'Desmarcar todos os visíveis'
+                              : `Marcar todos os ${idsVisiveis.length} visíveis`
+                          }
+                          className="h-4 w-4 cursor-pointer accent-amber-500"
+                        />
+                      </TableHead>
+                    )}
                     <TableHead className="font-bold text-slate-50 uppercase tracking-wider text-xs whitespace-nowrap">
                       Diâmetro
                     </TableHead>
@@ -724,14 +914,20 @@ export default function Estoque() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-12 text-slate-500">
+                      <TableCell
+                        colSpan={isAdmin ? 9 : 8}
+                        className="text-center py-12 text-slate-500"
+                      >
                         <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
                         <p>Carregando produtos...</p>
                       </TableCell>
                     </TableRow>
                   ) : groupedData.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                      <TableCell
+                        colSpan={isAdmin ? 9 : 8}
+                        className="text-center py-8 text-slate-500"
+                      >
                         Nenhum produto encontrado.
                       </TableCell>
                     </TableRow>
@@ -744,6 +940,27 @@ export default function Estoque() {
                             className="hover:bg-slate-50 border-slate-100 transition-colors cursor-pointer bg-slate-50/50"
                             onClick={() => toggleGroup(group.nome)}
                           >
+                            {isAdmin && (
+                              <TableCell className="w-10 pl-3" onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="checkbox"
+                                  checked={group.items.every((it) => selecionados.has(it.id))}
+                                  ref={(el) => {
+                                    // meio-marcado: só parte das variações do grupo
+                                    if (el) {
+                                      const marcadas = group.items.filter((it) =>
+                                        selecionados.has(it.id),
+                                      ).length
+                                      el.indeterminate =
+                                        marcadas > 0 && marcadas < group.items.length
+                                    }
+                                  }}
+                                  onChange={() => alternarGrupo(group.items.map((it) => it.id))}
+                                  title={`Selecionar as ${group.items.length} variação(ões) de ${group.nome}`}
+                                  className="h-4 w-4 cursor-pointer accent-amber-500"
+                                />
+                              </TableCell>
+                            )}
                             <TableCell className="font-bold text-slate-900">
                               <div className="flex items-center gap-2">
                                 {isExpanded ? (
@@ -785,8 +1002,24 @@ export default function Estoque() {
                               return (
                                 <TableRow
                                   key={item.id}
-                                  className="hover:bg-slate-50 border-slate-100 transition-colors bg-white"
+                                  className={`hover:bg-slate-50 border-slate-100 transition-colors ${
+                                    selecionados.has(item.id) ? 'bg-amber-50/60' : 'bg-white'
+                                  }`}
                                 >
+                                  {isAdmin && (
+                                    <TableCell
+                                      className="w-10 pl-3"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={selecionados.has(item.id)}
+                                        onChange={() => alternarSelecao(item.id)}
+                                        title={`Selecionar ${item.nome} ${item.marca ?? ''}`}
+                                        className="h-4 w-4 cursor-pointer accent-amber-500"
+                                      />
+                                    </TableCell>
+                                  )}
                                   <TableCell className="pl-8">
                                     <div className="flex flex-col border-l-2 border-slate-200 pl-3">
                                       <span className="font-medium text-slate-700">
@@ -949,6 +1182,83 @@ export default function Estoque() {
             onOpenChange={setModalTopImpactoOpen}
             produtos={produtosDashboard}
           />
+          {/* CONFIRMAÇÃO DA AÇÃO EM MASSA — diz o número exato e o motivo
+              antes de mexer em vários itens de uma vez. */}
+          <AlertDialog
+            open={confirmarMassa}
+            onOpenChange={(open) => !open && !processandoMassa && setConfirmarMassa(false)}
+          >
+            <AlertDialogContent className="sm:max-w-[460px]">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  {mostrarInativos ? (
+                    <RotateCcw className="h-5 w-5 text-emerald-600" />
+                  ) : (
+                    <Ban className="h-5 w-5 text-orange-600" />
+                  )}
+                  {mostrarInativos ? 'Reativar' : 'Inativar'} {selecionados.size} produto
+                  {selecionados.size > 1 ? 's' : ''}
+                </AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <div className="space-y-3">
+                    <p>
+                      {mostrarInativos
+                        ? 'Os itens voltam para a lista de ativos e passam a contar no estoque crítico novamente.'
+                        : 'Os itens saem das listas do estoque e do estoque crítico. O histórico de entradas, saídas e compras continua guardado, e você pode reativar depois na aba Inativados.'}
+                    </p>
+                    {!mostrarInativos && (
+                      <div className="rounded-md bg-slate-50 p-2 text-[11.5px]">
+                        <span className="font-bold uppercase tracking-wide text-slate-500">
+                          Motivo
+                        </span>
+                        <p className="text-slate-800">
+                          {motivoMassa.trim() || '— (não informado)'}
+                        </p>
+                      </div>
+                    )}
+                    <div className="max-h-32 overflow-y-auto rounded-md border border-slate-200 p-2">
+                      <ul className="space-y-0.5 text-[11.5px] text-slate-700">
+                        {[...selecionados].slice(0, 40).map((id) => {
+                          const p = produtos.find((x) => x.id === id)
+                          return (
+                            <li key={id} className="truncate">
+                              • {p?.nome}
+                              {p?.marca ? ` — ${p.marca}` : ''}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  </div>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={processandoMassa}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault()
+                    executarMassa()
+                  }}
+                  disabled={processandoMassa}
+                  className={
+                    mostrarInativos
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-600'
+                      : 'bg-orange-600 text-white hover:bg-orange-700 focus:ring-orange-600'
+                  }
+                >
+                  {processandoMassa ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : mostrarInativos ? (
+                    <RotateCcw className="h-4 w-4 mr-2" />
+                  ) : (
+                    <Ban className="h-4 w-4 mr-2" />
+                  )}
+                  Confirmar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
           {/* INATIVAR — o caminho normal para item descontinuado.
               Fica separado do Excluir: excluir é para item que nunca teve uso
               (apaga mesmo); inativar preserva todo o histórico. */}
