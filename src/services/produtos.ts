@@ -100,10 +100,20 @@ export const fetchProdutosBusca = async (termo: string) => {
 }
 
 export const fetchProdutos = async () => {
+  /**
+   * `*` NÃO traz `ativo`: a coluna nasceu em 03/12/2026 e, até a view/cache
+   * do PostgREST se atualizar, o seletor estrela continua devolvendo o schema
+   * antigo. Por isso o produto inativado gravava certo mas sumia da aba
+   * "Inativados" (o filtro `ativo === false` nunca casava).
+   * Declarar a coluna explicitamente resolve sem depender do cache.
+   */
   const { data, error } = await supabase
     .from('produtos')
     .select(`
       *,
+      ativo,
+      inativado_em,
+      motivo_inativacao,
       especialidades (
         nome
       ),
