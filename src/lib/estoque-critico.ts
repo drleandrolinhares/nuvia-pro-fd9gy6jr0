@@ -60,10 +60,12 @@ export async function sincronizarCriticosNoFluxo(opts?: {
     // A tabela é `produtos` (conferida em src/services/produtos.ts).
     // Eu havia escrito `estoque_produtos`, que não existe — e por isso a
     // sincronização falhava em silêncio e o fluxo continuava vazio.
+    // `ativo` precisa vir na consulta: sem ele, o filtro `p.ativo !== false`
+    // abaixo nunca via o valor real e produto inativado voltava ao fluxo.
     const { data: produtos, error } = await supabase
       .from('produtos')
       .select(
-        'id, nome, quantidade_estoque, quantidade_minima, alerta_prazo_dias, data_proxima_revisao, custo_unitario',
+        'id, nome, ativo, quantidade_estoque, quantidade_minima, alerta_prazo_dias, data_proxima_revisao, custo_unitario',
       )
       .order('nome')
 
@@ -136,7 +138,7 @@ export async function criticosForaDoFluxo(): Promise<ItemCritico[]> {
   const { data: produtos } = await supabase
     .from('produtos')
     .select(
-      'id, nome, quantidade_estoque, quantidade_minima, alerta_prazo_dias, data_proxima_revisao, custo_unitario',
+      'id, nome, ativo, quantidade_estoque, quantidade_minima, alerta_prazo_dias, data_proxima_revisao, custo_unitario',
     )
     .order('nome')
 
