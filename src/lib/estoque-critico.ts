@@ -34,6 +34,8 @@ export type ResultadoSincronizacao = {
   criticos: number
   lancados: number
   jaEstavam: number
+  /** saíram do fluxo por não serem mais críticos (ou por inativação) */
+  removidos?: number
   erro: string | null
 }
 
@@ -53,6 +55,7 @@ export async function sincronizarCriticosNoFluxo(opts?: {
     criticos: 0,
     lancados: 0,
     jaEstavam: 0,
+    removidos: 0,
     erro: null,
   }
 
@@ -90,6 +93,39 @@ export async function sincronizarCriticosNoFluxo(opts?: {
       ((existentes ?? []) as any[]).map((d) => d.produto_id).filter(Boolean),
     )
     out.jaEstavam = criticos.filter((p) => jaNoFluxo.has(p.id)).length
+
+    /**
+     * LIMPEZA (03/12/2026): o que está no fluxo e NÃO é mais crítico sai.
+     *
+     * Antes só se inseria: item inativado ou já recomprado continuava na lista
+     * para sempre. Isso fazia o fluxo mentir sobre o que precisa comprar.
+     * A linha não é apagada — vai para `cancelado` com o motivo, preservando
+     * o histórico de quem a lançou.
+     */
+    const criticosAgora = new Set(criticos.map((p) => p.id))
+    const { data: abertos } = await supabase
+      .from('compras_direcionamentos')
+      .select('id, produto_id')
+      .not('produto_id', 'is', null)
+      .in('status', ['pendente', 'cotando', 'cotado'])
+
+    const sair = ((abertos ?? []) as any[]).filter(
+      (d) => d.produto_id && !criticosAgora.has(d.produto_id),
+    )
+    if (sair.length > 0) {
+      await supabase
+        .from('compras_direcionamentos')
+        .update({
+          status: 'cancelado',
+          observacoes:
+            'Saiu do fluxo automaticamente: o item deixou de estar em estoque crítico (ou foi inativado).',
+        })
+        .in(
+          'id',
+          sair.map((d) => d.id),
+        )
+      out.removidos = sair.length
+    }
 
     const novos = criticos.filter((p) => !jaNoFluxo.has(p.id))
     if (novos.length === 0) return out

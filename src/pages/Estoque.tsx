@@ -54,9 +54,10 @@ import { VisualizarProdutoModal } from '@/components/estoque/VisualizarProdutoMo
 import { EditarProdutoModal } from '@/components/estoque/EditarProdutoModal'
 import { AjusteQuantidadeModal } from '@/components/estoque/AjusteQuantidadeModal'
 import { EstoqueEmailsCard } from '@/components/estoque/EstoqueEmailsCard'
+import { CriarProdutoModal } from '@/components/estoque/CriarProdutoModal'
 import { useAuth } from '@/hooks/use-auth'
 import { TopImpactoModal } from '@/components/estoque/TopImpactoModal'
-import { PackagePlus, PackageMinus, PackageCheck } from 'lucide-react'
+import { PackagePlus, PackageMinus, PackageCheck, Plus } from 'lucide-react'
 import { useCache } from '@/hooks/use-cache'
 import { supabase } from '@/lib/supabase/client'
 import { SyncIndicator } from '@/components/ui/sync-indicator'
@@ -108,6 +109,7 @@ export default function Estoque() {
   const [modalSaidaOpen, setModalSaidaOpen] = useState(false)
   const [modalAjusteOpen, setModalAjusteOpen] = useState(false)
   const [modalTopImpactoOpen, setModalTopImpactoOpen] = useState(false)
+  const [modalCriarOpen, setModalCriarOpen] = useState(false)
   const [produtoVisualizar, setProdutoVisualizar] = useState<Produto | null>(null)
   const [produtoEditar, setProdutoEditar] = useState<Produto | null>(null)
   const [produtoExcluir, setProdutoExcluir] = useState<Produto | null>(null)
@@ -541,8 +543,55 @@ export default function Estoque() {
         description="Controle de materiais, produtos e movimentações da clínica"
         icon={Boxes}
         actions={
-          <div className="flex items-center gap-2">
-            <SyncIndicator />
+          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+            <div className="hidden items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-muted-foreground lg:flex">
+              <span className="tabular text-[11.5px] font-semibold">
+                {format(currentTime, 'HH:mm:ss')}
+              </span>
+            </div>
+            <SyncIndicator isSyncing={loading} />
+
+            {/*
+              ESTES BOTÕES SUMIRAM em 03/12/2026 quando a página foi reescrita
+              para as ações em massa: eu copiei a nova tabela e esqueci o
+              bloco de ações do cabeçalho. Sem eles não havia como dar entrada
+              de material, lançar saída, cadastrar produto novo nem ajustar
+              quantidade — "as opções de dar entrada e saída sumiram".
+              Repostos aqui, com a permissão de cada um.
+            */}
+            {canLaunch && activeTab === 'produtos' && (
+              <>
+                <Button onClick={() => setModalEntradaOpen(true)}>
+                  <PackagePlus className="size-4" />
+                  Entrada
+                </Button>
+                <Button variant="outline" onClick={() => setModalSaidaOpen(true)}>
+                  <PackageMinus className="size-4" />
+                  Saída
+                </Button>
+              </>
+            )}
+            {canAjustar && activeTab === 'produtos' && (
+              <Button
+                variant="outline"
+                onClick={() => setModalAjusteOpen(true)}
+                className="gap-1.5 border-amber-500/60 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                title="Corrigir a quantidade atual (balanço), sem passar por Entrada ou Saída"
+              >
+                <PackageCheck className="size-4" />
+                Ajustar quantidade
+              </Button>
+            )}
+            {canManage && activeTab === 'produtos' && (
+              <Button
+                onClick={() => setModalCriarOpen(true)}
+                className="gap-1.5"
+                title="Cadastrar um material novo no estoque"
+              >
+                <Plus className="size-4" />
+                Novo produto
+              </Button>
+            )}
           </div>
         }
       />
@@ -1261,6 +1310,11 @@ export default function Estoque() {
 
           {/* estes três recebem a LISTA de produtos e fazem `.slice`/`.filter`
               nela: sem a prop o modal quebra ao montar e derruba a página */}
+          <CriarProdutoModal
+            open={modalCriarOpen}
+            onOpenChange={setModalCriarOpen}
+            onSuccess={() => invalidateCache()}
+          />
           <EntradaProdutoModal
             open={modalEntradaOpen}
             onOpenChange={setModalEntradaOpen}
