@@ -1259,9 +1259,12 @@ export default function Estoque() {
             </AlertDialogContent>
           </AlertDialog>
 
+          {/* estes três recebem a LISTA de produtos e fazem `.slice`/`.filter`
+              nela: sem a prop o modal quebra ao montar e derruba a página */}
           <EntradaProdutoModal
             open={modalEntradaOpen}
             onOpenChange={setModalEntradaOpen}
+            produtos={produtosAtivos}
             onSuccess={() => invalidateCache()}
           />
           {/* `produtos` e `camposDinamicos` são obrigatórios aqui: sem eles o
@@ -1277,6 +1280,7 @@ export default function Estoque() {
           <AjusteQuantidadeModal
             open={modalAjusteOpen}
             onOpenChange={setModalAjusteOpen}
+            produtos={produtosAtivos}
             onSuccess={() => invalidateCache()}
           />
           <VisualizarProdutoModal
