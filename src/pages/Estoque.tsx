@@ -1264,9 +1264,14 @@ export default function Estoque() {
             onOpenChange={setModalEntradaOpen}
             onSuccess={() => invalidateCache()}
           />
+          {/* `produtos` e `camposDinamicos` são obrigatórios aqui: sem eles o
+              modal explode ao montar ("Cannot read properties of undefined
+              (reading 'find')") e derruba a página inteira pelo ErrorBoundary. */}
           <SaidaProdutoModal
             open={modalSaidaOpen}
             onOpenChange={setModalSaidaOpen}
+            produtos={produtosAtivos}
+            camposDinamicos={camposDinamicos}
             onSuccess={() => invalidateCache()}
           />
           <AjusteQuantidadeModal
