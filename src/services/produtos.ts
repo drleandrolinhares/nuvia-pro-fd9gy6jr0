@@ -19,6 +19,12 @@ export interface Produto {
   quantidade_estoque: number
   quantidade_minima: number
   observacoes?: string | null
+  oculto?: boolean
+  /** false = inativado (descontinuado). Sai das listas e do crítico; histórico fica. */
+  ativo?: boolean | null
+  inativado_em?: string | null
+  inativado_por?: string | null
+  motivo_inativacao?: string | null
   referencia_consumo?: 'qtd_comprada' | 'itens_embalagem' | null
   alerta_prazo_dias?: number | null
   data_proxima_revisao?: string | null
@@ -69,6 +75,11 @@ export const formatProdutoVariacoes = (p: Produto | undefined) => {
  * Usa a coluna gerada `nome_busca` (normalizada no banco e indexada),
  * então "algodao" acha "ALGODÃO" e "ácido" acha "ACIDO".
  */
+/**
+ * Lista de produtos para busca/autocomplete de lançamentos (entrada/saída) e
+ * da grade principal. Esconde os produtos ocultos (arquivados): não faz
+ * sentido lançar movimentação para um item sem mais uso.
+ */
 export const fetchProdutosBusca = async (termo: string) => {
   const t = termo.trim()
   if (!t) return { data: [] as Produto[], error: null }
@@ -80,6 +91,7 @@ export const fetchProdutosBusca = async (termo: string) => {
   const { data, error } = await supabase
     .from('produtos')
     .select('id, nome, marca, variacao, quantidade_estoque, quantidade_minima, custo_unitario')
+    .eq('oculto', false)
     .like('nome_busca', `%${normalizado}%`)
     .order('nome')
     .limit(50)
@@ -119,6 +131,21 @@ export const fetchProdutos = async () => {
     .order('nome')
 
   return { data: data as Produto[] | null, error }
+}
+
+/**
+ * Ocultar (arquivar) um produto: mantém movimentações, compras e preço médio
+ * no banco, mas o tira das listagens e dos lançamentos. Reversível.
+ */
+export const ocultarProduto = async (id: string) => {
+  const { error } = await supabase.from('produtos').update({ oculto: true }).eq('id', id)
+  return { error }
+}
+
+/** Reexibir um produto oculto. */
+export const reexibirProduto = async (id: string) => {
+  const { error } = await supabase.from('produtos').update({ oculto: false }).eq('id', id)
+  return { error }
 }
 
 export const fetchEspecialidades = async () => {
@@ -171,6 +198,46 @@ export const updateProduto = async (id: string, updates: Partial<Produto>) => {
 
 export const deleteProduto = async (id: string) => {
   const { data, error } = await supabase.from('produtos').delete().eq('id', id)
+
+  return { data, error }
+}
+
+/**
+ * INATIVAR / REATIVAR (Leandro, 03/12/2026)
+ *
+ * Produto com movimentação não pode ser excluído — e não deve ser: excluir
+ * apagaria o lastro de entradas, saídas e compras. A saída é a mesma dos
+ * funcionários: o item fica INATIVO, some das listas e do estoque crítico,
+ * e o histórico continua inteiro.
+ */
+export const inativarProduto = async (
+  id: string,
+  motivo?: string | null,
+  usuarioId?: string | null,
+) => {
+  const { data: auth } = await supabase.auth.getUser()
+  const { data, error } = await supabase
+    .from('produtos')
+    .update({
+      ativo: false,
+      inativado_em: new Date().toISOString(),
+      inativado_por: usuarioId ?? auth?.user?.id ?? null,
+      motivo_inativacao: motivo?.trim() || null,
+    })
+    .eq('id', id)
+    .select('id, ativo')
+    .maybeSingle()
+
+  return { data, error }
+}
+
+export const reativarProduto = async (id: string) => {
+  const { data, error } = await supabase
+    .from('produtos')
+    .update({ ativo: true, inativado_em: null, inativado_por: null, motivo_inativacao: null })
+    .eq('id', id)
+    .select('id, ativo')
+    .maybeSingle()
 
   return { data, error }
 }

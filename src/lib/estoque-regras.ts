@@ -20,6 +20,15 @@
  * ========================================================================== */
 
 export interface RegrasProduto {
+  /**
+   * Produto inativado (descontinuado) NUNCA é crítico.
+   *
+   * LEANDRO (03/12/2026): "tenho itens que aparecem no meu estoque crítico
+   * que eu não uso mais porque mudei a marca, mudei a técnica... preciso que
+   * ele saia do meu estoque crítico". A regra fica aqui, no único lugar que
+   * decide o alerta, para nenhuma tela divergir.
+   */
+  ativo?: boolean | null
   /** dias combinados para reabastecer/revisar; 0 ou null = controle por quantidade */
   alerta_prazo_dias?: number | null
   /** data em que a revisão vence (yyyy-MM-dd) */
@@ -48,6 +57,8 @@ export const usaControlePorPrazo = (p: RegrasProduto) => Number(p.alerta_prazo_d
  * (No próprio dia do vencimento ainda está no prazo.)
  */
 export function estaCritico(p: RegrasProduto, hoje: Date = new Date()): boolean {
+  // inativado sai do radar em qualquer modo de controle
+  if (p.ativo === false) return false
   if (usaControlePorPrazo(p)) {
     const vence = paraData(p.data_proxima_revisao)
     if (!vence) return false

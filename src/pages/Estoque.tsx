@@ -6,7 +6,9 @@ import {
   AlertTriangle,
   Edit,
   Eye,
+  EyeOff,
   Package,
+  PackageOpen,
   CircleDollarSign,
   TrendingUp,
   Boxes,
@@ -15,6 +17,8 @@ import {
   ChevronDown,
   ChevronRight,
   Settings,
+  Ban,
+  RotateCcw,
 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -32,7 +36,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { fetchProdutos, Produto, deleteProduto } from '@/services/produtos'
+import {
+  fetchProdutos,
+  Produto,
+  deleteProduto,
+  inativarProduto,
+  reativarProduto,
+} from '@/services/produtos'
 import { FornecedoresTab } from '@/components/estoque/FornecedoresTab'
 import { ComprasTab } from '@/components/estoque/ComprasTab'
 import { ConsumoTab } from '@/components/estoque/ConsumoTab'
@@ -66,11 +76,17 @@ import { estaCritico, usaControlePorPrazo, rotuloCritico } from '@/lib/estoque-r
 import { contemBusca } from '@/lib/busca'
 
 export default function Estoque() {
+  const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
   const [barcode, setBarcode] = useState('')
   const [currentTime, setCurrentTime] = useState(new Date())
   const [showCriticalOnly, setShowCriticalOnly] = useState(false)
+  /** aba da prateleira: ativos (padrão) x inativados */
+  const [mostrarInativos, setMostrarInativos] = useState(false)
+  const [produtoInativar, setProdutoInativar] = useState<Produto | null>(null)
+  const [motivoInativacao, setMotivoInativacao] = useState('')
+  const [isInativando, setIsInativando] = useState(false)
   const [produtos, setProdutos] = useState<Produto[]>([])
   const [loading, setLoading] = useState(true)
   const [modalEntradaOpen, setModalEntradaOpen] = useState(false)
@@ -225,6 +241,51 @@ export default function Estoque() {
     setProdutoExcluir(null)
   }
 
+  /**
+   * INATIVAR (03/12/2026) — a saída para o item que já teve movimentação.
+   *
+   * O que o Leandro pediu: "igual quando eu demito um funcionário, ele fica
+   * inativo". O item sai do estoque crítico e das listas do dia a dia, mas o
+   * histórico de entradas/saídas/compras continua lá — nada de apagar lastro.
+   */
+  const handleInativar = async () => {
+    if (!produtoInativar) return
+    setIsInativando(true)
+    const { error } = await inativarProduto(produtoInativar.id, motivoInativacao, user?.id)
+    setIsInativando(false)
+
+    if (error) {
+      toast({
+        title: 'Não foi possível inativar',
+        description: error.message,
+        variant: 'destructive',
+      })
+      return
+    }
+
+    toast({
+      title: 'Produto inativado',
+      description: `${produtoInativar.nome} saiu do estoque crítico. Você encontra na aba Inativados.`,
+    })
+    setProdutoInativar(null)
+    setMotivoInativacao('')
+    invalidateCache()
+  }
+
+  const handleReativar = async (p: Produto) => {
+    const { error } = await reativarProduto(p.id)
+    if (error) {
+      toast({
+        title: 'Não foi possível reativar',
+        description: error.message,
+        variant: 'destructive',
+      })
+      return
+    }
+    toast({ title: 'Produto reativado', description: `${p.nome} voltou para a lista de ativos.` })
+    invalidateCache()
+  }
+
   const produtosDashboard = useMemo(() => {
     return produtos.map((p) => {
       const finalizedPurchases =
@@ -267,8 +328,20 @@ export default function Estoque() {
     }
   }, [produtosDashboard])
 
+  /** separa as duas prateleiras uma única vez */
+  const produtosAtivos = useMemo(
+    () => produtosDashboard.filter((p) => p.ativo !== false),
+    [produtosDashboard],
+  )
+  const produtosInativos = useMemo(
+    () => produtosDashboard.filter((p) => p.ativo === false),
+    [produtosDashboard],
+  )
+
   const filteredData = useMemo(() => {
-    return produtosDashboard.filter((item) => {
+    // a aba manda: ativos ou inativados
+    const base = mostrarInativos ? produtosInativos : produtosAtivos
+    return base.filter((item) => {
       const tamanho = camposDinamicos[item.id]?.tamanho || ''
       const diametro = camposDinamicos[item.id]?.diametro || ''
 
@@ -282,7 +355,14 @@ export default function Estoque() {
 
       return matchesSearch && matchesStatus
     })
-  }, [produtosDashboard, searchTerm, showCriticalOnly, camposDinamicos])
+  }, [
+    produtosAtivos,
+    produtosInativos,
+    mostrarInativos,
+    searchTerm,
+    showCriticalOnly,
+    camposDinamicos,
+  ])
 
   const groupedData = useMemo(() => {
     const groups: Record<string, Produto[]> = {}
@@ -563,6 +643,50 @@ export default function Estoque() {
                   </Button>
                 </div>
               </div>
+
+              {/* ATIVOS x INATIVADOS (Leandro, 03/12/2026)
+                  Produto descontinuado não pode ser excluído quando já teve
+                  movimentação, mas precisa sair do estoque crítico. Esta é a
+                  "prateleira dos inativos", como o funcionário demitido. */}
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMostrarInativos(false)}
+                    className={`rounded-md px-3 py-1 text-xs font-bold transition-colors ${
+                      !mostrarInativos
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    Produtos ativos
+                    <span className="ml-1.5 rounded bg-slate-200 px-1 text-[10px] tabular-nums text-slate-600">
+                      {produtosAtivos.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMostrarInativos(true)}
+                    className={`rounded-md px-3 py-1 text-xs font-bold transition-colors ${
+                      mostrarInativos
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    Inativados
+                    <span className="ml-1.5 rounded bg-slate-200 px-1 text-[10px] tabular-nums text-slate-600">
+                      {produtosInativos.length}
+                    </span>
+                  </button>
+                </div>
+
+                {mostrarInativos && (
+                  <p className="text-[11.5px] text-muted-foreground">
+                    Itens descontinuados. Não entram no estoque crítico nem no fluxo de compras — o
+                    histórico de movimentações continua preservado.
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
 
@@ -738,11 +862,39 @@ export default function Estoque() {
                                           <span className="sr-only">Editar</span>
                                         </Button>
                                       )}
-                                      {canManage && (
+                                      {canManage && !mostrarInativos && (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => {
+                                            setProdutoInativar(item)
+                                            setMotivoInativacao('')
+                                          }}
+                                          title="Inativar: some do estoque crítico e das listas, mantém o histórico"
+                                          className="h-8 w-8 text-slate-500 hover:text-orange-600 hover:bg-orange-100"
+                                        >
+                                          <Ban className="h-4 w-4" />
+                                          <span className="sr-only">Inativar</span>
+                                        </Button>
+                                      )}
+                                      {canManage && mostrarInativos && (
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => handleReativar(item)}
+                                          title="Reativar: volta para a lista de ativos"
+                                          className="h-8 w-8 text-slate-500 hover:text-emerald-600 hover:bg-emerald-100"
+                                        >
+                                          <RotateCcw className="h-4 w-4" />
+                                          <span className="sr-only">Reativar</span>
+                                        </Button>
+                                      )}
+                                      {canManage && !mostrarInativos && (
                                         <Button
                                           variant="ghost"
                                           size="icon"
                                           onClick={() => setProdutoExcluir(item)}
+                                          title="Excluir de vez (só para item sem movimentação)"
                                           className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-100"
                                         >
                                           <Trash2 className="h-4 w-4" />
@@ -797,6 +949,65 @@ export default function Estoque() {
             onOpenChange={setModalTopImpactoOpen}
             produtos={produtosDashboard}
           />
+          {/* INATIVAR — o caminho normal para item descontinuado.
+              Fica separado do Excluir: excluir é para item que nunca teve uso
+              (apaga mesmo); inativar preserva todo o histórico. */}
+          <AlertDialog
+            open={!!produtoInativar}
+            onOpenChange={(open) => !open && !isInativando && setProdutoInativar(null)}
+          >
+            <AlertDialogContent className="sm:max-w-[460px]">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <Ban className="h-5 w-5 text-orange-600" />
+                  Inativar produto
+                </AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <div className="space-y-3">
+                    <p>
+                      <strong className="text-slate-900">{produtoInativar?.nome}</strong> sai das
+                      listas do estoque e do estoque crítico. O histórico de entradas, saídas e
+                      compras continua guardado, e você pode reativar quando quiser.
+                    </p>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="motivo-inativacao"
+                        className="text-[11px] font-bold uppercase tracking-wide text-slate-600"
+                      >
+                        Motivo (opcional)
+                      </label>
+                      <Input
+                        id="motivo-inativacao"
+                        value={motivoInativacao}
+                        onChange={(e) => setMotivoInativacao(e.target.value)}
+                        placeholder="Ex.: mudei de marca, técnica descontinuada…"
+                        className="h-9"
+                      />
+                    </div>
+                  </div>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={isInativando}>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleInativar()
+                  }}
+                  disabled={isInativando}
+                  className="bg-orange-600 hover:bg-orange-700 text-white focus:ring-orange-600"
+                >
+                  {isInativando ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Ban className="h-4 w-4 mr-2" />
+                  )}
+                  Inativar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
           <AlertDialog
             open={!!produtoExcluir}
             onOpenChange={(open) => !open && !isDeleting && setProdutoExcluir(null)}
