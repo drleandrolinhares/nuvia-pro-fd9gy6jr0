@@ -76,7 +76,7 @@ import { estaCritico, usaControlePorPrazo, rotuloCritico } from '@/lib/estoque-r
 import { contemBusca } from '@/lib/busca'
 
 export default function Estoque() {
-  const { user, isAdmin } = useAuth()
+  const { user, profile, isAdmin } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
   const [barcode, setBarcode] = useState('')
@@ -94,9 +94,8 @@ export default function Estoque() {
    * "tenho 20 itens para inativar pelo mesmo motivo... complicado fazer um a
    *  um. queria selecionar todos e ajustar de uma vez só. APENAS PARA ADMIN."
    *
-   * Seleção por `id` (não por índice): sobrevive a busca, filtro, expandir
-   * grupo e recarregar a lista. Ao trocar de aba (ativos ↔ inativados) a
-   * seleção é limpa, porque inativar e reativar são ações opostas.
+   * Seleção por `id`: sobrevive a busca, filtro, expandir grupo e recarga.
+   * Ao trocar de aba a seleção é limpa (inativar e reativar são opostos).
    */
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
   const [confirmarMassa, setConfirmarMassa] = useState(false)
@@ -115,16 +114,45 @@ export default function Estoque() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [canManage, setCanManage] = useState(false)
   const [canEdit, setCanEdit] = useState(false)
+  const [canLaunch, setCanLaunch] = useState(false)
+  const [canAjustar, setCanAjustar] = useState(false)
+  const [activeTab, setActiveTab] = useState('produtos')
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [camposDinamicos, setCamposDinamicos] = useState<
     Record<string, { tamanho: string; diametro: string }>
   >({})
   const { toast } = useToast()
-  const { dataVersion, invalidateCache } = useCache({
-    key: 'estoque-produtos',
-    ttl: 1000 * 60 * 2,
-    fetcher: async () => ({ ok: true }),
-  })
+  const { dataVersion, invalidateCache } = useCache()
+
+  useEffect(() => {
+    const checkPermission = async () => {
+      const { data: gerenciar } = await supabase.rpc('has_permission', {
+        permission_name: 'Gerenciar Estoque',
+      })
+      const { data: editar } = await supabase.rpc('has_permission', {
+        permission_name: 'Editar Estoque',
+      })
+      const { data: lancar } = await supabase.rpc('has_permission', {
+        permission_name: 'Lançar Estoque',
+      })
+      const { data: ajustar } = await supabase.rpc('has_permission', {
+        permission_name: 'Ajustar Quantidade Estoque',
+      })
+      const isGerenciar = !!gerenciar
+      setCanManage(isGerenciar)
+      setCanEdit(isGerenciar || !!editar)
+      setCanLaunch(isGerenciar || !!lancar)
+      // ajuste de balanço é permissão própria: o administrador liga e desliga
+      // por pessoa, sem dar "Gerenciar Estoque" inteiro.
+      setCanAjustar(!!ajustar)
+    }
+    checkPermission()
+  }, [])
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   const toggleGroup = (nome: string) => {
     setExpandedGroups((prev) => {
@@ -135,56 +163,56 @@ export default function Estoque() {
     })
   }
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const loadData = async () => {
+    setLoading(true)
+    const { data, error } = await fetchProdutos()
+    if (error) {
+      toast({
+        title: 'Erro ao carregar estoque',
+        description: error.message,
+        variant: 'destructive',
+      })
+    } else if (data) {
+      setProdutos(data)
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true)
+      const ids = data.map((p) => p.id)
+      if (ids.length > 0) {
+        const { data: campos } = await supabase
+          .from('produto_campos_valores')
+          .select(
+            `
+            produto_id,
+            valor,
+            campos_personalizados!inner(nome)
+          `,
+          )
+          .in('produto_id', ids)
 
-      const { canManageEstoque, canEditEstoque } = await import('@/lib/estoque-permissoes')
-      setCanManage(await canManageEstoque())
-      setCanEdit(await canEditEstoque())
+        if (campos) {
+          const map: Record<string, { tamanho: string; diametro: string }> = {}
+          campos.forEach((c) => {
+            const pid = c.produto_id
+            const nomeCampo = (c.campos_personalizados as any)?.nome?.toLowerCase() || ''
+            if (!map[pid]) map[pid] = { tamanho: '-', diametro: '-' }
 
-      const { data, error } = await fetchProdutos()
-      if (error) {
-        toast({
-          title: 'Erro ao carregar produtos',
-          description: error.message,
-          variant: 'destructive',
-        })
-      } else {
-        setProdutos(data || [])
+            if (nomeCampo.includes('tamanho')) {
+              map[pid].tamanho = c.valor || '-'
+            } else if (
+              nomeCampo.includes('diâmetro') ||
+              nomeCampo.includes('diametro') ||
+              nomeCampo === 'ø'
+            ) {
+              map[pid].diametro = c.valor || '-'
+            }
+          })
+          setCamposDinamicos(map)
+        }
       }
-
-      const { data: campos } = await supabase
-        .from('produto_campos_valores')
-        .select('produto_id, valor, campos_personalizados(nome)')
-
-      if (campos) {
-        const map: Record<string, { tamanho: string; diametro: string }> = {}
-        campos.forEach((c) => {
-          const pid = c.produto_id
-          const nomeCampo = (c.campos_personalizados as any)?.nome?.toLowerCase() || ''
-          if (!map[pid]) map[pid] = { tamanho: '-', diametro: '-' }
-
-          if (nomeCampo.includes('tamanho')) {
-            map[pid].tamanho = c.valor || '-'
-          } else if (
-            nomeCampo.includes('diâmetro') ||
-            nomeCampo.includes('diametro') ||
-            nomeCampo === 'ø'
-          ) {
-            map[pid].diametro = c.valor || '-'
-          }
-        })
-        setCamposDinamicos(map)
-      }
-      setLoading(false)
     }
+    setLoading(false)
+  }
 
+  useEffect(() => {
     loadData()
   }, [toast, dataVersion])
 
@@ -363,7 +391,7 @@ export default function Estoque() {
     camposDinamicos,
   ])
 
-  /* ---------------- SELEÇÃO EM MASSA ---------------- */
+  /* ---------------- SELEÇÃO EM MASSA (admin) ---------------- */
 
   /** todos os produtos visíveis na aba atual (para "marcar todos") */
   const idsVisiveis = useMemo(() => filteredData.map((p) => p.id), [filteredData])
@@ -404,11 +432,10 @@ export default function Estoque() {
   const limparSelecao = () => setSelecionados(new Set())
 
   /**
-   * Executa inativar (ou reativar) em TODOS os selecionados.
-   *
-   * Em lote para não fazer 20 requisições: `in` com a lista de ids. Confere o
-   * erro — o Supabase devolve `{ error }` em vez de lançar, e sem essa
-   * checagem a tela diria "pronto" com o banco intacto.
+   * Inativar (ou reativar) TODOS os selecionados numa só operação: `in` com a
+   * lista de ids, não 20 requisições. Confere o `error` — o Supabase devolve
+   * `{ error }` em vez de lançar, e sem isso a tela diria "pronto" com o banco
+   * intacto.
    */
   const executarMassa = async () => {
     const ids = [...selecionados]
@@ -416,35 +443,30 @@ export default function Estoque() {
     setProcessandoMassa(true)
 
     try {
-      let error: any = null
-      if (mostrarInativos) {
-        const r = await supabase
-          .from('produtos')
-          .update({
-            ativo: true,
-            inativado_em: null,
-            inativado_por: null,
-            motivo_inativacao: null,
-          })
-          .in('id', ids)
-        error = r.error
-      } else {
-        const r = await supabase
-          .from('produtos')
-          .update({
-            ativo: false,
-            inativado_em: new Date().toISOString(),
-            inativado_por: user?.id ?? null,
-            motivo_inativacao: motivoMassa.trim() || null,
-          })
-          .in('id', ids)
-        error = r.error
-      }
+      const r = mostrarInativos
+        ? await supabase
+            .from('produtos')
+            .update({
+              ativo: true,
+              inativado_em: null,
+              inativado_por: null,
+              motivo_inativacao: null,
+            })
+            .in('id', ids)
+        : await supabase
+            .from('produtos')
+            .update({
+              ativo: false,
+              inativado_em: new Date().toISOString(),
+              inativado_por: user?.id ?? null,
+              motivo_inativacao: motivoMassa.trim() || null,
+            })
+            .in('id', ids)
 
-      if (error) {
+      if (r.error) {
         toast({
           title: 'Não foi possível concluir',
-          description: error.message,
+          description: r.error.message,
           variant: 'destructive',
         })
         return
@@ -452,8 +474,8 @@ export default function Estoque() {
 
       toast({
         title: mostrarInativos
-          ? `${ids.length} produto(s) reativado(s)`
-          : `${ids.length} produto(s) inativado(s)`,
+          ? ids.length + ' produto(s) reativado(s)'
+          : ids.length + ' produto(s) inativado(s)',
         description: mostrarInativos
           ? 'Voltaram para a lista de ativos.'
           : 'Saíram do estoque crítico. Estão na aba Inativados.',
@@ -609,7 +631,7 @@ export default function Estoque() {
         </Card>
       </div>
 
-      <Tabs value="produtos" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="bg-slate-100 p-1">
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
           <TabsTrigger value="consumo">Consumo</TabsTrigger>
@@ -688,7 +710,7 @@ export default function Estoque() {
                     type="button"
                     onClick={() => {
                       setMostrarInativos(false)
-                      // inativar e reativar são ações opostas: a seleção não passa de uma aba para a outra
+                      // inativar e reativar são opostos: a seleção não atravessa a aba
                       setSelecionados(new Set())
                     }}
                     className={`rounded-md px-3 py-1 text-xs font-bold transition-colors ${
@@ -732,8 +754,8 @@ export default function Estoque() {
           </Card>
 
           {/* BARRA DE AÇÕES EM MASSA — só aparece com algo marcado (admin).
-              Fica grudada no rodapé da tela para não sumir ao rolar: com 20
-              itens marcados, o botão tem de estar sempre à mão. */}
+              Grudada no rodapé para não sumir ao rolar: com 20 itens marcados,
+              o botão tem de estar sempre à mão. */}
           {isAdmin && selecionados.size > 0 && (
             <div className="sticky bottom-0 z-20 mb-2 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-slate-900 px-4 py-3 shadow-lg">
               <span className="text-sm font-bold text-white">
