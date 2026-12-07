@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Trash2, Save, Loader2, ListPlus } from 'lucide-react'
+import { Plus, Trash2, Save, Loader2, ListPlus, Layers } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
@@ -7,7 +7,12 @@ import { supabase } from '@/lib/supabase/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { CurrencyInput } from './CurrencyInput'
-import { DetalhesCustoModal, CustoFixo, CustoFixoDetalhe } from './DetalhesCustoModal'
+import {
+  DetalhesCustoModal,
+  CustoFixo,
+  CustoFixoDetalhe,
+  extrairGrupos,
+} from './DetalhesCustoModal'
 
 const generateUUID = () => {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -115,11 +120,24 @@ export function CustoHoraClinica() {
         descricao: d.descricao,
         valor: d.valor,
         ordem: dIdx * 10,
+        // Grupos do título a que o sub-item pertence (pode ser mais de um).
+        grupos: d.grupos ?? [],
       })),
     )
 
     if (allDetalhes.length > 0) {
-      await supabase.from('precificacao_custos_fixos_detalhes' as any).upsert(allDetalhes)
+      const { error: errDet } = await supabase
+        .from('precificacao_custos_fixos_detalhes' as any)
+        .upsert(allDetalhes)
+      if (errDet) {
+        toast({
+          title: 'Erro ao salvar sub-itens',
+          description: errDet.message,
+          variant: 'destructive',
+        })
+        setSaving(false)
+        return
+      }
     }
 
     toast({ title: 'Sucesso', description: 'Planilha salva com sucesso.' })
@@ -148,40 +166,38 @@ export function CustoHoraClinica() {
 
   if (loading) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-12 flex flex-col items-center justify-center min-h-[400px] text-slate-400">
-        <Loader2 className="w-8 h-8 animate-spin text-amber-500 mb-4" />
+      <div className="bg-card border border-border rounded-xl p-12 flex flex-col items-center justify-center min-h-[400px] text-muted-foreground">
+        <Loader2 className="w-8 h-8 animate-spin text-gold-ink mb-4" />
         <p>Carregando planilha...</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col shadow-sm animate-fade-in">
-      <div className="bg-slate-800/80 p-4 border-b border-slate-700 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+    <div className="bg-card border border-border rounded-xl overflow-hidden flex flex-col shadow-card animate-fade-in">
+      <div className="bg-muted/70 p-4 border-b border-border flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white">Custos e Despesas Fixas</h2>
-          <p className="text-sm text-slate-400">Gerencie os custos fixos mensais da clínica</p>
+          <h2 className="text-lg font-semibold text-foreground">Custos e Despesas Fixas</h2>
+          <p className="text-sm text-muted-foreground">
+            Gerencie os custos fixos mensais da clínica
+          </p>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Button
             variant="outline"
             size="sm"
             onClick={handleAddRow}
-            className="border-slate-700 bg-slate-800 text-white hover:bg-slate-700 flex-1 sm:flex-none"
+            className="flex-1 sm:flex-none gap-1.5"
           >
-            <Plus className="w-4 h-4 mr-2" /> Adicionar Linha
+            <Plus className="w-4 h-4" /> Adicionar Linha
           </Button>
           <Button
             size="sm"
             onClick={handleSave}
             disabled={saving}
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 flex-1 sm:flex-none"
+            className="flex-1 sm:flex-none gap-1.5"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4 mr-2" />
-            )}{' '}
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Salvar Planilha
           </Button>
         </div>
@@ -189,7 +205,7 @@ export function CustoHoraClinica() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="bg-slate-900 text-slate-400 border-b border-slate-800">
+          <thead className="bg-muted text-muted-foreground border-b border-border">
             <tr>
               <th className="px-4 py-3 font-medium w-full">Descrição do Custo</th>
               <th className="px-4 py-3 font-medium min-w-[220px]">Valor Mensal</th>
@@ -197,18 +213,32 @@ export function CustoHoraClinica() {
               <th className="px-4 py-3 font-medium w-[80px] text-center">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/50">
+          <tbody className="divide-y divide-border">
             {custos.map((custo) => {
               const hasDet = custo.detalhes && custo.detalhes.length > 0
+              const grupos = extrairGrupos(custo.descricao)
               return (
-                <tr key={custo.id} className="hover:bg-slate-800/30 group">
+                <tr key={custo.id} className="hover:bg-muted/40 group">
                   <td className="px-4 py-1.5">
                     <Input
                       value={custo.descricao}
                       onChange={(e) => updateCusto(custo.id, 'descricao', e.target.value)}
-                      className="bg-slate-900/50 border-slate-800 h-9 font-medium shadow-sm text-slate-200 focus:text-white"
+                      className="h-9 font-medium"
                       placeholder="Ex: Aluguel..."
                     />
+                    {grupos.length > 1 && (
+                      <p className="mt-1 flex flex-wrap items-center gap-1 px-1">
+                        <Layers className="w-3 h-3 text-gold-ink shrink-0" />
+                        {grupos.map((g) => (
+                          <span
+                            key={g}
+                            className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground"
+                          >
+                            {g}
+                          </span>
+                        ))}
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-1.5">
                     <div className="flex items-center gap-2">
@@ -226,10 +256,9 @@ export function CustoHoraClinica() {
                               variant="outline"
                               size="icon"
                               className={cn(
-                                'h-9 w-9 shrink-0 border-slate-700 transition-colors',
-                                hasDet
-                                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-500 hover:bg-amber-500/20'
-                                  : 'bg-slate-900/50 text-slate-400 hover:bg-slate-800',
+                                'h-9 w-9 shrink-0 transition-colors',
+                                hasDet &&
+                                  'border-gold-ink/40 bg-gold-ink/10 text-gold-ink hover:bg-gold-ink/20',
                               )}
                               onClick={() => {
                                 setActiveCusto(custo)
@@ -239,10 +268,10 @@ export function CustoHoraClinica() {
                               <ListPlus className="w-4 h-4" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent className="bg-slate-800 border-slate-700 text-slate-200">
+                          <TooltipContent>
                             <p>
                               {hasDet
-                                ? 'Ver/Editar detalhamento'
+                                ? `Ver/Editar detalhamento (${custo.detalhes!.length} itens)`
                                 : 'Adicionar itens (detalhar custo)'}
                             </p>
                           </TooltipContent>
@@ -250,7 +279,7 @@ export function CustoHoraClinica() {
                       </TooltipProvider>
                     </div>
                   </td>
-                  <td className="px-4 py-1.5 text-right font-medium text-slate-300">
+                  <td className="px-4 py-1.5 text-right font-medium text-foreground tabular">
                     {total > 0
                       ? ((custo.valor / total) * 100).toLocaleString('pt-BR', {
                           minimumFractionDigits: 2,
@@ -264,7 +293,8 @@ export function CustoHoraClinica() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleRemoveRow(custo.id)}
-                      className="text-slate-500 hover:text-red-400 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all h-8 w-8"
+                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all h-8 w-8"
+                      title="Excluir esta linha"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -274,21 +304,21 @@ export function CustoHoraClinica() {
             })}
             {custos.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                   Nenhum custo cadastrado.
                 </td>
               </tr>
             )}
           </tbody>
-          <tfoot className="bg-slate-800/80 border-t border-slate-700 font-semibold text-white">
+          <tfoot className="bg-muted border-t border-border font-semibold text-foreground">
             <tr>
-              <td className="px-6 py-4 text-right uppercase tracking-wider text-slate-300">
+              <td className="px-6 py-4 text-right uppercase tracking-wider text-muted-foreground">
                 Total de Custos Fixos
               </td>
-              <td className="px-4 py-4 text-amber-500 text-lg tracking-tight">
+              <td className="px-4 py-4 text-gold-ink text-lg tracking-tight tabular">
                 {total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               </td>
-              <td className="px-4 py-4 text-right text-amber-500 text-lg tracking-tight">
+              <td className="px-4 py-4 text-right text-gold-ink text-lg tracking-tight tabular">
                 {total > 0 ? '100,00' : '0,00'}%
               </td>
               <td></td>

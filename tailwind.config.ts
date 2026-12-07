@@ -14,9 +14,16 @@ const goldScale = {
   200: 'hsl(39 55% 82%)',
   300: 'hsl(38 58% 68%)',
   400: 'hsl(36 68% 52%)',
-  500: 'hsl(32 78% 39%)',
-  600: 'hsl(30 78% 34%)',
-  700: 'hsl(28 76% 29%)',
+  /*
+    500 é a cor de FUNDO de botão principal ("Salvar", "Confirmar").
+    Estava em hsl(32 78% 39%) = #b16916, que dá 4,28:1 com tinta branca e
+    4,11:1 com tinta navy — reprovava nos dois sentidos (mínimo 4,5:1).
+    Medido no print de 07/12/2026 no botão "Confirmar e Salvar".
+    Em 36% de luminosidade: 5,11:1 com branco. A tinta passa a ser branca.
+  */
+  500: 'hsl(31 74% 36%)',
+  600: 'hsl(30 74% 32%)',
+  700: 'hsl(28 75% 27%)',
   800: 'hsl(28 68% 24%)',
   900: 'hsl(26 62% 20%)',
 }

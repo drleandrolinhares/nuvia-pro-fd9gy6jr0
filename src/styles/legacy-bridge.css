@@ -85,6 +85,62 @@
   :is(.bg-slate-200, .bg-slate-300) {
   background-color: hsl(var(--muted));
 }
+/* ------------------------------------------------------------------
+   FUNDO ESCURO EM QUALQUER ALFA (07/12/2026)
+
+   O bloco acima só cobre alfas fixos: `bg-slate-800/30`, `/20`, `/10`
+   — que são justamente os usados nos cabeçalhos de modal da
+   Precificação — não eram remapeados. Resultado medido no print do
+   Leandro: um painel escuríssimo com `.text-white` traduzido para tinta
+   navy por cima (`#44403c` sobre `#161c2e` = 1,9:1). A tela ficou
+   ilegível porque metade da cor foi remapeada e a outra metade não.
+
+   Regra: fundo escuro é SEMPRE do tema, qualquer que seja o alfa.
+------------------------------------------------------------------- */
+/* Lista EXPLÍCITA de alfas: um seletor por atributo (`[class*='bg-slate-800']`)
+   também casaria `hover:bg-slate-800` e pintaria o elemento parado. */
+:where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
+  :is(
+    .bg-slate-700\/5,
+    .bg-slate-700\/10,
+    .bg-slate-700\/20,
+    .bg-slate-700\/30,
+    .bg-slate-700\/40,
+    .bg-slate-800\/5,
+    .bg-slate-800\/10,
+    .bg-slate-800\/20,
+    .bg-slate-800\/30,
+    .bg-slate-800\/40,
+    .bg-slate-800\/60,
+    .bg-slate-900\/5,
+    .bg-slate-900\/10,
+    .bg-slate-900\/20,
+    .bg-slate-900\/30,
+    .bg-slate-900\/40,
+    .bg-slate-900\/60,
+    .bg-slate-950\/5,
+    .bg-slate-950\/10,
+    .bg-slate-950\/20,
+    .bg-slate-950\/30,
+    .bg-slate-950\/40
+  ) {
+  background-color: hsl(var(--muted));
+}
+
+/* ------------------------------------------------------------------
+   O PRÓPRIO DIÁLOGO (07/12/2026)
+
+   Toda a ponte acima só alcança DESCENDENTES de `[role='dialog']`.
+   `DetalhesCustoModal` põe `bg-slate-900` NO PRÓPRIO DialogContent —
+   que é filho do portal, não do diálogo — então o fundo dele ficava
+   navy (15,23,42) enquanto o título era traduzido para navy
+   (15,25,41): 1,03:1, invisível. Foi o que apareceu no print.
+------------------------------------------------------------------- */
+[role='dialog'][class*='bg-slate-900'],
+[role='dialog'][class*='bg-slate-950'] {
+  background-color: hsl(var(--card)) !important;
+  border-color: hsl(var(--border)) !important;
+}
 :where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
   :is(
     .bg-slate-200\/80,
@@ -136,6 +192,25 @@
 :where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
   :is(.text-slate-400, .text-slate-500) {
   color: hsl(var(--muted-foreground));
+}
+/* Alfas de tinta: `text-slate-500/90`, `text-white/70` etc. não estavam
+   cobertos e ficavam com o tom ESCURO do slate sobre superfície clara.
+   Medido em 07/12/2026 nos textos secundários da Precificação. */
+:where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
+  :is(
+    .text-slate-300\/90,
+    .text-slate-300\/80,
+    .text-slate-400\/90,
+    .text-slate-400\/80,
+    .text-slate-500\/90,
+    .text-slate-500\/80,
+    .text-slate-500\/70
+  ) {
+  color: hsl(var(--muted-foreground));
+}
+:where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
+  :is(.text-white\/90, .text-white\/80, .text-white\/70, .text-white\/60) {
+  color: hsl(var(--foreground) / 0.9);
 }
 :where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
   :is(
@@ -384,11 +459,23 @@
   ):is(.text-white, .text-slate-50, .text-slate-100, .text-slate-900, .text-slate-950) {
   color: #fff;
 }
+/* Ouro de FUNDO pede tinta BRANCA (07/12/2026).
+   A regra acima mandava navy sobre `bg-amber-500`, mas o 500 calibrado dá
+   4,11:1 com navy e 5,11:1 com branco — branco é o par correto. O caso
+   navy-sobre-ouro só vale para os tons CLAROS (200/300/400), que são
+   preenchimento suave. */
 :where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
-  :is(.bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-700):is(
+  :is(.bg-amber-500, .bg-amber-600, .bg-amber-700):is(
     .text-slate-900,
-    .text-slate-950
+    .text-slate-950,
+    .text-white,
+    .text-slate-50,
+    .text-slate-100
   ) {
+  color: #fff;
+}
+:where(#conteudo, [role='dialog'], [data-radix-popper-content-wrapper])
+  :is(.bg-amber-200, .bg-amber-300, .bg-amber-400):is(.text-slate-900, .text-slate-950) {
   color: hsl(var(--navy-deep));
 }
 

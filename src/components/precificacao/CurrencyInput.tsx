@@ -10,6 +10,11 @@ interface CurrencyInputProps {
   iconClassName?: string
 }
 
+/**
+ * Entrada de moeda com a mesma cara dos outros campos do sistema.
+ * Cor só por token: o tom fixo `slate` que estava aqui virava tinta escura
+ * sobre superfície escura quando o cartão era escuro (medido em 07/12/2026).
+ */
 export function CurrencyInput({
   value,
   onChange,
@@ -43,7 +48,7 @@ export function CurrencyInput({
       <span
         className={cn(
           'absolute left-3 font-medium',
-          disabled ? 'text-slate-500' : 'text-slate-400',
+          disabled ? 'text-muted-foreground/70' : 'text-muted-foreground',
           iconClassName,
         )}
       >
@@ -52,10 +57,8 @@ export function CurrencyInput({
       <Input
         disabled={disabled}
         className={cn(
-          'pl-10 text-right bg-slate-900/50 border-slate-800 h-9 font-medium shadow-sm transition-colors',
-          disabled
-            ? 'opacity-70 cursor-not-allowed text-slate-400'
-            : 'hover:border-slate-600 focus:bg-slate-800 focus:border-amber-500/50 text-slate-200 focus:text-white',
+          'pl-10 text-right h-9 font-medium tabular transition-colors',
+          disabled && 'opacity-70 cursor-not-allowed',
           className,
         )}
         value={formatDisplay(inputValue)}
