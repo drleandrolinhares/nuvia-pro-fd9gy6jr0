@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { Plus, Trash2, ListPlus, AlertCircle, Layers, Check } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+
 import {
   Dialog,
   DialogContent,
