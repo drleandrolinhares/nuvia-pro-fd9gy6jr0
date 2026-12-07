@@ -102,6 +102,8 @@ export function CustoHoraClinica() {
         valor: hasDet ? c.detalhes!.reduce((acc, d) => acc + d.valor, 0) : c.valor,
         ordem: idx * 10,
         ativo: true,
+        // Lista editável de grupos do detalhamento. Vazio = derivar do título.
+        grupos: c.grupos ?? [],
       }
     })
 
@@ -145,7 +147,12 @@ export function CustoHoraClinica() {
     setSaving(false)
   }
 
-  const onConfirmDetalhes = (id: string, novos: CustoFixoDetalhe[]) => {
+  /**
+   * Recebe também a lista de grupos EDITADA no modal: o usuário pode criar,
+   * renomear e remover grupos, e isso precisa voltar para o custo — antes os
+   * grupos só existiam derivados do título e não havia como mudá-los.
+   */
+  const onConfirmDetalhes = (id: string, novos: CustoFixoDetalhe[], grupos: string[]) => {
     setCustos((prev) =>
       prev.map((c) => {
         if (c.id === id) {
@@ -154,7 +161,7 @@ export function CustoHoraClinica() {
             .filter((oldId) => !novos.find((n) => n.id === oldId))
           if (removed.length > 0) setDeletedDetalhes((d) => [...d, ...removed])
           const sum = novos.reduce((acc, d) => acc + d.valor, 0)
-          return { ...c, detalhes: novos, valor: novos.length > 0 ? sum : c.valor }
+          return { ...c, detalhes: novos, grupos, valor: novos.length > 0 ? sum : c.valor }
         }
         return c
       }),
@@ -216,7 +223,12 @@ export function CustoHoraClinica() {
           <tbody className="divide-y divide-border">
             {custos.map((custo) => {
               const hasDet = custo.detalhes && custo.detalhes.length > 0
-              const grupos = extrairGrupos(custo.descricao)
+              // A lista editável tem prioridade; o título só serve de semente
+              // para custos que nunca passaram pelo modal.
+              const grupos =
+                custo.grupos && custo.grupos.length > 0
+                  ? custo.grupos
+                  : extrairGrupos(custo.descricao)
               return (
                 <tr key={custo.id} className="hover:bg-muted/40 group">
                   <td className="px-4 py-1.5">
