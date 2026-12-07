@@ -706,7 +706,7 @@ export function AppSidebar() {
           </div>
           <div className="flex min-w-0 flex-col leading-none">
             <span className="text-[14px] font-bold tracking-[0.06em] text-foreground">
-              NUVIA<span className="ml-1 font-semibold text-secondary">PRO</span>
+              NUVIA<span className="ml-1 font-semibold text-gold-ink">PRO</span>
             </span>
             <span className="mt-1 truncate text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Odontologia

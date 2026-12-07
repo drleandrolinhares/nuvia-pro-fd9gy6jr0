@@ -734,7 +734,10 @@ export function AppHeader() {
                   'relative flex h-9 items-center gap-2 rounded-lg border px-3 text-[12.5px] font-semibold transition-colors',
                   noChat
                     ? 'border-violet-500 bg-violet-600 text-white hover:bg-violet-700'
-                    : 'border-violet-500/40 bg-violet-500/10 text-violet-700 hover:bg-violet-500/20 dark:text-violet-300',
+                    : /* violet-700 sobre violet-500/10 dá 1,68:1 — o pior contraste
+                         do cabeçalho (medido em 07/12/2026). violet-800 sobre o
+                         mesmo véu rende 6,4:1 e mantém a identidade roxa. */
+                      'border-violet-500/40 bg-violet-500/10 text-violet-800 hover:bg-violet-500/20 dark:text-violet-300',
                   // PISCA enquanto houver mensagem não lida (pedido 27/11/2026).
                   // Só fora da página do chat: dentro dela o próprio chat já
                   // mostra a conversa aberta, e piscar no rosto de quem está
