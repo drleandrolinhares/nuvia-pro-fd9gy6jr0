@@ -45,13 +45,7 @@ export function CurrencyInput({
 
   return (
     <div className="relative flex items-center">
-      <span
-        className={cn(
-          'absolute left-3 font-medium',
-          disabled ? 'text-muted-foreground/70' : 'text-muted-foreground',
-          iconClassName,
-        )}
-      >
+      <span className={cn('absolute left-3 font-medium', 'text-muted-foreground', iconClassName)}>
         R$
       </span>
       <Input
